@@ -1,0 +1,32 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# enable pnpm
+RUN corepack enable
+RUN corepack prepare pnpm@latest --activate
+
+# ✅ copy trực tiếp
+COPY package.json pnpm-lock.yaml ./
+
+RUN pnpm install --frozen-lockfile
+
+# ✅ copy source
+COPY . .
+
+RUN pnpm build
+
+
+# ===== Production =====
+FROM node:20-alpine
+
+WORKDIR /app
+
+RUN corepack enable
+RUN corepack prepare pnpm@latest --activate
+
+COPY --from=builder /app ./
+
+EXPOSE 3000
+
+CMD ["pnpm", "start"]
