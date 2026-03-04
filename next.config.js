@@ -19,6 +19,11 @@ module.exports = withBundleAnalyzer({
       use: ['@svgr/webpack'],
     })
 
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@': require('path').resolve(__dirname, 'src/'),
+    }
+
     return config
   },
 })

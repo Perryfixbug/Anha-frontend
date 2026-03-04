@@ -21,6 +21,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "baseUrl": "./src/",
+    "paths": {
+      "@/*": ["./*"]
+    },
     "incremental": true
   },
   "include": [
