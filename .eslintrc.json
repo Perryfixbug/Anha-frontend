@@ -15,7 +15,23 @@
     "project": ["./tsconfig.json"],
     "createDefaultProgram": true
   },
-  "rules": {},
+  "settings": {
+    "import/resolver": {
+      "typescript": {
+        "aliasDirs": {
+          "@": "./src"
+        }
+      }
+    }
+  },
+  "rules": {
+    "import/extensions": ["error", "ignorePackages", {
+      "ts": "never",
+      "tsx": "never",
+      "js": "never",
+      "jsx": "never"
+    }]
+  },
   "ignorePatterns": ["__mocks__/"],
   "overrides": [
     {

@@ -1,3 +1,5 @@
+'use client'
+
 import IconHome from 'components/icons/svg/home.svg'
 import IconTable from 'components/icons/svg/table.svg'
 import { ROUTES } from 'constants/routes'
