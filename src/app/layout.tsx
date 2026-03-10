@@ -1,32 +1,36 @@
 import type { Metadata } from 'next'
-import { Header } from '@/components/Layout/Header'
-import { Footer } from '@/components/Layout/Footer'
+import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
+import Header from '@/components/Layout/Header'
+import Footer from '@/components/Layout/Footer'
+
+const inter = Inter({
+  subsets: ['latin', 'vietnamese'],
+  variable: '--font-inter',
+})
+const playfair = Playfair_Display({
+  subsets: ['latin', 'vietnamese'],
+  variable: '--font-playfair',
+})
+
 export const metadata: Metadata = {
-  title: 'Furniture Co - Premium Furniture for Modern Living',
+  title: 'Anhà | Minimalist Furniture',
   description:
-    'Discover beautifully crafted furniture for your home. Shop sofas, chairs, tables, and more.',
-  keywords: [
-    'furniture',
-    'sofas',
-    'chairs',
-    'tables',
-    'home decor',
-    'modern furniture',
-  ],
+    'Trải nghiệm không gian sống tối giản và chữa lành cùng nội thất Anhà.',
 }
 
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode
-}) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="flex min-h-screen flex-col bg-white">
+    <html lang="vi">
+      {/* TRẢ LẠI NỀN BÌNH THƯỜNG CHO TOÀN TRANG: bg-[#FCF8F3] */}
+      <body
+        className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
+      >
         <Header />
-        <main className="flex-1">{children}</main>
+        <main className="flex-grow">{children}</main>
         <Footer />
       </body>
     </html>

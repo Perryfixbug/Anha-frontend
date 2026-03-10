@@ -24,7 +24,12 @@
     "paths": {
       "@/*": ["./*"]
     },
-    "incremental": true
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
   },
   "include": [
     "next-env.d.ts",
@@ -33,7 +38,8 @@
     "**.config.js",
     "scripts/**/*.js",
     "./jest.setup.js",
-    "./cypress/tests/*.ts"
+    "./cypress/tests/*.ts",
+    ".next/types/**/*.ts"
   ],
   "exclude": ["node_modules", "**/*.test.ts?x", "**/*.cy.ts"]
 }
