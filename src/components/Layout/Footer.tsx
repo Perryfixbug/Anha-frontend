@@ -1,164 +1,97 @@
 'use client'
 
-import React, { useState } from 'react'
-import Link from 'next/link'
-import { Mail } from 'lucide-react'
+import { Send } from 'lucide-react'
 
-interface FooterColumn {
-  title: string
-  links: Array<{
-    label: string
-    href: string
-  }>
-}
-
-interface FooterProps {
-  onNewsletterSubmit?: (email: string) => void
-}
-
-export const Footer: React.FC<FooterProps> = ({ onNewsletterSubmit }) => {
-  const [email, setEmail] = useState('')
-  const [isSubmitted, setIsSubmitted] = useState(false)
-
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      onNewsletterSubmit?.(email)
-      setEmail('')
-      setIsSubmitted(true)
-      setTimeout(() => setIsSubmitted(false), 3000)
-    }
-  }
-
-  const footerColumns: FooterColumn[] = [
-    {
-      title: 'Shop',
-      links: [
-        { label: 'All Products', href: '/shop' },
-        { label: 'Sofas', href: '/shop/sofas' },
-        { label: 'Chairs', href: '/shop/chairs' },
-        { label: 'Tables', href: '/shop/tables' },
-      ],
-    },
-    {
-      title: 'Company',
-      links: [
-        { label: 'About Us', href: '/about' },
-        { label: 'Contact', href: '/contact' },
-        { label: 'Blog', href: '/blog' },
-        { label: 'Careers', href: '/careers' },
-      ],
-    },
-    {
-      title: 'Support',
-      links: [
-        { label: 'FAQ', href: '/faq' },
-        { label: 'Shipping', href: '/shipping' },
-        { label: 'Returns', href: '/returns' },
-        { label: 'Track Order', href: '/track' },
-      ],
-    },
-    {
-      title: 'Legal',
-      links: [
-        { label: 'Privacy Policy', href: '/privacy' },
-        { label: 'Terms of Service', href: '/terms' },
-        { label: 'Cookie Policy', href: '/cookies' },
-        { label: 'Accessibility', href: '/accessibility' },
-      ],
-    },
-  ]
-
+export default function Footer() {
   return (
-    <footer className="border-t border-gray-200 bg-gray-50">
-      {/* Newsletter Section */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="space-y-6 border-b border-gray-200 py-12">
-          <div className="mx-auto max-w-md">
-            <h3 className="text-center text-lg font-semibold text-gray-900">
-              Subscribe to Our Newsletter
+    <footer className="bg-white border-t border-gray-200 py-16 mt-12">
+      {/* CONTAINER CHUẨN ĐỒNG BỘ VỚI HEADER */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Tăng lên grid-cols-5 để chia đều 5 cột */}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-8 lg:gap-12 text-left">
+          {/* CỘT 1: THÔNG TIN */}
+          <div>
+            <h3 className="text-2xl font-serif font-bold text-brand-dark mb-4">
+              Anhà
             </h3>
-            <p className="mt-2 text-center text-sm text-gray-600">
-              Get exclusive offers and updates on new furniture collections.
+            <p className="text-gray-500 text-sm leading-relaxed">
+              Worldwide furniture store since 2020.
             </p>
+          </div>
 
-            <form className="mt-4 flex gap-2" onSubmit={handleNewsletterSubmit}>
+          {/* CỘT 2: MENU */}
+          <div>
+            <h4 className="font-bold text-brand-dark mb-6">Menu</h4>
+            <ul className="space-y-4 text-gray-500 text-sm">
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Products
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Rooms
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Inspirations
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                About Us
+              </li>
+            </ul>
+          </div>
+
+          {/* CỘT 3: ACCOUNT */}
+          <div>
+            <h4 className="font-bold text-brand-dark mb-6">Account</h4>
+            <ul className="space-y-4 text-gray-500 text-sm">
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                My Account
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Checkout
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                My Cart
+              </li>
+            </ul>
+          </div>
+
+          {/* CỘT 4: STAY CONNECTED (Đã bổ sung) */}
+          <div>
+            <h4 className="font-bold text-brand-dark mb-6">Stay Connected</h4>
+            <ul className="space-y-4 text-gray-500 text-sm">
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Facebook
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Instagram
+              </li>
+              <li className="hover:text-brand-mint cursor-pointer transition-colors">
+                Twitter
+              </li>
+            </ul>
+          </div>
+
+          {/* CỘT 5: STAY UPDATED */}
+          <div>
+            <h4 className="font-bold text-brand-dark mb-6">Stay Updated</h4>
+            <div className="flex w-full">
               <input
-                aria-label="Email for newsletter"
-                className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm placeholder-gray-500 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                className="w-full bg-gray-50 px-4 py-2.5 focus:outline-none focus:bg-gray-100 transition-colors text-sm border border-transparent focus:border-gray-200 rounded-l-sm"
                 placeholder="Enter your email"
                 type="email"
-                value={email}
-                required
-                onChange={(e) => setEmail(e.target.value)}
               />
               <button
-                className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
-                type="submit"
+                aria-label="Subscribe"
+                className="bg-brand-mint text-white px-4 py-2.5 hover:bg-brand-mint/90 transition-colors flex items-center justify-center flex-shrink-0 rounded-r-sm"
               >
-                <Mail className="h-4 w-4" />
-                <span className="hidden sm:inline">Subscribe</span>
+                <Send className="w-4 h-4" />
               </button>
-            </form>
-
-            {isSubmitted && (
-              <p className="mt-3 text-center text-sm text-green-600">
-                Thank you for subscribing!
-              </p>
-            )}
+            </div>
           </div>
         </div>
 
-        {/* Footer Columns */}
-        <div className="grid grid-cols-2 gap-6 py-12 sm:grid-cols-4">
-          {footerColumns.map((column) => (
-            <div key={column.title}>
-              <h4 className="text-sm font-semibold text-gray-900">
-                {column.title}
-              </h4>
-              <ul className="mt-4 space-y-2">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      className="text-sm text-gray-600 transition-colors hover:text-gray-900"
-                      href={link.href}
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Bottom Footer */}
-        <div className="border-t border-gray-200 py-8">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <p className="text-sm text-gray-600">
-              &copy; 2024 Furniture Co. All rights reserved.
-            </p>
-            <div className="flex gap-6">
-              {/* <Link
-                className="text-sm text-gray-600 transition-colors hover:text-gray-900"
-                href="#"
-              >
-                Twitter
-              </Link>
-              <Link
-                className="text-sm text-gray-600 transition-colors hover:text-gray-900"
-                href="#"
-              >
-                Facebook
-              </Link>
-              <Link
-                className="text-sm text-gray-600 transition-colors hover:text-gray-900"
-                href="#"
-              >
-                Instagram
-              </Link> */}
-            </div>
-          </div>
+        {/* COPYRIGHT */}
+        <div className="mt-16 pt-8 border-t border-gray-100 text-[13px] text-gray-400">
+          © 2026 Anhà Living. All Rights Reserved.
         </div>
       </div>
     </footer>

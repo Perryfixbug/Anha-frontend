@@ -1,20 +1,10 @@
-// TypeScript type definitions
-export type Product = {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-};
-
-export type Order = {
-  id: string;
-  userId: string;
-  items: Product[];
-  total: number;
-};
-
-export type User = {
-  id: string;
-  email: string;
-  name: string;
-};
+export interface Product {
+  id: number
+  code: string
+  name: string
+  material?: string // Tương ứng cột material trong DB
+  origin_price: number // Tương ứng cột origin_price
+  sales?: number // Phần trăm giảm giá hoặc giá đã giảm
+  image_url: string
+  is_new?: boolean
+}
