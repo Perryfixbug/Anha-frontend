@@ -1,50 +1,103 @@
-import { createContext, isSSR } from '@dwarvesf/react-utils'
-import { useCallback, useState } from 'react'
-import { WithChildren } from 'types/common'
+'use client'
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  ReactNode,
+} from 'react'
+
+import { authModel } from '@/services/models/authModel'
+import { User } from '@/types'
 
 interface AuthContextValues {
+  user: User | null
   isLogin: boolean
-  login: (email: string, password: string) => Promise<any>
-  logout: () => void
-  user: typeof user
+  loading: boolean
+
+  login: (email: string, password: string) => Promise<boolean>
+  logout: () => Promise<void>
+  fetchProfile: () => Promise<void>
 }
 
-const [Provider, useAuthContext] = createContext<AuthContextValues>({
-  name: 'auth',
-})
+const AuthContext = createContext<AuthContextValues | undefined>(undefined)
 
-const tokenKey = 'df-token'
-const user = {
-  firstName: 'Charlie',
-  lastName: 'Puth',
-  avatar: 'https://mdbcdn.b-cdn.net/img/Photos/Avatars/img%20(1).webp',
-}
+export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
 
-const AuthContextProvider = ({ children }: WithChildren) => {
-  const [isLogin, setIsLogin] = useState(() => {
-    return isSSR() ? false : Boolean(window.localStorage.getItem(tokenKey))
-  })
+  const isLogin = !!user
 
-  const login = useCallback((email: string, password: string) => {
-    return new Promise((resolve, reject) => {
-      if (email === 'test@d.foundation' && password === 'Thepassword1') {
-        setIsLogin(true)
-        window.localStorage.setItem(tokenKey, '1')
-        resolve('success')
-      } else {
-        reject(new Error('Incorrect email or password'))
+  /* ---------- profile ---------- */
+
+  const fetchProfile = useCallback(async () => {
+    const [data, error] = await authModel.getProfile()
+
+    if (error || !data) {
+      setUser(null)
+      return
+    }
+
+    setUser(data)
+  }, [])
+
+  /* ---------- login ---------- */
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const [, error] = await authModel.login(email, password)
+
+      if (error) {
+        setUser(null)
+        return false
       }
-    })
+
+      await fetchProfile()
+      return true
+    },
+    [fetchProfile],
+  )
+
+  /* ---------- logout ---------- */
+
+  const logout = useCallback(async () => {
+    await authModel.logout()
+    setUser(null)
   }, [])
 
-  const logout = useCallback(() => {
-    setIsLogin(false)
-    window.localStorage.removeItem(tokenKey)
-  }, [])
+  /* ---------- restore session (NOT refresh token) ---------- */
+
+  useEffect(() => {
+    const init = async () => {
+      await fetchProfile() // chỉ check cookie còn valid không
+      setLoading(false)
+    }
+
+    init()
+  }, [fetchProfile])
+
+  const contextValue = useMemo(
+    () => ({
+      user,
+      isLogin,
+      loading,
+      login,
+      logout,
+      fetchProfile,
+    }),
+    [user, isLogin, loading, login, logout, fetchProfile],
+  )
 
   return (
-    <Provider value={{ isLogin, login, logout, user }}>{children}</Provider>
+    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   )
 }
 
-export { AuthContextProvider, useAuthContext }
+export const useAuthContext = () => {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('AuthContext missing')
+  return ctx
+}
