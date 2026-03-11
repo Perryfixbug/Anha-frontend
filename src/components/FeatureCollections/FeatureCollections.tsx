@@ -5,7 +5,7 @@ import Image from 'next/image'
 export default function FeatureCollections() {
   const collections = {
     bedroom: '/bedroom.png',
-    livingroom: '/livingroom.png',
+    livingroom: '/Setup1.jpg',
     feature: '/feature.png',
   }
 

@@ -15,30 +15,75 @@ import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
 import ProfileModal from './ProfileModal'
 
+// 1. Định nghĩa interface cho Payload
+interface JwtPayload {
+  name?: string
+  email?: string
+  exp?: number
+  [key: string]: any
+}
+
 export default function Header() {
   const pathname = usePathname()
   const isLoginPage = pathname === '/login'
 
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [userInitial, setUserInitial] = useState('U')
 
-  // Logic phím 'A' để test đăng nhập - ĐÃ FIX LỖI undefined toLowerCase
+  // 2. Hàm giải mã JWT - Đã fix lỗi ép kiểu 'unknown'
+  const parseJwt = (token: string): JwtPayload | null => {
+    try {
+      const base64Url = token.split('.')[1]
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+      const jsonPayload = decodeURIComponent(
+        window
+          .atob(base64)
+          .split('')
+          .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
+          .join(''),
+      )
+      // Ép kiểu 'as JwtPayload' ngay tại đây để dứt điểm lỗi dòng 45
+      return JSON.parse(jsonPayload) as JwtPayload
+    } catch (e) {
+      return null
+    }
+  }
+
   useEffect(() => {
-    const handleKeyPress = (event: KeyboardEvent) => {
-      // Kiểm tra event.key tồn tại trước khi gọi toLowerCase()
-      if (event.key && event.key.toLowerCase() === 'a') {
-        setIsLoggedIn((prev) => !prev)
-        setIsProfileOpen(false)
+    const checkAuth = () => {
+      const token = localStorage.getItem('access_token')
+
+      if (token) {
+        // Line 45: Bây giờ decoded sẽ nhận kiểu JwtPayload | null mà không bị báo lỗi unknown
+        const decoded = parseJwt(token)
+
+        if (decoded) {
+          if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+            localStorage.removeItem('access_token')
+            setIsLoggedIn(false)
+          } else {
+            setIsLoggedIn(true)
+            const displayName = decoded.name || decoded.email || 'User'
+            setUserInitial(displayName.charAt(0).toUpperCase())
+          }
+        } else {
+          setIsLoggedIn(false)
+        }
+      } else {
+        setIsLoggedIn(false)
       }
     }
-    window.addEventListener('keydown', handleKeyPress)
-    return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [])
+
+    checkAuth()
+    window.addEventListener('storage', checkAuth)
+    return () => window.removeEventListener('storage', checkAuth)
+  }, [pathname])
 
   return (
     <header className="w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] py-6 sticky top-0 z-50 border-b border-black/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-10">
-        {/* 1. LOGO & NAVIGATION */}
+        {/* LOGO & NAVIGATION */}
         <div className="flex items-center gap-12 flex-shrink-0">
           <Link
             className="text-3xl font-serif font-bold text-brand-dark tracking-tighter"
@@ -85,7 +130,7 @@ export default function Header() {
           </nav>
         </div>
 
-        {/* 2. SEARCH & CỤM BÊN PHẢI */}
+        {/* SEARCH & USER ICONS */}
         <div className="flex items-center gap-8 flex-1 justify-end">
           <div className="relative w-full max-w-lg hidden lg:block">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -116,11 +161,11 @@ export default function Header() {
                 {isLoggedIn ? (
                   <div className="relative">
                     <button
-                      className="w-9 h-9 rounded-full bg-gray-200 border border-brand-mint/20 flex items-center justify-center transition-all"
+                      className="w-9 h-9 rounded-full bg-brand-mint text-white border border-brand-mint/20 flex items-center justify-center transition-all hover:scale-105 shadow-sm"
                       onClick={() => setIsProfileOpen(!isProfileOpen)}
                     >
-                      <span className="text-[10px] text-gray-500 font-bold uppercase">
-                        User
+                      <span className="text-[14px] font-bold">
+                        {userInitial}
                       </span>
                     </button>
                     <ProfileModal

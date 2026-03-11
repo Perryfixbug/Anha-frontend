@@ -55,7 +55,7 @@ export default function RoomInspiration() {
             Our designer already made a lot of beautiful prototipe of rooms that
             inspire you
           </p>
-          <button className="bg-brand-mint text-white px-8 py-3 font-semibold hover:bg-brand-mint/90 transition-all shadow-sm">
+          <button className="bg-brand-mint text-white px-8 py-3 hover:bg-brand-mint/90 transition-all shadow-sm">
             Explore More
           </button>
         </div>

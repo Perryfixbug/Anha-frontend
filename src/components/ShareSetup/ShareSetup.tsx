@@ -24,7 +24,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup1.jpg"
+              src="/Setup1.jpg"
               fill
             />
           </div>
@@ -34,7 +34,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup2.jpg"
+              src="/Setup2.jpg"
               fill
             />
           </div>
@@ -44,7 +44,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup3.jpg"
+              src="/Setup3.jpg"
               fill
             />
           </div>
@@ -54,7 +54,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup2.jpg"
+              src="/Setup2.jpg"
               fill
             />
           </div>
@@ -64,7 +64,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup3.jpg"
+              src="/Setup3.jpg"
               fill
             />
           </div>
@@ -74,7 +74,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup1.jpg"
+              src="/Setup1.jpg"
               fill
             />
           </div>
@@ -84,7 +84,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/setup2.jpg"
+              src="/Setup2.jpg"
               fill
             />
           </div>

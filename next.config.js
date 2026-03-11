@@ -8,9 +8,18 @@ require('dotenv').config()
 /**
  * @type {import('next').NextConfig}
  **/
-module.exports = withBundleAnalyzer({
+const nextConfig = {
   env: {
     BASE_URL: process.env.BASE_URL,
+  },
+  // THÊM ĐOẠN CẤU HÌNH ẢNH NÀY:
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+    ],
   },
   webpack(config) {
     config.module.rules.push({
@@ -26,4 +35,6 @@ module.exports = withBundleAnalyzer({
 
     return config
   },
-})
+}
+
+module.exports = withBundleAnalyzer(nextConfig)

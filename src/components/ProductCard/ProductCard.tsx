@@ -2,7 +2,6 @@
 
 import Image from 'next/image'
 import { Product } from '@/types'
-// Giả sử file StarRating của bạn nằm trong thư mục components
 import StarRating from '@/components/StarRating/StarRating'
 
 interface ProductCardProps {
@@ -10,89 +9,86 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  // Logic kiểm tra giảm giá (sử dụng đúng trường sales và origin_price)
-  const hasDiscount = product.sales !== undefined && product.sales > 0
-  const discountedPrice = hasDiscount
-    ? product.origin_price * (1 - product.sales! / 100)
-    : product.origin_price
+  // 1. Logic lấy 1 ảnh duy nhất từ mảng Gallery
+  // JSON của bạn dùng trường "image_url" bên trong mảng images
+  const displayImage =
+    product.images && product.images.length > 0
+      ? [...product.images].sort((a, b) => (a.order || 0) - (b.order || 0))[0]
+          .image_url
+      : product.image_url || '/placeholder.png'
 
-  // Giả lập dữ liệu đánh giá nếu truyền vào bị thiếu
-  const rating = product.rating ?? 4.5
-  const reviews = product.reviews ?? 167
+  // 2. Chuyển đổi giá tiền (JSON trả về String "12900000.00")
+  const price = Number(product.origin_price) || 0
+  const sales = Number(product.sales) || 0
+  const discountedPrice = sales > 0 ? price * (1 - sales / 100) : price
 
   return (
-    <div className="group relative bg-[#F4F5F7] transition-all overflow-hidden flex flex-col h-full cursor-pointer">
-      {/* KHU VỰC ẢNH SẢN PHẨM (Không có hiệu ứng zoom khi hover) */}
-      <div className="relative aspect-square w-full bg-gray-200 overflow-hidden">
+    <div className="group relative bg-[#F4F5F7] overflow-hidden flex flex-col h-full cursor-pointer">
+      {/* KHU VỰC ẢNH */}
+      <div className="relative aspect-square w-full bg-gray-200">
         <Image
           alt={product.name}
           className="object-cover"
-          src={product.image_url}
+          sizes="(max-w-768px) 100vw, 25vw"
+          src={displayImage}
           fill
         />
 
         {/* Badges */}
-        <div className="absolute top-4 right-4 flex flex-col gap-2 z-20">
-          {hasDiscount && (
-            <div className="w-10 h-10 rounded-full bg-[#E97171] text-white flex items-center justify-center text-[12px] font-bold">
-              -{product.sales}%
+        <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
+          {sales > 0 && (
+            <div className="bg-[#E97171] text-white rounded-full w-10 h-10 flex items-center justify-center text-[10px] font-bold">
+              -{sales}%
             </div>
           )}
           {product.is_new && (
-            <div className="w-10 h-10 rounded-full bg-[#2EC1AC] text-white flex items-center justify-center text-[12px] font-bold">
+            <div className="bg-[#2EC1AC] text-white rounded-full w-10 h-10 flex items-center justify-center text-[10px] font-bold">
               New
             </div>
           )}
         </div>
       </div>
 
-      {/* KHU VỰC THÔNG TIN */}
+      {/* THÔNG TIN */}
       <div className="p-4 flex flex-col flex-grow">
-        <span className="text-[10px] text-gray-400 font-bold uppercase mb-1">
+        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
           {product.code}
         </span>
-        <h3 className="text-lg font-bold text-brand-dark mb-1 line-clamp-1">
+        <h3 className="text-md font-bold text-brand-dark line-clamp-1 mb-1">
           {product.name}
         </h3>
-        <p className="text-gray-500 text-xs mb-3 line-clamp-1 italic">
-          {product.material || 'Modern Design'}
+        <p className="text-gray-500 text-xs mb-3 italic">
+          {product.material || 'Minimalist Design'}
         </p>
 
         <div className="mt-auto">
-          {/* GIÁ TIỀN: Thẳng hàng */}
           <div className="flex items-center gap-3 mb-2.5">
-            <p className="text-md font-bold text-brand-dark">
-              {discountedPrice.toLocaleString()} VNĐ
+            <p className="text-sm font-bold text-brand-dark">
+              {discountedPrice.toLocaleString('vi-VN')} đ
             </p>
-            {hasDiscount && (
-              <p className="text-xs text-gray-400 line-through">
-                {product.origin_price.toLocaleString()} VNĐ
+            {sales > 0 && (
+              <p className="text-[11px] text-gray-400 line-through">
+                {price.toLocaleString('vi-VN')} đ
               </p>
             )}
           </div>
-
-          {/* ĐÁNH GIÁ: Tái sử dụng component StarRating của bạn */}
-          {/* Lưu ý: Bạn nhớ check xem StarRating của bạn đang nhận props tên là gì nhé (rating, value, hay score...) để truyền cho đúng */}
           <div className="flex items-center gap-2">
-            <StarRating rating={rating} />
-            <span className="text-xs text-gray-500 font-medium">
-              ({reviews})
+            <StarRating rating={Number(product.rate) || 4.5} />
+            <span className="text-[10px] text-gray-500 font-medium">
+              ({product.reviews || 120})
             </span>
           </div>
         </div>
       </div>
 
-      {/* LỚP PHỦ HOVER (Che toàn bộ thẻ, 2 nút bấm lọt giữa ảnh) */}
-      <div className="absolute inset-0 bg-[#3A3A3A]/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 flex flex-col">
-        {/* Dùng aspect-square để ép 2 nút nằm đúng ở phần ảnh */}
-        <div className="w-full aspect-square flex flex-col items-center justify-center gap-3">
-          <button className="w-[75%] bg-brand-mint text-white px-6 py-3 font-bold hover:bg-brand-mint/90 transition-all shadow-lg pointer-events-auto">
-            Buy now
-          </button>
-          <button className="w-[75%] bg-white text-brand-mint px-6 py-3 font-bold hover:bg-gray-50 transition-all shadow-lg pointer-events-auto">
-            Add to cart
-          </button>
-        </div>
+      {/* OVERLAY HOVER */}
+      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 flex flex-col items-center justify-center gap-3">
+        <button className="w-[80%] bg-brand-mint text-white py-2.5 text-sm font-medium hover:bg-brand-mint/90 transition-colors">
+          Buy now
+        </button>
+        <button className="w-[80%] bg-white text-brand-mint py-2.5 text-sm font-medium hover:bg-gray-100 transition-colors">
+          Add to cart
+        </button>
       </div>
     </div>
   )
