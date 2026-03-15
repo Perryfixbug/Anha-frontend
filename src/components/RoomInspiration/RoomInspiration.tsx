@@ -10,25 +10,25 @@ const slidesData = [
     id: '01',
     room: 'Bed Room',
     title: 'Inner Peace',
-    img: '/Room1.jpg', // Trung nhớ thay link ảnh thật vào nhé
+    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541094/Room1_d0upyr.jpg', // Trung nhớ thay link ảnh thật vào nhé
   },
   {
     id: '02',
     room: 'Living Room',
     title: 'Minimalist Vibe',
-    img: '/Room2.jpg',
+    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541103/Room2_pibiyz.jpg',
   },
   {
     id: '03',
     room: 'Dining Room',
     title: 'Family Time',
-    img: '/Room1.jpg',
+    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541094/Room1_d0upyr.jpg',
   },
   {
     id: '04',
     room: 'Work Space',
     title: 'Creative Corner',
-    img: '/room2.jpg',
+    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541103/Room2_pibiyz.jpg',
   },
 ]
 

@@ -8,7 +8,7 @@ import FeatureCollections from '@/components/FeatureCollections/FeatureCollectio
 import RoomInspiration from '@/components/RoomInspiration/RoomInspiration'
 import Tips from '@/components/Tips/Tips'
 import ShareSetup from '@/components/ShareSetup/ShareSetup'
-import { productService } from '@/services/productService'
+import { productModel } from '@/services/models/productModel'
 import { Product } from '@/types'
 
 export default function Home() {
@@ -21,14 +21,17 @@ export default function Home() {
         setLoading(true)
         // Gọi API lấy 8 sản phẩm
         // Lưu ý: Backend của Trung cần xử lý 'relations' để trả về images
-        const response = await productService.getAll({
+        const [data, error] = await productModel.getAll({
           limit: 8,
           sortBy: 'id',
           order: 'DESC',
         })
 
-        // productService.getAll trả về { products: Product[], meta: any }
-        setProducts(response.products)
+        if (!error && data && 'data' in data) {
+          setProducts((data as any).data || [])
+        } else {
+          console.error('Lỗi khi load sản phẩm:', error)
+        }
       } catch (error) {
         console.error('Lỗi khi load sản phẩm:', error)
       } finally {

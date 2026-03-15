@@ -24,7 +24,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup1.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
               fill
             />
           </div>
@@ -34,7 +34,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup2.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg"
               fill
             />
           </div>
@@ -44,7 +44,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup3.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg"
               fill
             />
           </div>
@@ -54,7 +54,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup2.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
               fill
             />
           </div>
@@ -64,7 +64,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup3.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg"
               fill
             />
           </div>
@@ -74,7 +74,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup1.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg"
               fill
             />
           </div>
@@ -84,7 +84,7 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="/Setup2.jpg"
+              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
               fill
             />
           </div>

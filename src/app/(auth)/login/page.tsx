@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react'
 
-// 1. CẬP NHẬT INTERFACE: Khớp chính xác với JSON có lồng "data" bên ngoài
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+/** Chỉ kiểm tra email tồn tại hay chưa — không gọi register */
+const CHECK_EMAIL_URL = `${API_URL}/auth/check-email`
+
 interface AuthResponse {
   success?: boolean
   message?: string
-  data?: {
-    access_token?: string
-  }
+  data?: unknown
   statusCode?: number
 }
 
@@ -21,8 +22,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
-
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -34,31 +33,26 @@ export default function LoginPage() {
     setError('')
 
     try {
-      const res = await fetch(`${API_URL}/auth/login`, {
+      const res = await fetch(CHECK_EMAIL_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: 'check_existence_dummy_pass' }),
+        body: JSON.stringify({ email }),
+        credentials: 'include',
       })
 
-      let responseData: AuthResponse = {}
-      try {
-        responseData = (await res.json()) as AuthResponse
-      } catch (p) {
-        // ESLint Fix: Added comment to prevent empty block error
-        console.warn('Response parsing ignored')
+      const json = (await res.json().catch(() => ({}))) as AuthResponse & {
+        data?: { exists?: boolean }
       }
+      const data = json?.data ?? json
+      const exists = (data as { exists?: boolean })?.exists === true
 
-      if (
-        res.status === 500 ||
-        res.status === 404 ||
-        responseData.message?.toLowerCase().includes('not found')
-      ) {
-        setStep(2)
-      } else {
+      if (exists) {
         setStep(3)
+      } else {
+        window.location.href = `/register?email=${encodeURIComponent(email)}`
       }
-    } catch (err) {
-      setStep(3)
+    } catch {
+      setError('Không thể kiểm tra email. Vui lòng thử lại.')
     } finally {
       setIsLoading(false)
     }
@@ -69,61 +63,28 @@ export default function LoginPage() {
     setIsLoading(true)
     setError('')
 
-    const isRegister = step === 2
-    const endpoint = isRegister ? '/auth/register' : '/auth/login'
-    const payload = isRegister
-      ? { email, password, name: email.split('@')[0] }
-      : { email, password }
-
     try {
-      const res = await fetch(`${API_URL}${endpoint}`, {
+      const res = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email, password }),
+        credentials: 'include',
       })
 
-      const responseData = (await res.json()) as AuthResponse
+      const responseData = (await res.json().catch(() => ({}))) as AuthResponse
 
       if (!res.ok) {
-        throw new Error(responseData.message || 'Authentication failed')
+        throw new Error(
+          (responseData.message as string) || 'Authentication failed',
+        )
       }
 
-      if (isRegister) {
-        const loginRes = await fetch(`${API_URL}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        })
-        const loginData = (await loginRes.json()) as AuthResponse
-
-        const token = loginData.data?.access_token
-        if (token) {
-          localStorage.setItem('access_token', token)
-          window.location.href = '/'
-        } else {
-          setStep(3)
-          setError('Account created. Please login manually.')
-        }
-      } else {
-        const token = responseData.data?.access_token
-        if (token) {
-          localStorage.setItem('access_token', token)
-          window.location.href = '/'
-        } else {
-          setError('Server did not return a valid token structure.')
-        }
-      }
-    } catch (err: any) {
-      setError(err.message)
+      window.location.href = '/'
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Authentication failed')
     } finally {
       setIsLoading(false)
     }
-  }
-
-  // ESLint Fix: Tránh nested ternary bằng cách tách logic label nút bấm
-  const getSubmitButtonLabel = () => {
-    if (isLoading) return 'Processing...'
-    return step === 2 ? 'Continue' : 'Sign In'
   }
 
   if (!mounted) return null
@@ -180,10 +141,10 @@ export default function LoginPage() {
             </div>
           )}
 
-          {(step === 2 || step === 3) && (
+          {step === 3 && (
             <div className="animate-in slide-in-from-right-4 duration-400 mb-2">
               <h1 className="text-[24px] font-bold text-brand-dark">
-                {step === 2 ? 'Create a Password' : 'Welcome Back!'}
+                Welcome Back!
               </h1>
               <div className="flex flex-col items-center mb-3 gap-1">
                 <span className="text-[14px] text-gray-600 font-bold">
@@ -202,9 +163,7 @@ export default function LoginPage() {
                   <input
                     className="w-full px-4 py-3.5 border border-[#3A3A3A] rounded-sm focus:outline-none focus:ring-1 focus:ring-brand-mint bg-white text-sm"
                     disabled={isLoading}
-                    placeholder={
-                      step === 2 ? 'Create Password' : 'Enter password'
-                    }
+                    placeholder="Enter password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     required
@@ -221,8 +180,9 @@ export default function LoginPage() {
                 <button
                   className="w-full bg-brand-mint text-white py-3.5 font rounded-full mb-2 text-sm hover:scale-[1.01] transition-all disabled:bg-gray-400"
                   disabled={isLoading}
+                  type="submit"
                 >
-                  {getSubmitButtonLabel()}
+                  {isLoading ? 'Processing...' : 'Sign In'}
                 </button>
               </form>
             </div>

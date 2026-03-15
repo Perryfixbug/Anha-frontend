@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react'
-import { heroService } from '@/services/heroService'
+import { heroModel } from '@/services/models/heroModel'
 
 interface SlideData {
   id: number
@@ -53,21 +53,33 @@ export default function Hero() {
     const fetchData = async () => {
       try {
         setIsLoading(true)
-        const [carouselRes, adRes] = await Promise.all([
-          heroService.getAll({ limit: 10, type: 'CAROUSEL' }),
-          heroService.getAll({ limit: 1, type: 'AD' }),
-        ])
+        const [carouselData, carouselError] = await heroModel.getAll({
+          limit: 10,
+          type: 'CAROUSEL',
+        })
+        const [adDataRes, adError] = await heroModel.getAll({
+          limit: 1,
+          type: 'AD',
+        })
 
-        const carouselData = (carouselRes as any) || []
-        if (carouselData.length > 0) {
-          setSlides(carouselData.map(formatHeroData))
+        let carouselItems: any[] = []
+        if (!carouselError && carouselData && 'data' in carouselData) {
+          carouselItems = (carouselData as any).data || []
+        }
+
+        let adItems: any[] = []
+        if (!adError && adDataRes && 'data' in adDataRes) {
+          adItems = (adDataRes as any).data || []
+        }
+
+        if (carouselItems.length > 0) {
+          setSlides(carouselItems.map(formatHeroData))
         } else {
           setSlides(mockSlides)
         }
 
-        const ads = (adRes as any) || []
-        if (ads.length > 0) {
-          setAdData(formatHeroData(ads[0]))
+        if (adItems.length > 0) {
+          setAdData(formatHeroData(adItems[0]))
         } else {
           setAdData(null)
         }

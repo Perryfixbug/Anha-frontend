@@ -10,31 +10,31 @@ const articles = [
     id: 1,
     title: 'How to create a living room to love',
     date: '20 Jan 2026',
-    image: '/tip1.jpg', // Thay bằng đường dẫn ảnh thật của bạn
+    image: '/Room1.jpg', // Thay bằng đường dẫn ảnh thật của bạn
   },
   {
     id: 2,
     title: 'Solution for clean look working space',
     date: '10 Jan 2026',
-    image: '/tip2.jpg',
+    image: '/Setup1.jpg',
   },
   {
     id: 3,
     title: 'Make your cooking activity more fun with good setup',
     date: '20 Jan 2026',
-    image: '/tip3.jpg',
+    image: '/Setup2.jpg',
   },
   {
     id: 4,
     title: '5 ways to decorate your bedroom',
     date: '15 Feb 2026',
-    image: '/tip1.jpg', // Tái sử dụng ảnh tạm
+    image: '/bedroom.png', // Tái sử dụng ảnh tạm
   },
   {
     id: 5,
     title: 'Choosing the right minimalist furniture',
     date: '02 Mar 2026',
-    image: '/tip2.jpg',
+    image: '/Room2.jpg',
   },
 ]
 

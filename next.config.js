@@ -19,6 +19,12 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'images.unsplash.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        port: '',
+        pathname: '/**', // Cho phép tất cả các đường dẫn từ Cloudinary
+      },
     ],
   },
   webpack(config) {

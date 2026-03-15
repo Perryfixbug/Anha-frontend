@@ -4,9 +4,12 @@ import Image from 'next/image'
 
 export default function FeatureCollections() {
   const collections = {
-    bedroom: '/bedroom.png',
-    livingroom: '/Setup1.jpg',
-    feature: '/feature.png',
+    bedroom:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540786/bedroom_qiowzy.png',
+    livingroom:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540960/5-east-chestnut-hill-living-room-overall-best-philadelphia-decorator-for-the-main-line-glenna-stone-interior-design-640x452_hopiza.jpg',
+    feature:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540705/feature_o9rfrk.png',
   }
 
   const renderImageContainer = (

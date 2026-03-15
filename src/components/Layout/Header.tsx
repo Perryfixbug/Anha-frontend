@@ -15,69 +15,44 @@ import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
 import ProfileModal from './ProfileModal'
 
-// 1. Định nghĩa interface cho Payload
-interface JwtPayload {
-  name?: string
-  email?: string
-  exp?: number
-  [key: string]: any
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
 export default function Header() {
   const pathname = usePathname()
-  const isLoginPage = pathname === '/login'
+  const isAuthPage = pathname === '/login' || pathname === '/register'
 
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userInitial, setUserInitial] = useState('U')
-
-  // 2. Hàm giải mã JWT - Đã fix lỗi ép kiểu 'unknown'
-  const parseJwt = (token: string): JwtPayload | null => {
-    try {
-      const base64Url = token.split('.')[1]
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-      const jsonPayload = decodeURIComponent(
-        window
-          .atob(base64)
-          .split('')
-          .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
-          .join(''),
-      )
-      // Ép kiểu 'as JwtPayload' ngay tại đây để dứt điểm lỗi dòng 45
-      return JSON.parse(jsonPayload) as JwtPayload
-    } catch (e) {
-      return null
-    }
-  }
+  const [userProfile, setUserProfile] = useState<{
+    name?: string
+    email?: string
+  } | null>(null)
 
   useEffect(() => {
-    const checkAuth = () => {
-      const token = localStorage.getItem('access_token')
-
-      if (token) {
-        // Line 45: Bây giờ decoded sẽ nhận kiểu JwtPayload | null mà không bị báo lỗi unknown
-        const decoded = parseJwt(token)
-
-        if (decoded) {
-          if (decoded.exp && decoded.exp * 1000 < Date.now()) {
-            localStorage.removeItem('access_token')
-            setIsLoggedIn(false)
-          } else {
-            setIsLoggedIn(true)
-            const displayName = decoded.name || decoded.email || 'User'
-            setUserInitial(displayName.charAt(0).toUpperCase())
-          }
+    const checkAuth = async () => {
+      try {
+        const res = await fetch(`${API_URL}/auth/profile`, {
+          credentials: 'include',
+        })
+        if (res.ok) {
+          const json = await res.json().catch(() => ({}))
+          const user = (json?.data ?? json) as { name?: string; email?: string }
+          setIsLoggedIn(true)
+          setUserProfile(user ?? null)
+          const displayName = user?.name || user?.email || 'User'
+          setUserInitial(displayName.charAt(0).toUpperCase())
         } else {
           setIsLoggedIn(false)
+          setUserProfile(null)
         }
-      } else {
+      } catch {
         setIsLoggedIn(false)
+        setUserProfile(null)
       }
     }
 
     checkAuth()
-    window.addEventListener('storage', checkAuth)
-    return () => window.removeEventListener('storage', checkAuth)
   }, [pathname])
 
   return (
@@ -142,7 +117,7 @@ export default function Header() {
           </div>
 
           <div className="flex items-center flex-shrink-0 min-w-[120px] justify-end">
-            {isLoginPage ? (
+            {isAuthPage ? (
               <div className="flex items-center gap-2 text-[13px] font-bold text-brand-dark uppercase tracking-wider animate-in fade-in slide-in-from-right-2 duration-500">
                 Secure Login <Lock className="w-3.5 h-3.5 stroke-[2.5px]" />
               </div>
@@ -170,6 +145,7 @@ export default function Header() {
                     </button>
                     <ProfileModal
                       isOpen={isProfileOpen}
+                      user={userProfile}
                       onClose={() => setIsProfileOpen(false)}
                     />
                   </div>
