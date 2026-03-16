@@ -2,16 +2,16 @@ import axios, {
   AxiosError,
   AxiosRequestConfig,
   AxiosRequestHeaders,
-} from "axios"
+} from 'axios'
 
-import { handleLogout } from "@/libs/helpers/auth"
-import { toastError } from "@/libs/helpers/toast"
+import { handleLogout } from '@/libs/helpers/auth'
+import { toastError } from '@/libs/helpers/toast'
 import {
   ApiResponse,
   FilterParams,
   RequestError,
   RequestMethod,
-} from "@/types/request"
+} from '@/types/request'
 
 const REQUEST_TIMEOUT = 60000
 const instance = axios.create({
@@ -20,7 +20,7 @@ const instance = axios.create({
 })
 
 instance.interceptors.request.use(
-  async config => {
+  async (config) => {
     return {
       ...config,
       headers: {
@@ -29,33 +29,52 @@ instance.interceptors.request.use(
       } as AxiosRequestHeaders,
     }
   },
-  error => Promise.reject(error)
+  (error) => Promise.reject(error),
 )
 
 instance.interceptors.response.use(
-  response => response,
-  async error => {
+  (response) => response,
+  async (error) => {
     const errorCode = error?.response?.status
     const errorData = error.response?.data
+    const requestUrl = error?.config?.url ?? ''
+
     if (errorCode === 401) {
-      toastError(errorData?.message)
-      handleLogout()
+      // Xác định xem API đang gọi có phải là API check thông tin user (profile) không
+      // LƯU Ý: Đổi '/profile' hoặc '/me' cho khớp với endpoint thực tế của backend bạn nhé.
+      const isProfileApi =
+        typeof requestUrl === 'string' &&
+        (requestUrl.includes('/profile') || requestUrl.includes('/me'))
+
+      // Chỉ hiện Toast lỗi nếu ĐÓ KHÔNG PHẢI là API lấy profile ban đầu
+      if (!isProfileApi) {
+        toastError(errorData?.message)
+      }
+
+      // Chỉ redirect (gọi logout) khi 401 từ endpoint auth NHƯNG phải loại trừ API check profile
+      if (
+        typeof requestUrl === 'string' &&
+        requestUrl.includes('/auth/') &&
+        !isProfileApi
+      ) {
+        handleLogout()
+      }
     }
+
     if (errorCode === 403) {
       toastError(errorData?.message)
-      // Navigation should be handled by the component
     }
 
     return Promise.reject(error)
-  }
+  },
 )
 
 const formatRequestParams = (params: FilterParams = {}) => {
   if (params === null) return params
   return Object.keys(params)
     .filter(
-      key =>
-        params[key] !== null && params[key] !== undefined && params[key] !== ""
+      (key) =>
+        params[key] !== null && params[key] !== undefined && params[key] !== '',
     )
     .reduce((obj: FilterParams, key) => {
       obj[key] = params[key]
@@ -67,7 +86,7 @@ const baseRequest = async (
   url: string,
   method: RequestMethod,
   data: unknown = null,
-  configs: AxiosRequestConfig = {}
+  configs: AxiosRequestConfig = {},
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<[any, RequestError | undefined]> => {
   try {
@@ -79,7 +98,7 @@ const baseRequest = async (
       method,
     }
 
-    if (method === "GET") {
+    if (method === 'GET') {
       newConfigs.params = formatRequestParams(data as FilterParams)
     } else {
       newConfigs.data = data

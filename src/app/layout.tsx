@@ -5,6 +5,10 @@ import './globals.css'
 import Header from '@/components/Layout/Header'
 import Footer from '@/components/Layout/Footer'
 
+// LƯU Ý QUAN TRỌNG: Kiểm tra xem file auth.tsx của bạn export Provider tên là gì nhé.
+// Đa số sẽ là AuthProvider hoặc AuthContextProvider. Nếu khác thì bạn sửa tên ở đây nha.
+import { AuthContextProvider } from '@/context/auth'
+
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
   variable: '--font-inter',
@@ -29,9 +33,12 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
-        <Header />
-        <main className="flex-grow">{children}</main>
-        <Footer />
+        {/* Bọc AuthProvider ở đây để toàn bộ app nhận được trạng thái đăng nhập */}
+        <AuthContextProvider>
+          <Header />
+          <main className="flex-grow">{children}</main>
+          <Footer />
+        </AuthContextProvider>
       </body>
     </html>
   )
