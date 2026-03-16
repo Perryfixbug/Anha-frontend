@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { Product } from '@/types'
 import StarRating from '@/components/StarRating/StarRating'
 
@@ -22,8 +23,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const sales = Number(product.sales) || 0
   const discountedPrice = sales > 0 ? price * (1 - sales / 100) : price
 
+  const href = `/products/${encodeURIComponent(String(product.id))}`
+
   return (
-    <div className="group relative bg-[#F4F5F7] overflow-hidden flex flex-col h-full cursor-pointer">
+    <Link
+      className="group relative bg-[#F4F5F7] overflow-hidden flex flex-col h-full cursor-pointer"
+      href={href}
+    >
       {/* KHU VỰC ẢNH */}
       <div className="relative aspect-square w-full bg-gray-200">
         <Image
@@ -83,13 +89,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
       {/* OVERLAY HOVER */}
       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 flex flex-col items-center justify-center gap-3">
-        <button className="w-[80%] bg-brand-mint text-white py-2.5 text-sm font-medium hover:bg-brand-mint/90 transition-colors">
-          Buy now
-        </button>
-        <button className="w-[80%] bg-white text-brand-mint py-2.5 text-sm font-medium hover:bg-gray-100 transition-colors">
+        <span className="w-[80%] bg-brand-mint text-white py-2.5 text-sm font-medium text-center rounded-sm hover:bg-brand-mint/90 transition-colors">
+          View detail
+        </span>
+        <span className="w-[80%] bg-white text-brand-mint py-2.5 text-sm font-medium text-center rounded-sm hover:bg-gray-100 transition-colors">
           Add to cart
-        </button>
+        </span>
       </div>
-    </div>
+    </Link>
   )
 }

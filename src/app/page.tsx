@@ -27,8 +27,11 @@ export default function Home() {
           order: 'DESC',
         })
 
-        if (!error && data && 'data' in data) {
-          setProducts((data as any).data || [])
+        if (!error && data) {
+          const list = Array.isArray(data)
+            ? data
+            : (data as any)?.data ?? (data as any)?.items ?? []
+          setProducts(list as Product[])
         } else {
           console.error('Lỗi khi load sản phẩm:', error)
         }

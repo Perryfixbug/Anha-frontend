@@ -62,15 +62,12 @@ export default function Hero() {
           type: 'AD',
         })
 
-        let carouselItems: any[] = []
-        if (!carouselError && carouselData && 'data' in carouselData) {
-          carouselItems = (carouselData as any).data || []
-        }
+        const toArray = (raw: any): any[] =>
+          Array.isArray(raw) ? raw : raw?.data ?? raw?.items ?? []
 
-        let adItems: any[] = []
-        if (!adError && adDataRes && 'data' in adDataRes) {
-          adItems = (adDataRes as any).data || []
-        }
+        const carouselItems: any[] =
+          !carouselError && carouselData ? toArray(carouselData) : []
+        const adItems: any[] = !adError && adDataRes ? toArray(adDataRes) : []
 
         if (carouselItems.length > 0) {
           setSlides(carouselItems.map(formatHeroData))

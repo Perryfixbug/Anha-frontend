@@ -9,7 +9,8 @@ export const handleLogout = async () => {
   } catch {
     // ignore
   }
-  window.location.href = '/login'
+  // Giữ nguyên trang hiện tại, chỉ refresh trạng thái auth
+  window.location.reload()
 }
 
 export const hasPermission = (
