@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import { UserPlus, Search, Filter, Shield, Trash2, Loader2, Edit } from 'lucide-react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
+import { 
+  UserPlus, Search, Shield, Trash2, Loader2, Edit, 
+  Ban, User as UserIcon, Eye, Filter
+} from 'lucide-react'
 import toast from 'react-hot-toast'
+import dayjs from 'dayjs'
 
 import { userModel } from '@/services/models/userModel'
-import { User } from '@/types'
+import { User, ROLE } from '@/types'
 import { Table } from '@/components/Table'
 import { Badge } from '@/components/Badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/Dialog'
@@ -13,359 +17,302 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string>('')
+  
+  const [searchTerm, setSearchTerm] = useState('')
+  const [roleFilter, setRoleFilter] = useState<string>('all')
 
-  // State cho Modal Thêm/Sửa
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isViewOpen, setIsViewOpen] = useState(false)
+  const [isBanOpen, setIsBanOpen] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [banDays, setBanDays] = useState(7)
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  // State cho Modal Xóa
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [userToDelete, setUserToDelete] = useState<User | null>(null)
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
-    const [data, requestError] = await userModel.getAll({
-      limit: 100,
-    })
-
+    const [data, requestError] = await userModel.getAll({ limit: 100 })
     if (requestError) {
-      setError(requestError.message || 'Không tải được người dùng')
-    } else if (!data) {
-      setError('Không có dữ liệu người dùng')
-    } else if (Array.isArray(data)) {
-      setUsers(data as User[])
-    } else if ('results' in data && Array.isArray(data.results)) {
-      setUsers(data.results as User[])
-    } else if ('data' in data && Array.isArray((data as any).data)) {
-      setUsers((data as any).data as User[])
-    } else {
-      setUsers([])
+      toast.error(requestError.message || 'Lỗi tải dữ liệu')
+    } else if (data) {
+      const items = Array.isArray(data) ? data : (data as any).items || (data as any).results || []
+      setUsers(items)
     }
     setLoading(false)
   }, [])
 
-  useEffect(() => {
-    loadUsers()
-  }, [loadUsers])
+  useEffect(() => { loadUsers() }, [loadUsers])
 
   /* ---------- Actions ---------- */
-
-  const handleOpenAdd = () => {
-    setSelectedUser(null)
-    setIsDialogOpen(true)
-  }
-
-  const handleOpenEdit = (user: User) => {
-    setSelectedUser(user)
-    setIsDialogOpen(true)
-  }
-
-  const handleOpenDelete = (user: User) => {
-    setUserToDelete(user)
-    setIsDeleteDialogOpen(true)
+  const handleToggleBan = async () => {
+    if (!selectedUser) return
+    setIsSubmitting(true)
+    
+    const isCurrentlyBanned = !!selectedUser.block_until && dayjs(selectedUser.block_until).isAfter(dayjs())
+    const action = isCurrentlyBanned 
+      ? userModel.unban(String(selectedUser.id)) 
+      : userModel.ban(String(selectedUser.id))
+    
+    const [, err] = await action
+    if (err) {
+      toast.error(err.message || 'Thao tác thất bại')
+    } else {
+      toast.success(isCurrentlyBanned ? 'Đã bỏ chặn' : 'Đã chặn người dùng')
+      setIsBanOpen(false)
+      loadUsers()
+    }
+    setIsSubmitting(false)
   }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSubmitting(true)
     
-    const formData = new FormData(e.currentTarget)
-    const userData = {
-      name: formData.get('name') as string,
-      email: formData.get('email') as string,
-      role: formData.get('role') as string,
-      status: formData.get('status') as string,
-      title: formData.get('title') as string,
-      department: formData.get('department') as string,
+    const form = e.currentTarget
+    const formData = new FormData(form)
+    const rawData: any = {}
+    formData.forEach((value, key) => {
+      rawData[key] = value
+    })
+
+    const userData: any = {
+      name: String(rawData.name),
+      email: String(rawData.email),
+      role: rawData.role as ROLE,
     }
 
-    try {
-      let error = null
-      if (selectedUser?.id) {
-        [, error] = await userModel.update(userData, String(selectedUser.id))
-      } else {
-        [, error] = await userModel.create(userData)
-      }
+    if (!selectedUser && String(rawData.password).length < 6) {
+      toast.error('Mật khẩu tối thiểu 6 ký tự!')
+      setIsSubmitting(false); return
+    }
+    if (!selectedUser) userData.password = String(rawData.password)
 
-      if (error) throw new Error(error.message || 'Thao tác thất bại')
-
-      toast.success(selectedUser ? 'Cập nhật thành công!' : 'Thêm mới thành công!')
+    const action = selectedUser ? userModel.update(userData, String(selectedUser.id)) : userModel.create(userData)
+    const [, err] = await action
+    
+    if (err) {
+      toast.error(err.message || 'Lỗi hệ thống')
+    } else {
+      toast.success('Thành công!')
       setIsDialogOpen(false)
       loadUsers()
-    } catch (err: any) {
-      toast.error(err.message || 'Đã xảy ra lỗi')
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   const confirmDelete = async () => {
-    if (!userToDelete?.id) return
+    if (!selectedUser?.id) return
     setIsSubmitting(true)
-    try {
-      const [, error] = await userModel.delete(String(userToDelete.id))
-      if (error) throw new Error(error.message || 'Xóa thất bại')
-      
-      toast.success('Đã xóa người dùng')
-      setIsDeleteDialogOpen(false)
+    const [, err] = await userModel.delete(String(selectedUser.id))
+    if (err) {
+      toast.error(err.message || 'Xóa thất bại')
+    } else {
+      toast.success('Đã xóa')
+      setIsDeleteOpen(false)
       loadUsers()
-    } catch (err: any) {
-      toast.error(err.message || 'Đã xảy ra lỗi khi xóa')
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
-  /* ---------- Table Columns ---------- */
+  const filteredUsers = useMemo(() => {
+    return users.filter(u => {
+      const matchSearch = u.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+      const matchRole = roleFilter === 'all' || u.role === roleFilter
+      return matchSearch && matchRole
+    })
+  }, [users, searchTerm, roleFilter])
 
+  /* ---------- Cột Bảng ---------- */
   const columns = [
     {
       name: 'Người dùng',
-      render: (user: User) => (
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 overflow-hidden border border-slate-200 shadow-sm">
-            {user.avatar_url ? (
-              <img src={user.avatar_url} alt={user.name} className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-xs font-bold uppercase">{user.name?.substring(0, 2)}</span>
-            )}
+      render: (u: User) => (
+        <div className="flex items-center gap-3 min-w-[200px]">
+          <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200 shrink-0">
+            {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-full w-full object-cover rounded-full" /> : <UserIcon className="h-4 w-4 text-slate-300" />}
           </div>
-          <div>
-            <p className="font-semibold text-slate-900">{user.name}</p>
-            <p className="text-xs text-slate-500">{user.email}</p>
+          <div className="overflow-hidden text-left">
+            <p className="font-bold text-slate-900 truncate">{u.name}</p>
+            <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
           </div>
-        </div>
-      ),
-    },
-    {
-      name: 'Chức danh / Phòng ban',
-      render: (user: User) => (
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium text-slate-700">{user.title || '-'}</p>
-          <p className="text-xs text-slate-500">{user.department || '-'}</p>
         </div>
       ),
     },
     {
       name: 'Vai trò',
-      render: (user: User) => {
-        const isAdmin = user.role === 'admin'
-        return (
-          <div className="flex items-center gap-2">
-            <Shield className={isAdmin ? 'h-4 w-4 text-brand-mint' : 'h-4 w-4 text-slate-400'} />
-            <span className={isAdmin ? 'font-bold text-slate-900' : 'text-slate-600 capitalize'}>
-              {user.role || 'User'}
-            </span>
-          </div>
-        )
-      },
+      render: (u: User) => (
+        <div className="flex items-center gap-2 w-[120px] text-left">
+          <Shield className={`h-3.5 w-3.5 ${u.role === ROLE.ADMIN ? 'text-brand-mint' : 'text-slate-400'}`} />
+          <span className="capitalize text-xs font-bold text-slate-600">{u.role}</span>
+        </div>
+      ),
     },
     {
       name: 'Trạng thái',
-      render: (user: User) => {
-        const isActive = user.status === 'active'
+      render: (u: User) => {
+        const isBlocked = u.block_until && dayjs(u.block_until).isAfter(dayjs())
         return (
-          <Badge type={isActive ? 'success' : 'warning'}>
-            {isActive ? 'Hoạt động' : 'Tạm khóa'}
-          </Badge>
+          <div className="w-[130px] text-left">
+            <Badge type={isBlocked ? 'error' : 'success'} className="text-[10px] px-2 py-0.5 font-bold">
+              {isBlocked ? 'Đã chặn' : 'Hoạt động'}
+            </Badge>
+          </div>
         )
       },
     },
     {
       name: 'Thao tác',
-      className: 'text-right',
-      render: (user: User) => (
-        <div className="flex items-center justify-end gap-2">
-          <button 
-            onClick={() => handleOpenEdit(user)}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-blue-600 transition-colors shadow-sm bg-white border border-slate-100"
-          >
-            <Edit className="h-4 w-4" />
-          </button>
-          <button 
-            onClick={() => handleOpenDelete(user)}
-            className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors shadow-sm bg-white border border-slate-100"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      headerClassName: 'text-left w-[160px]', 
+      render: (u: User) => {
+        const isBlocked = u.block_until && dayjs(u.block_until).isAfter(dayjs())
+        return (
+          <div className="flex items-center justify-start gap-1 w-[160px]">
+            <button type="button" onClick={() => { setSelectedUser(u); setIsViewOpen(true); }} className="p-2 text-slate-400 hover:text-brand-mint transition-colors"><Eye className="h-4 w-4" /></button>
+            <button 
+              type="button" 
+              onClick={() => {
+                setSelectedUser(u)
+                if (isBlocked) {
+                  handleToggleBan()
+                } else {
+                  setIsBanOpen(true)
+                }
+              }} 
+              className={`p-2 rounded-lg transition-colors ${isBlocked ? 'text-green-500 hover:bg-green-50' : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'}`}
+            >
+              {isBlocked ? <Shield className="h-4 w-4 opacity-50" /> : <Ban className="h-4 w-4" />}
+            </button>
+            <button type="button" onClick={() => { setSelectedUser(u); setIsDialogOpen(true); }} className="p-2 text-slate-400 hover:text-blue-500 transition-colors"><Edit className="h-4 w-4" /></button>
+            <button type="button" onClick={() => { setSelectedUser(u); setIsDeleteOpen(true); }} className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Trash2 className="h-4 w-4" /></button>
+          </div>
+        )
+      },
     },
   ]
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý người dùng</h1>
-          <p className="text-sm text-slate-500">Quản lý tài khoản và phân quyền nhân sự</p>
+    <div className="space-y-6 max-w-[1200px] mx-auto">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-6 border-slate-100">
+        <div className="text-left">
+          <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Hệ thống nhân sự</h1>
+          <p className="text-sm text-slate-500 font-medium">Quản lý tài khoản và phân quyền.</p>
         </div>
-        <button 
-          onClick={handleOpenAdd}
-          className="flex items-center gap-2 rounded-xl bg-brand-mint px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-mint/20 transition-all hover:bg-brand-mint/90 active:scale-95"
-        >
-          <UserPlus className="h-4 w-4" />
-          Thêm người dùng mới
+        <button onClick={() => { setSelectedUser(null); setIsDialogOpen(true); }} className="flex items-center gap-2 rounded-2xl bg-brand-mint px-6 py-3 text-sm font-black text-white shadow-xl shadow-brand-mint/20 hover:bg-brand-mint/90 transition-all">
+          <UserPlus className="h-5 w-5 stroke-[2.5px]" /> THÊM THÀNH VIÊN
         </button>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative flex-1 max-md">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Tìm kiếm người dùng..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm focus:border-brand-mint focus:outline-none focus:ring-1 focus:ring-brand-mint"
-            />
-          </div>
-          <p className="text-sm text-slate-500 font-medium">
-            Tổng cộng: <span className="font-bold text-slate-900">{users.length}</span> người dùng
-          </p>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+        <div className="md:col-span-2 relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input type="text" placeholder="Tìm kiếm..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full rounded-2xl border border-slate-100 bg-slate-50 py-3.5 pl-12 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-brand-mint/10 transition-all font-medium" />
+        </div>
+        <div className="relative">
+          <Filter className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+          <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="w-full appearance-none rounded-2xl border border-slate-100 bg-slate-50 py-3.5 pl-12 pr-10 text-sm font-bold text-slate-600 outline-none focus:bg-white transition-all cursor-pointer">
+            <option value="all">Tất cả vai trò</option>
+            <option value={ROLE.USER}>Người dùng</option>
+            <option value={ROLE.MANAGER}>Quản lý</option>
+            <option value={ROLE.ADMIN}>Quản trị viên</option>
+          </select>
+        </div>
+        <div className="flex items-center justify-end px-2">
+          <span className="text-xs font-black text-slate-400 uppercase tracking-wider">Tổng: {filteredUsers.length}</span>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden min-h-[400px]">
-        {error ? (
-          <div className="p-12 text-center text-red-500 font-medium">{error}</div>
-        ) : (
-          <Table
-            columns={columns}
-            data={users}
-            isFirstLoading={loading}
-            className="text-sm"
-          />
-        )}
+      <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <Table columns={columns} data={filteredUsers} isFirstLoading={loading} />
       </div>
 
-      {/* Add/Edit Modal */}
+      {/* MODAL CHI TIẾT */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="max-w-md rounded-3xl p-8 border-none">
+          <div className="flex flex-col items-center text-center space-y-4">
+            <div className="h-24 w-24 rounded-full border-4 border-slate-50 shadow-inner overflow-hidden">
+              {selectedUser?.avatar_url ? <img src={selectedUser.avatar_url} alt="" className="h-full w-full object-cover" /> : <div className="h-full w-full bg-slate-100 flex items-center justify-center"><UserIcon className="h-10 w-10 text-slate-300" /></div>}
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-slate-900">{selectedUser?.name}</h2>
+              <Badge type="success" className="mt-1 uppercase text-[9px] font-black">{selectedUser?.role}</Badge>
+            </div>
+          </div>
+          <div className="mt-8 space-y-3 bg-slate-50 p-5 rounded-2xl">
+            <div className="flex justify-between text-sm"><span className="text-slate-400 font-black uppercase text-[10px]">Email:</span><span className="font-bold text-slate-700">{selectedUser?.email}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-slate-400 font-black uppercase text-[10px]">Ngày tạo:</span><span className="font-bold text-slate-700">{dayjs(selectedUser?.createdAt).format('DD/MM/YYYY')}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-slate-400 font-black uppercase text-[10px]">Trạng thái:</span><span className={`font-bold ${selectedUser?.block_until ? 'text-red-500' : 'text-green-500'}`}>{selectedUser?.block_until ? 'Đang bị chặn' : 'Hoạt động'}</span></div>
+          </div>
+          <button onClick={() => setIsViewOpen(false)} className="w-full mt-6 py-4 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase transition-all hover:bg-slate-800">Đóng</button>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL THÊM/SỬA */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}
-            </DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">Họ và tên *</label>
-              <input 
-                name="name" 
-                defaultValue={selectedUser?.name || ''} 
-                required 
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none"
-                placeholder="Nguyễn Văn A..."
-              />
+        <DialogContent className="max-w-md rounded-3xl p-8 border-none">
+          <DialogHeader><DialogTitle className="text-xl font-black uppercase text-slate-900 tracking-tight">{selectedUser ? 'Chỉnh sửa' : 'Tạo mới'}</DialogTitle></DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-5 mt-4 text-left">
+            <div className="space-y-1">
+              <label htmlFor="input-name" className="text-[10px] font-black text-slate-400 uppercase ml-1">Họ và tên *</label>
+              <input id="input-name" name="name" defaultValue={selectedUser?.name} required className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3 text-sm font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all" />
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">Email *</label>
-              <input 
-                name="email" 
-                type="email"
-                defaultValue={selectedUser?.email || ''} 
-                required 
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none"
-                placeholder="example@gmail.com"
-              />
+            <div className="space-y-1">
+              <label htmlFor="input-email" className="text-[10px] font-black text-slate-400 uppercase ml-1">Email liên hệ *</label>
+              <input id="input-email" name="email" type="email" defaultValue={selectedUser?.email} required className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3 text-sm font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Chức danh</label>
-                <input 
-                  name="title" 
-                  defaultValue={selectedUser?.title || ''} 
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none"
-                  placeholder="Manager..."
-                />
+            {!selectedUser && (
+              <div className="space-y-1">
+                <label htmlFor="input-password" className="text-[10px] font-black text-slate-400 uppercase ml-1">Mật khẩu khởi tạo *</label>
+                <input id="input-password" name="password" type="password" required minLength={6} className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3 text-sm font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all" placeholder="••••••••" />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Phòng ban</label>
-                <input 
-                  name="department" 
-                  defaultValue={selectedUser?.department || ''} 
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none"
-                  placeholder="HR..."
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Vai trò</label>
-                <select 
-                  name="role"
-                  defaultValue={selectedUser?.role || 'user'}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none appearance-none"
-                >
-                  <option value="user">User</option>
-                  <option value="admin">Admin</option>
-                  <option value="moderator">Moderator</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Trạng thái</label>
-                <select 
-                  name="status"
-                  defaultValue={selectedUser?.status || 'active'}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-brand-mint focus:ring-1 focus:ring-brand-mint outline-none appearance-none"
-                >
-                  <option value="active">Hoạt động</option>
-                  <option value="inactive">Tạm khóa</option>
-                </select>
-              </div>
+            )}
+            <div className="space-y-1">
+              <label htmlFor="input-role" className="text-[10px] font-black text-slate-400 uppercase ml-1">Vai trò hệ thống</label>
+              <select id="input-role" name="role" defaultValue={selectedUser?.role || ROLE.USER} className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3 text-sm font-bold outline-none focus:bg-white transition-all cursor-pointer">
+                <option value={ROLE.USER}>User</option>
+                <option value={ROLE.MANAGER}>Manager</option>
+                <option value={ROLE.ADMIN}>Admin</option>
+              </select>
             </div>
-            
-            <DialogFooter className="pt-4 border-t">
-              <button 
-                type="button" 
-                onClick={() => setIsDialogOpen(false)}
-                className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700"
-              >
-                Hủy bỏ
-              </button>
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className="flex items-center gap-2 rounded-xl bg-brand-mint px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-mint/20 hover:bg-brand-mint/90 active:scale-95 disabled:opacity-70"
-              >
-                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {selectedUser ? 'Cập nhật' : 'Lưu lại'}
+            <DialogFooter className="pt-4 border-t border-slate-100 flex gap-3">
+              <button type="button" onClick={() => setIsDialogOpen(false)} className="flex-1 py-3 text-sm font-black text-slate-400 uppercase">Hủy</button>
+              <button type="submit" disabled={isSubmitting} className="flex-[2] py-3 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase shadow-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />} {selectedUser ? 'Lưu thay đổi' : 'Tạo nhân sự'}
               </button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Modal */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-red-600 flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
-              Xác nhận xóa người dùng
-            </DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-slate-600">
-              Bạn có chắc chắn muốn xóa người dùng <span className="font-bold text-slate-900">{userToDelete?.name}</span>? Dữ liệu sẽ không thể khôi phục.
-            </p>
+      {/* MODAL BAN */}
+      <Dialog open={isBanOpen} onOpenChange={setIsBanOpen}>
+        <DialogContent className="max-w-sm rounded-3xl p-8 border-none text-center">
+          <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4"><Ban className="h-8 w-8" /></div>
+          <h3 className="text-xl font-black text-slate-900 uppercase">Chặn nhân sự</h3>
+          <p className="text-sm text-slate-500 mt-2 font-medium">Chọn số ngày muốn chặn <b>{selectedUser?.name}</b>:</p>
+          <div className="grid grid-cols-3 gap-2 mt-6">
+            {[3, 7, 30].map(d => (
+              <button key={d} type="button" onClick={() => setBanDays(d)} className={`py-2 text-xs font-black rounded-xl border-2 transition-all ${banDays === d ? 'bg-rose-500 border-rose-500 text-white' : 'bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100'}`}>{d} ngày</button>
+            ))}
           </div>
-          <DialogFooter>
-            <button 
-              type="button" 
-              onClick={() => setIsDeleteDialogOpen(false)}
-              className="px-4 py-2 text-sm font-semibold text-slate-500"
-            >
-              Hủy
-            </button>
-            <button 
-              onClick={confirmDelete}
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-xl bg-red-500 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-red-500/20 hover:bg-red-600 active:scale-95 disabled:opacity-70"
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Xác nhận xóa
-            </button>
-          </DialogFooter>
+          <div className="flex gap-3 mt-8">
+            <button type="button" onClick={() => setIsBanOpen(false)} className="flex-1 py-3 text-xs font-black text-slate-400 uppercase">Hủy</button>
+            <button type="button" onClick={handleToggleBan} disabled={isSubmitting} className="flex-[2] py-3 bg-rose-500 text-white rounded-2xl font-black text-xs uppercase shadow-lg shadow-rose-500/30">Xác nhận chặn</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL XÓA */}
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent className="max-w-sm rounded-3xl p-8 border-none text-center">
+          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4"><Trash2 className="h-8 w-8" /></div>
+          <h3 className="text-xl font-black text-slate-900 uppercase">Xác nhận xóa?</h3>
+          <p className="text-sm text-slate-500 mt-2 font-medium">Tài khoản của <b>{selectedUser?.name}</b> sẽ bị xóa vĩnh viễn.</p>
+          <div className="flex gap-3 mt-8">
+            <button type="button" onClick={() => setIsDeleteOpen(false)} className="flex-1 py-3 text-xs font-black text-slate-400 uppercase">Hủy</button>
+            <button type="button" onClick={confirmDelete} disabled={isSubmitting} className="flex-[2] py-3 bg-red-500 text-white rounded-2xl font-black text-xs uppercase shadow-lg shadow-red-500/30">Xóa ngay</button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
