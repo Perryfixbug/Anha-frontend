@@ -1,4 +1,4 @@
-export type RequestMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export interface FilterParams {
   page?: number
@@ -8,14 +8,21 @@ export interface FilterParams {
   [key: string]: unknown
 }
 
+export interface PaginationMeta {
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 export interface PaginationData<T> {
-  results: T[]
-  count: number
-  next?: string | null
-  previous?: string | null
-  current_page?: number
-  page_size?: number
-  total_pages?: number
+  data: T[]
+  meta: PaginationMeta
+  success: boolean
+  message: string
+  statusCode: number
 }
 
 export interface PaginatedResult<T> {
@@ -48,4 +55,4 @@ export interface RequestError {
 export type CreateParams<T> = Partial<T> | FormData
 export type UpdateParams<T> = Partial<T> | FormData
 
-export type LoadingStatus = "idle" | "pending" | "succeeded" | "failed"
+export type LoadingStatus = 'idle' | 'pending' | 'succeeded' | 'failed'

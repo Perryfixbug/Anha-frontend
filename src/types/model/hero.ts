@@ -1,5 +1,10 @@
 import { Product } from 'types'
 
+export enum HeroType {
+  CAROUSEL = 'carousel',
+  AD = 'ad',
+}
+
 export interface Hero {
   id: number
   product_id: number
@@ -7,5 +12,5 @@ export interface Hero {
   order: number
   display: boolean
   image_url: string | null
-  type: string
+  type: HeroType
 }

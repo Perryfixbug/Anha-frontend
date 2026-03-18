@@ -13,9 +13,8 @@ import {
 } from 'lucide-react'
 import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
+import { API_URL } from '@/configs/api'
 import ProfileModal from './ProfileModal'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
 export default function Header() {
   const pathname = usePathname()

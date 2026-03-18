@@ -12,6 +12,7 @@ import {
   RequestError,
   RequestMethod,
 } from '@/types/request'
+import { API_URL } from '@/configs/api'
 
 const REQUEST_TIMEOUT = 60000
 const instance = axios.create({
@@ -90,7 +91,7 @@ const baseRequest = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<[any, RequestError | undefined]> => {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL
+    const baseUrl = API_URL
 
     const newConfigs = {
       ...configs,

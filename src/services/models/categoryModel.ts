@@ -1,29 +1,17 @@
-import { Category } from '@/types'
-import { RequestError } from '@/types/request'
+import { Category, RequestError } from '@/types'
+import Model from '../request/model'
 import client from '../request/client'
 
-class CategoryModel {
+class CategoryModel extends Model<Category> {
   protected readonly url = '/categories'
 
-  /**
-   * Lấy danh sách danh mục
-   */
-  getAll(params?: any): Promise<[Category[] | undefined, RequestError | undefined]> {
-    return client.get(this.url, params)
-  }
-
-  /**
-   * Lấy chi tiết một danh mục
-   */
-  getOne(id: number | string): Promise<[Category | undefined, RequestError | undefined]> {
-    return client.get(`${this.url}/${id}`)
-  }
-
-  /**
-   * Tạo mới danh mục
-   */
-  create(data: Partial<Category>): Promise<[Category | undefined, RequestError | undefined]> {
-    return client.post(this.url, data)
+  getAllNoPaginate = (
+    params?: any,
+  ): Promise<[Category[] | undefined, RequestError | undefined]> => {
+    if (params.categories?.length) {
+      params.categories = params.categories.join(',')
+    }
+    return client.get(`${this.url}/all`, params)
   }
 }
 

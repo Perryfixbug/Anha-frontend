@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react'
 import { heroModel } from '@/services/models/heroModel'
+import { HeroType } from '@/types'
 
 interface SlideData {
   id: number
@@ -17,7 +18,8 @@ interface SlideData {
 const mockSlides: SlideData[] = [
   {
     id: 1,
-    bgImage: '/feature.png',
+    bgImage:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541094/Room1_d0upyr.jpg',
     altText: 'Ảnh Sofa Xanh Phòng Khách',
     tagName: 'Blawhaus',
     tagCategory: 'Cozy arm chair',
@@ -34,7 +36,7 @@ export default function Hero() {
 
   const formatHeroData = (item: any): SlideData => ({
     id: item.id,
-    bgImage: item.image_url || item.product?.image_url || '/feature.png',
+    bgImage: item.image_url || item.product?.image_url,
     altText: item.product?.name || 'Sản phẩm nội thất Anhà',
     tagName: item.product?.name || 'Bộ sưu tập mới',
     tagCategory:
@@ -53,13 +55,13 @@ export default function Hero() {
     const fetchData = async () => {
       try {
         setIsLoading(true)
-        const [carouselData, carouselError] = await heroModel.getAll({
+        const [carouselData, carouselError] = await heroModel.getAllNoPaginate({
           limit: 10,
-          type: 'CAROUSEL',
+          type: HeroType.CAROUSEL,
         })
-        const [adDataRes, adError] = await heroModel.getAll({
+        const [adDataRes, adError] = await heroModel.getAllNoPaginate({
           limit: 1,
-          type: 'AD',
+          type: HeroType.AD,
         })
 
         const toArray = (raw: any): any[] =>
