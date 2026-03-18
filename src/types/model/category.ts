@@ -1,8 +1,8 @@
-import { Product } from 'types'
+import { Product } from './product'
 
 export interface Category {
   id: string
   name: string
   display: boolean
-  products: Product[]
+  products?: Product[]
 }
