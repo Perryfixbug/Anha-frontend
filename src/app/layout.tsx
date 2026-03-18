@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
-import Header from '@/components/Layout/Header'
-import Footer from '@/components/Layout/Footer'
+import LayoutSwitcher from '@/components/Layout/LayoutSwitcher'
 
 // LƯU Ý QUAN TRỌNG: Kiểm tra xem file auth.tsx của bạn export Provider tên là gì nhé.
 // Đa số sẽ là AuthProvider hoặc AuthContextProvider. Nếu khác thì bạn sửa tên ở đây nha.
@@ -35,9 +34,7 @@ export default function RootLayout({
       >
         {/* Bọc AuthProvider ở đây để toàn bộ app nhận được trạng thái đăng nhập */}
         <AuthContextProvider>
-          <Header />
-          <main className="flex-grow">{children}</main>
-          <Footer />
+          <LayoutSwitcher>{children}</LayoutSwitcher>
         </AuthContextProvider>
       </body>
     </html>

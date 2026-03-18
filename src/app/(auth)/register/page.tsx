@@ -3,15 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
-
-interface AuthResponse {
-  success?: boolean
-  message?: string
-  data?: unknown
-  statusCode?: number
-}
+import { authModel } from '@/services/models/authModel'
 
 export default function RegisterPage() {
   const searchParams = useSearchParams()
@@ -42,47 +34,29 @@ export default function RegisterPage() {
       setIsLoading(true)
       setError('')
 
-      const payload = {
-        email: submitEmail,
-        password,
-        name: submitEmail.split('@')[0],
+      // Lấy phần trước dấu @ làm tên mặc định
+      const name = submitEmail.split('@')[0]
+
+      // 1. Gọi API Đăng ký thông qua authModel
+      const [, registerErr] = await authModel.register(name, submitEmail, password)
+
+      if (registerErr) {
+        setError(registerErr.message || 'Tạo tài khoản thất bại. Vui lòng thử lại.')
+        setIsLoading(false)
+        return
       }
 
-      try {
-        const res = await fetch(`${API_URL}/auth/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          credentials: 'include',
-        })
+      // 2. Đăng ký thành công -> Gọi API Đăng nhập luôn
+      const [, loginErr] = await authModel.login(submitEmail, password)
 
-        const responseData = (await res
-          .json()
-          .catch(() => ({}))) as AuthResponse
+      setIsLoading(false)
 
-        if (!res.ok) {
-          throw new Error(
-            (responseData.message as string) || 'Authentication failed',
-          )
-        }
-
-        // Đăng ký thành công → đăng nhập luôn → trả về trang chủ
-        const loginRes = await fetch(`${API_URL}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: submitEmail, password }),
-          credentials: 'include',
-        })
-        if (loginRes.ok) {
-          window.location.href = '/'
-          return
-        }
-        // Login sau register lỗi vẫn chuyển về trang chủ, user có thể đăng nhập từ header
+      if (!loginErr) {
+        // Đăng nhập thành công -> về trang chủ
+        window.location.href = '/'
+      } else {
+        // Đăng ký thành công nhưng đăng nhập tự động lỗi -> vẫn về trang chủ kèm flag báo đăng ký thành công
         window.location.href = '/?registered=1'
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Authentication failed')
-      } finally {
-        setIsLoading(false)
       }
     },
     [email, emailFromUrl, password],
@@ -91,6 +65,7 @@ export default function RegisterPage() {
   if (!mounted) return null
 
   const displayEmail = emailFromUrl || email
+  
   if (!displayEmail) {
     return (
       <div className="min-h-screen bg-[#FCF8F3] flex flex-col font-sans text-left">

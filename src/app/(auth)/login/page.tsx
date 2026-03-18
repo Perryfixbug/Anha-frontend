@@ -1,17 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
-/** Chỉ kiểm tra email tồn tại hay chưa — không gọi register */
-const CHECK_EMAIL_URL = `${API_URL}/auth/check-email`
-
-interface AuthResponse {
-  success?: boolean
-  message?: string
-  data?: unknown
-  statusCode?: number
-}
+import { authModel } from '@/services/models/authModel'
 
 export default function LoginPage() {
   const [mounted, setMounted] = useState(false)
@@ -29,32 +19,24 @@ export default function LoginPage() {
   const handleCheckEmail = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) return
+    
     setIsLoading(true)
     setError('')
 
-    try {
-      const res = await fetch(CHECK_EMAIL_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-        credentials: 'include',
-      })
+    // Sử dụng authModel thay cho fetch & try/catch
+    const [data, err] = await authModel.checkEmail(email)
 
-      const json = (await res.json().catch(() => ({}))) as AuthResponse & {
-        data?: { exists?: boolean }
-      }
-      const data = json?.data ?? json
-      const exists = (data as { exists?: boolean })?.exists === true
+    setIsLoading(false)
 
-      if (exists) {
-        setStep(3)
-      } else {
-        window.location.href = `/register?email=${encodeURIComponent(email)}`
-      }
-    } catch {
-      setError('Không thể kiểm tra email. Vui lòng thử lại.')
-    } finally {
-      setIsLoading(false)
+    if (err) {
+      setError(err.message || 'Không thể kiểm tra email. Vui lòng thử lại.')
+      return
+    }
+
+    if (data?.exists) {
+      setStep(3)
+    } else {
+      window.location.href = `/register?email=${encodeURIComponent(email)}`
     }
   }
 
@@ -63,28 +45,17 @@ export default function LoginPage() {
     setIsLoading(true)
     setError('')
 
-    try {
-      const res = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-        credentials: 'include',
-      })
+    // Sử dụng authModel thay cho fetch & try/catch
+    const [, err] = await authModel.login(email, password)
 
-      const responseData = (await res.json().catch(() => ({}))) as AuthResponse
+    setIsLoading(false)
 
-      if (!res.ok) {
-        throw new Error(
-          (responseData.message as string) || 'Authentication failed',
-        )
-      }
-
-      window.location.href = '/'
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Authentication failed')
-    } finally {
-      setIsLoading(false)
+    if (err) {
+      setError(err.message || 'Email hoặc mật khẩu không chính xác.')
+      return
     }
+
+    window.location.href = '/'
   }
 
   if (!mounted) return null

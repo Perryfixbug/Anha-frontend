@@ -24,6 +24,12 @@ class AuthModel {
     return client.post(`${this.url}/register`, { name, email, password })
   }
 
+  checkEmail(
+    email: string,
+  ): Promise<[{ exists: boolean } | undefined | null, RequestError | undefined]> {
+    return client.post(`${this.url}/check-email`, { email })
+  }
+
   refresh(): Promise<
     [{ access_token: string } | undefined | null, RequestError | undefined]
   > {

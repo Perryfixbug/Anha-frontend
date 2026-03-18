@@ -46,7 +46,7 @@ const DialogContent = React.forwardRef<
       className={cx(
         'animate-in fixed z-50 w-[90vw] gap-4 bg-white p-5 shadow-lg mx-4',
         'data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 data-[state=open]:sm:slide-in-from-bottom-0',
-        'sm:max-w-lg rounded-xl sm:zoom-in-90',
+        'rounded-xl sm:zoom-in-90',
         className,
       )}
       {...props}
