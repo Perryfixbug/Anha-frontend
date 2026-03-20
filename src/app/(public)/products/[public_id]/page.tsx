@@ -14,25 +14,11 @@ import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSe
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
 
-const mockReviewPhotos = [
-  'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=200',
-  'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&q=80&w=200',
-  'https://images.unsplash.com/photo-1484100356142-db6ab6244067?auto=format&fit=crop&q=80&w=200',
-  'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&q=80&w=200',
-  'https://images.unsplash.com/photo-1505691723518-36a5ac3be353?auto=format&fit=crop&q=80&w=200',
-]
-
-function isProduct(value: unknown): value is Product {
-  if (!value || typeof value !== 'object') return false
-  const v = value as { id?: unknown }
-  return typeof v.id === 'string' || typeof v.id === 'number'
-}
 
 function getGalleryImages(product?: Product | null): string[] {
   if (!product) return []
   if (product.images?.length) {
     return [...product.images]
-      .sort((a, b) => (a.order || 0) - (b.order || 0))
       .map((img) => img.image_url)
   }
   return product.image_url ? [product.image_url] : []
@@ -40,7 +26,7 @@ function getGalleryImages(product?: Product | null): string[] {
 
 export default function ProductDetailPage() {
   const params = useParams()
-  const id = params?.id as string
+  const public_id = params?.public_id as string
 
   const { isLogin, user } = useAuthContext()
 
@@ -54,9 +40,7 @@ export default function ProductDetailPage() {
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(
-    null,
-  )
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
@@ -66,57 +50,44 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1)
 
   useEffect(() => {
-    if (!id) return
+    if (!public_id) return
 
     const load = async () => {
-      try {
-        setLoading(true)
-        setError(null)
+      setLoading(true)
+      setError(null)
 
-        const [data, err] = await productModel.getOne(id)
-        if (err || !data) {
-          setError(err?.message || 'Failed to load product')
-          setProduct(null)
-          setSimilar([])
-          return
-        }
-
-        setProduct(data)
-
-        const [listData] = await productModel.getAll({
-          limit: 100,
-          sortBy: 'id',
-          order: 'DESC',
-        } as any)
-
-        // ĐÃ SỬA LỖI ESLINT: Thay thế toán tử 3 ngôi lồng nhau bằng if/else
-        let rawList: unknown[] = []
-        if (Array.isArray(listData)) {
-          rawList = listData
-        } else if (listData) {
-          rawList = (listData as any).items ?? (listData as any).data ?? []
-        }
-
-        const allProducts: Product[] = rawList.filter(isProduct)
-
-        if (allProducts.length > 0) {
-          const others = allProducts.filter((p) => p.id !== data.id)
-          const randomized = [...others].sort(() => Math.random() - 0.5)
-          setSimilar(randomized.slice(0, 4))
-        } else {
-          setSimilar([])
-        }
-      } catch {
-        setError('Failed to load product')
+      const [data, err] = await productModel.getOne(public_id)
+      if (err || !data) {
+        setError(err?.message || 'Failed to load product')
         setProduct(null)
         setSimilar([])
-      } finally {
         setLoading(false)
+        return
+      }
+
+      setProduct(data)
+      setLoading(false)
+
+      // similar products (thay sau)
+      const [listData] = await productModel.getAll({
+        limit: 20,
+        order: 'DESC',
+        category: data.category?.name,
+      })
+
+      const allProducts: Product[] = listData?.data || []
+
+      if (allProducts.length > 0) {
+        const others = allProducts.filter((p) => p.id !== data.id)
+        const randomized = [...others].sort(() => Math.random() - 0.5)
+        setSimilar(randomized.slice(0, 4))
+      } else {
+        setSimilar([])
       }
     }
 
     load()
-  }, [id])
+  }, [public_id])
 
   // Load comments chỉ khi đã đăng nhập (backend yêu cầu JWT)
   useEffect(() => {
@@ -168,9 +139,9 @@ export default function ProductDetailPage() {
         </p>
         <Link
           className="text-sm font-semibold text-white bg-brand-mint px-4 py-2 rounded-full hover:bg-brand-mint/90"
-          href="/products"
+          href="/"
         >
-          Back to products
+          Back to home
         </Link>
       </div>
     )
@@ -361,7 +332,7 @@ export default function ProductDetailPage() {
         editText={editText}
         editingCommentId={editingCommentId}
         isLogin={isLogin}
-        mockReviewPhotos={mockReviewPhotos}
+        mockReviewPhotos={[]}
         productRate={product.rate}
         savingEdit={savingEdit}
         onCancelEdit={() => {

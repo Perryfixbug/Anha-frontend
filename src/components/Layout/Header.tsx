@@ -1,58 +1,20 @@
-'use client'
-
-import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Search,
   Bell,
   ShoppingCart,
-  User,
   ChevronDown,
   Lock,
 } from 'lucide-react'
 import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
-import { API_URL } from '@/configs/api'
-import ProfileModal from './ProfileModal'
+import ProfileSection from './ProfileSection'
+
 
 export default function Header() {
   const pathname = usePathname()
   const isAuthPage = pathname === '/login' || pathname === '/register'
-
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [userInitial, setUserInitial] = useState('U')
-  const [userProfile, setUserProfile] = useState<{
-    name?: string
-    email?: string
-  } | null>(null)
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const res = await fetch(`${API_URL}/auth/profile`, {
-          credentials: 'include',
-        })
-        if (res.ok) {
-          const json = await res.json().catch(() => ({}))
-          const user = (json?.data ?? json) as { name?: string; email?: string }
-          setIsLoggedIn(true)
-          setUserProfile(user ?? null)
-          const displayName = user?.name || user?.email || 'User'
-          setUserInitial(displayName.charAt(0).toUpperCase())
-        } else {
-          setIsLoggedIn(false)
-          setUserProfile(null)
-        }
-      } catch {
-        setIsLoggedIn(false)
-        setUserProfile(null)
-      }
-    }
-
-    checkAuth()
-  }, [pathname])
 
   return (
     <header className="w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] py-6 sticky top-0 z-50 border-b border-black/5">
@@ -131,31 +93,7 @@ export default function Header() {
                     2
                   </span>
                 </button>
-
-                {isLoggedIn ? (
-                  <div className="relative">
-                    <button
-                      className="w-9 h-9 rounded-full bg-brand-mint text-white border border-brand-mint/20 flex items-center justify-center transition-all hover:scale-105 shadow-sm"
-                      onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    >
-                      <span className="text-[14px] font-bold">
-                        {userInitial}
-                      </span>
-                    </button>
-                    <ProfileModal
-                      isOpen={isProfileOpen}
-                      user={userProfile}
-                      onClose={() => setIsProfileOpen(false)}
-                    />
-                  </div>
-                ) : (
-                  <Link
-                    className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm hover:border-brand-mint transition-all"
-                    href="/login"
-                  >
-                    <User className="w-4 h-4 text-gray-500" />
-                  </Link>
-                )}
+                <ProfileSection />
               </div>
             )}
           </div>

@@ -13,7 +13,7 @@ export default function ProductGallery({
   activeIndex: number
   onChangeIndex: (index: number) => void
 }) {
-  const galleryMain = images[activeIndex] || '/placeholder.png'
+  const galleryMain = images[activeIndex] || '/placeholder.jpg'
 
   return (
     <div className="space-y-4">

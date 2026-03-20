@@ -10,6 +10,7 @@ export interface Product {
   quantity: number
   currency: string
   sales: number
+  real_price: number
   warranty: string | null
   size: string | null
   store: number | null

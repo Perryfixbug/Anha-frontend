@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Product } from '@/types'
 import StarRating from '@/components/StarRating/StarRating'
+import { formatPrice } from '@/utils/format-price'
 
 interface ProductCardProps {
   product: Product & { rating?: number; reviews?: number }
@@ -11,19 +12,9 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   // 1. Logic lấy 1 ảnh duy nhất từ mảng Gallery
-  // JSON của bạn dùng trường "image_url" bên trong mảng images
-  const displayImage =
-    product.images && product.images.length > 0
-      ? [...product.images].sort((a, b) => (a.order || 0) - (b.order || 0))[0]
-          .image_url
-      : product.image_url || '/placeholder.png'
+  const displayImage = product.image_url || product.images?.[0]?.image_url || '/placeholder.jpg'
 
-  // 2. Chuyển đổi giá tiền (JSON trả về String "12900000.00")
-  const price = Number(product.origin_price) || 0
-  const sales = Number(product.sales) || 0
-  const discountedPrice = sales > 0 ? price * (1 - sales / 100) : price
-
-  const href = `/products/${encodeURIComponent(String(product.id))}`
+  const href = `/products/${encodeURIComponent(String(product.public_id))}`
 
   return (
     <Link
@@ -42,9 +33,9 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Badges */}
         <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
-          {sales > 0 && (
+          {product.sales > 0 && (
             <div className="bg-[#E97171] text-white rounded-full w-10 h-10 flex items-center justify-center text-[10px] font-bold">
-              -{sales}%
+              -{product.sales}%
             </div>
           )}
           {product.is_new && (
@@ -70,11 +61,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="mt-auto">
           <div className="flex items-center gap-3 mb-2.5">
             <p className="text-sm font-bold text-brand-dark">
-              {discountedPrice.toLocaleString('vi-VN')} đ
+              {formatPrice(product.real_price || 0)}
             </p>
-            {sales > 0 && (
+            {product.sales > 0 && (
               <p className="text-[11px] text-gray-400 line-through">
-                {price.toLocaleString('vi-VN')} đ
+                {formatPrice(product.origin_price || 0)}
               </p>
             )}
           </div>

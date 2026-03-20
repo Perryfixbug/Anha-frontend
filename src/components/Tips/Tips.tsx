@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PUBLIC_IMAGES } from '@/constants/public-images'
 
 // Dữ liệu mock cho các bài viết (Tips & Tricks)
 const articles = [
@@ -10,31 +11,31 @@ const articles = [
     id: 1,
     title: 'How to create a living room to love',
     date: '20 Jan 2026',
-    image: '/Room1.jpg', // Thay bằng đường dẫn ảnh thật của bạn
+    image: PUBLIC_IMAGES.LIVING_ROOM, 
   },
   {
     id: 2,
     title: 'Solution for clean look working space',
     date: '10 Jan 2026',
-    image: '/Setup1.jpg',
+    image: PUBLIC_IMAGES.HOME_OFFICE,
   },
   {
     id: 3,
     title: 'Make your cooking activity more fun with good setup',
     date: '20 Jan 2026',
-    image: '/Setup2.jpg',
+    image: PUBLIC_IMAGES.DINING_ROOM,
   },
   {
     id: 4,
     title: '5 ways to decorate your bedroom',
     date: '15 Feb 2026',
-    image: '/bedroom.png', // Tái sử dụng ảnh tạm
+    image: PUBLIC_IMAGES.BED_ROOMM,
   },
   {
     id: 5,
     title: 'Choosing the right minimalist furniture',
     date: '02 Mar 2026',
-    image: '/Room2.jpg',
+    image: PUBLIC_IMAGES.LIVING_ROOM,
   },
 ]
 

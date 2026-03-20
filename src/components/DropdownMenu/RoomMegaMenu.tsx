@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { PUBLIC_IMAGES } from '@/constants/public-images'
 
 const rooms = [
-  { name: 'Living Room', image: '/room-living.jpg' },
-  { name: 'Bedroom', image: '/room-bedroom.jpg' },
-  { name: 'Dining Room', image: '/room-dining.jpg' },
-  { name: 'Home Office', image: '/room-office.jpg' },
+  { name: 'Living Room', image: PUBLIC_IMAGES.LIVING_ROOM },
+  { name: 'Bedroom', image: PUBLIC_IMAGES.BED_ROOMM },
+  { name: 'Dining Room', image: PUBLIC_IMAGES.DINING_ROOM },
+  { name: 'Home Office', image: PUBLIC_IMAGES.HOME_OFFICE },
 ]
 
 export default function RoomMegaMenu() {
