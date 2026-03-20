@@ -1,7 +1,7 @@
 /* eslint-disable object-shorthand */
 import { ProductCard } from '@/components/ProductCard'
 import { categoryModel } from '@/services/models/categoryModel'
-import { capitalizeFirstLetter } from '@/utils/string'
+import { prettyString } from '@/utils/string'
 
 const MAX_PRODUCT_ITEMS = 8
 const DISPLAY_CATEGORY = 3
@@ -52,7 +52,7 @@ export default async function ProductList({
               {/* CATEGORY TITLE */}
               <div className="mb-8">
                 <h3 className="text-2xl font-serif text-brand-dark">
-                  {capitalizeFirstLetter(category.name)}
+                  {prettyString(category.name)}
                 </h3>
               </div>
 

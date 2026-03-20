@@ -25,6 +25,12 @@ const nextConfig = {
         port: '',
         pathname: '/**', // Cho phép tất cả các đường dẫn từ Cloudinary
       },
+      {
+        protocol: 'https',
+        hostname: 'i.pinimg.com',
+        port: '',
+        pathname: '/**', // Cho phép tất cả các đường dẫn từ Pinterest
+      }
     ],
   },
   webpack(config) {

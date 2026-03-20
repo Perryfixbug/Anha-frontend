@@ -1,4 +1,4 @@
-import { Category, RequestError } from '@/types'
+import { Category, DropdownCategory, RequestError } from '@/types'
 import Model from '../request/model'
 import client from '../request/client'
 
@@ -12,6 +12,10 @@ class CategoryModel extends Model<Category> {
       params.categories = params.categories.join(',')
     }
     return client.get(`${this.url}/all`, params)
+  }
+
+  getDropdownCategories = (): Promise<[DropdownCategory | undefined, RequestError | undefined]> => {
+    return client.get(`${this.url}/dropdown`)
   }
 }
 

@@ -105,7 +105,7 @@ const baseRequest = async (
       newConfigs.data = data
     }
     const res = await instance.request(newConfigs)
-    return [res.data.data || res.data, undefined]
+    return [res.data.meta ? res.data : ( res.data.data || res.data), undefined]
   } catch (error) {
     const err = error as AxiosError
     const requestError: RequestError = {}

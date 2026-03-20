@@ -176,7 +176,7 @@ export default function CategoryListPage() {
 
   const firstProduct = productsRaw[0] || null
   const bannerImage = firstProduct ? getFirstImageUrl(firstProduct) : null
-  const bannerImageSrc = bannerImage || '/placeholder.png'
+  const bannerImageSrc = bannerImage || '/placeholder.jpg'
 
   // Logic cho Explore Other Categories (giữ ở trang chính)
   const exploreItems: CategoryExploreItem[] = useMemo(() => {
