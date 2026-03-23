@@ -4,7 +4,7 @@ import axios, {
   AxiosRequestHeaders,
 } from 'axios'
 
-import { handleLogout } from '@/libs/helpers/auth'
+// import { handleLogout } from '@/libs/helpers/auth'
 import { toastError } from '@/libs/helpers/toast'
 import {
   ApiResponse,
@@ -42,8 +42,11 @@ instance.interceptors.response.use(
     const requestUrl = error?.config?.url ?? ''
 
     if (errorCode === 401) {
+      if (requestUrl.includes('/auth/logout')) {
+        return Promise.reject(error)
+      }
       if (requestUrl.includes('/auth/refresh')) {
-        handleLogout()
+        // handleLogout()
         return Promise.reject(error)
       }
       
@@ -69,7 +72,7 @@ instance.interceptors.response.use(
           onRefreshed(success)
 
           if (!success) {
-            handleLogout()
+            // handleLogout()
             return Promise.reject(error)
           } 
           return instance(originalRequest)          
@@ -106,7 +109,7 @@ instance.interceptors.response.use(
         requestUrl.includes('/auth/') &&
         !isProfileApi
       ) {
-        handleLogout()
+        // handleLogout()
       }
     }
 
