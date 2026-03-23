@@ -15,6 +15,7 @@ import {
 import { API_URL } from '@/configs/api'
 
 const REQUEST_TIMEOUT = 60000
+
 const instance = axios.create({
   timeout: REQUEST_TIMEOUT,
   withCredentials: true,
@@ -41,6 +42,53 @@ instance.interceptors.response.use(
     const requestUrl = error?.config?.url ?? ''
 
     if (errorCode === 401) {
+      if (requestUrl.includes('/auth/refresh')) {
+        handleLogout()
+        return Promise.reject(error)
+      }
+      
+      const originalRequest = error.config
+
+      // tránh loop vô hạn
+      if (originalRequest?.retry) {
+        return Promise.reject(error)
+      }
+
+      // ===== AUTO REFRESH TOKEN =====
+      if (
+        typeof requestUrl === 'string' &&
+        !requestUrl.includes('/auth/refresh')
+      ) {
+        if (!isRefreshing) {
+          isRefreshing = true
+          originalRequest.retry = true
+
+          const success = await refreshToken()
+
+          isRefreshing = false
+          onRefreshed(success)
+
+          if (!success) {
+            handleLogout()
+            return Promise.reject(error)
+          } 
+          return instance(originalRequest)          
+        }
+
+        // nếu đang refresh → đưa request vào hàng chờ
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh((success) => {
+            if (success) {
+              originalRequest.retry = true
+              resolve(instance(originalRequest))
+            } else {
+              reject(error)
+            }
+          })
+        })
+      }
+      // ===== END AUTO REFRESH =====
+
       // Xác định xem API đang gọi có phải là API check thông tin user (profile) không
       // LƯU Ý: Đổi '/profile' hoặc '/me' cho khớp với endpoint thực tế của backend bạn nhé.
       const isProfileApi =
@@ -83,6 +131,29 @@ const formatRequestParams = (params: FilterParams = {}) => {
     }, {})
 }
 
+// ===== ADD REFRESH QUEUE =====
+let isRefreshing = false
+let refreshSubscribers: ((success: boolean) => void)[] = []
+
+const subscribeTokenRefresh = (cb: (success: boolean) => void) => {
+  refreshSubscribers.push(cb)
+}
+
+const onRefreshed = (success: boolean) => {
+  refreshSubscribers.forEach((cb) => cb(success))
+  refreshSubscribers = []
+}
+
+const refreshToken = async () => {
+  try {
+    await instance.get(`${API_URL}/auth/refresh`)
+    return true
+  } catch {
+    return false
+  }
+}
+// ===== END ADD =====
+
 const baseRequest = async (
   url: string,
   method: RequestMethod,
@@ -104,27 +175,25 @@ const baseRequest = async (
     } else {
       newConfigs.data = data
     }
+
     const res = await instance.request(newConfigs)
-    return [res.data.meta ? res.data : ( res.data.data || res.data), undefined]
+
+    return [
+      res.data.meta ? res.data : res.data.data || res.data,
+      undefined,
+    ]
   } catch (error) {
     const err = error as AxiosError
     const requestError: RequestError = {}
 
     if (err.response) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-
       const responseData = err.response.data as ApiResponse<unknown>
       requestError.message = responseData.message
       requestError.code = String(err.response.status)
       requestError.errors = responseData.errors
     } else if (err.request) {
-      // The request was made but no response was received
-      // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-      // http.ClientRequest in node.js
       requestError.message = err.message
     } else {
-      // Something happened in setting up the request that triggered an Error
       requestError.message = err.message
     }
 

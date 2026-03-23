@@ -1,5 +1,13 @@
 export const ROUTES = {
+  HOME: '/',
+  PRODUCTS: '/products',
+  CATEGORIES: '/categories',
+  HEROES: '/heroes',
+  CONTACT: '/contact',
   LOGIN: '/login',
+  register(email?: string) {
+    return `/register${email ? `?email=${encodeURIComponent(email)}` : ''}`
+  },
   DASHBOARD: '/',
   FORMS: '/forms',
   DATA_FETCHING: '/data-fetching',
@@ -7,4 +15,12 @@ export const ROUTES = {
   ADMIN_DASHBOARD: '/admin',
   ADMIN_PRODUCTS: '/admin/products',
   ADMIN_USERS: '/admin/users',
+  CART: '/cart',
+  CHECKOUT: '/checkout',
+  productDetail(publicId: string | null | undefined) {
+    return `/products/${encodeURIComponent(String(publicId || ''))}`
+  },
+  categoryDetail(categoryName: string | null | undefined) {
+    return `/categories/${encodeURIComponent(String(categoryName || ''))}`
+  },
 }

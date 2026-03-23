@@ -2,7 +2,8 @@ import { Category } from './category'
 import { Image } from './image'
 
 export interface Product {
-  id: number
+  id: string
+  public_id: string 
   code: string
   name: string
   description: string | null
@@ -10,13 +11,14 @@ export interface Product {
   quantity: number
   currency: string
   sales: number
+  tax: number
   real_price: number
   warranty: string | null
   size: string | null
   store: number | null
   material: string | null
-  public_id: string | null
-  rate: number
+  rate?: number
+  reviews?: number
   category: Category | null
   images: Image[]
   

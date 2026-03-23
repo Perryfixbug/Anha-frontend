@@ -1,7 +1,10 @@
+import CartPageContent from "@/components/cart/CartPageContent";
+import { AddressProvider } from "@/context/address-panel";
+
 export default function CartPage() {
   return (
-    <div>
-      <h1>Cart</h1>
-    </div>
-  );
+    <AddressProvider>
+      <CartPageContent />
+    </AddressProvider>
+  )
 }

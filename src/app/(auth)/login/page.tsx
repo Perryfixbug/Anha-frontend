@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { authModel } from '@/services/models/authModel'
+import { ROUTES } from '@/constants/routes'
 
 export default function LoginPage() {
   const [mounted, setMounted] = useState(false)
@@ -36,7 +37,7 @@ export default function LoginPage() {
     if (data?.exists) {
       setStep(3)
     } else {
-      window.location.href = `/register?email=${encodeURIComponent(email)}`
+      window.location.href = ROUTES.register(email)
     }
   }
 
@@ -55,13 +56,13 @@ export default function LoginPage() {
       return
     }
 
-    window.location.href = '/'
+    window.location.href = ROUTES.HOME
   }
 
   if (!mounted) return null
 
   return (
-    <div className="min-h-screen bg-[#FCF8F3] flex flex-col font-sans text-left">
+    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">      
       <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
         <div className="w-full max-w-[400px]">
           {error && (

@@ -1,7 +1,9 @@
 /* eslint-disable object-shorthand */
 import { ProductCard } from '@/components/ProductCard'
+import { ROUTES } from '@/constants/routes'
 import { categoryModel } from '@/services/models/categoryModel'
 import { prettyString } from '@/utils/string'
+import Link from 'next/link'
 
 const MAX_PRODUCT_ITEMS = 8
 const DISPLAY_CATEGORY = 3
@@ -66,9 +68,13 @@ export default async function ProductList({
               {/* "Show More" Button */}
               {products.length > MAX_PRODUCT_ITEMS && (
                 <div className="mt-16 flex justify-center">
-                  <button className="px-12 py-3.5 border border-brand-mint text-brand-mint hover:bg-brand-mint hover:text-white transition-all uppercase tracking-[0.15em] text-[13px] active:scale-95 shadow-sm bg-transparent">
+                  <Link 
+                    className="px-12 py-3.5 border border-brand-mint text-brand-mint hover:bg-brand-mint hover:text-white 
+                                transition-all uppercase tracking-[0.15em] text-[13px] active:scale-95 shadow-sm bg-transparent"
+                    href={ROUTES.categoryDetail(category.name)}
+                  >
                     Show More
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>

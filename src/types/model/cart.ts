@@ -2,9 +2,9 @@ import { Product } from './product'
 
 export interface CartItem {
   id: string
+  public_id: string
   product: Product
   quantity: number
-  price: number
 }
 
 export interface Cart {
