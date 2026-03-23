@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { authModel } from '@/services/models/authModel'
+import { ROUTES } from '@/constants/routes'
 
 export default function RegisterPage() {
   const searchParams = useSearchParams()
@@ -53,10 +54,10 @@ export default function RegisterPage() {
 
       if (!loginErr) {
         // Đăng nhập thành công -> về trang chủ
-        window.location.href = '/'
+        window.location.href = ROUTES.HOME
       } else {
         // Đăng ký thành công nhưng đăng nhập tự động lỗi -> vẫn về trang chủ kèm flag báo đăng ký thành công
-        window.location.href = '/?registered=1'
+        window.location.href =  `${ROUTES.HOME}?registered=true`
       }
     },
     [email, emailFromUrl, password],
@@ -68,7 +69,7 @@ export default function RegisterPage() {
   
   if (!displayEmail) {
     return (
-      <div className="min-h-screen bg-[#FCF8F3] flex flex-col font-sans text-left">
+      <div className="w-full bg-[#FCF8F3] flex items-center justify-center">        
         <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
           <div className="w-full max-w-[400px]">
             <p className="text-[14px] text-gray-600 mb-4">
@@ -87,7 +88,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FCF8F3] flex flex-col font-sans text-left">
+    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">
       <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
         <div className="w-full max-w-[400px]">
           {error && (

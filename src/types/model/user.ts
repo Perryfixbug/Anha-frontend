@@ -4,6 +4,17 @@ export enum ROLE {
   USER = 'user',
 }
 
+export interface Address {
+  id: string;
+  name: string;
+  phone: string;
+  city: string;
+  ward: string;
+  street: string;
+  specific?: string;
+  is_default: boolean;
+}
+
 export interface User {
   id: string
   public_id: string
@@ -12,7 +23,7 @@ export interface User {
   email: string
   active_at: Date | string | null
   phone: string | null
-  password?: string // Often excluded in profile responses
+  addresses: Address[]
   role: ROLE
   last_login: string | null
   login_fails: number

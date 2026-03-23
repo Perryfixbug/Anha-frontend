@@ -2,11 +2,7 @@ import type { Metadata } from 'next'
 import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
-import LayoutSwitcher from '@/components/Layout/LayoutSwitcher'
-
-// LƯU Ý QUAN TRỌNG: Kiểm tra xem file auth.tsx của bạn export Provider tên là gì nhé.
-// Đa số sẽ là AuthProvider hoặc AuthContextProvider. Nếu khác thì bạn sửa tên ở đây nha.
-import { AuthContextProvider } from '@/context/auth'
+import ContextWrapper from '@/context/wrapper'
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
@@ -28,14 +24,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi">
-      {/* TRẢ LẠI NỀN BÌNH THƯỜNG CHO TOÀN TRANG: bg-[#FCF8F3] */}
       <body
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
-        {/* Bọc AuthProvider ở đây để toàn bộ app nhận được trạng thái đăng nhập */}
-        <AuthContextProvider>
-          <LayoutSwitcher>{children}</LayoutSwitcher>
-        </AuthContextProvider>
+        <ContextWrapper>
+          {children}
+        </ContextWrapper>
       </body>
     </html>
   )

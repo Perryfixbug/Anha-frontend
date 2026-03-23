@@ -1,3 +1,4 @@
+import { prettyString } from '@/utils/string'
 import Image from 'next/image'
 
 interface CategoryHeroProps {
@@ -11,7 +12,7 @@ export function CategoryHero({ id, bannerImageSrc }: CategoryHeroProps) {
       <div className="bg-[#2D2D2D] rounded-sm overflow-hidden flex flex-col md:flex-row items-stretch min-h-[280px]">
         <div className="flex-1 p-8 md:p-12 flex flex-col justify-center">
           <h1 className="text-3xl md:text-4xl font-bold text-brand-mint mb-4">
-            {id}
+            {prettyString(id)}
           </h1>
           <p className="text-gray-300 text-sm md:text-base max-w-xl">
             Transform your living space with our stunning sofa collection.

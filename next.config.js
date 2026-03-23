@@ -30,6 +30,10 @@ const nextConfig = {
         hostname: 'i.pinimg.com',
         port: '',
         pathname: '/**', // Cho phép tất cả các đường dẫn từ Pinterest
+      }, 
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com'
       }
     ],
   },

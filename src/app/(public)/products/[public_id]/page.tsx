@@ -13,6 +13,7 @@ import ProductInfoPanel from '@/components/ProductDetail/ProductInfoPanel'
 import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSection'
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
+import { ROUTES } from '@/constants/routes'
 
 
 function getGalleryImages(product?: Product | null): string[] {
@@ -139,7 +140,7 @@ export default function ProductDetailPage() {
         </p>
         <Link
           className="text-sm font-semibold text-white bg-brand-mint px-4 py-2 rounded-full hover:bg-brand-mint/90"
-          href="/"
+          href={ROUTES.HOME}
         >
           Back to home
         </Link>

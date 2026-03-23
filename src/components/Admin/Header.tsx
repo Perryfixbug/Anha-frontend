@@ -13,9 +13,9 @@ export default function Header() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
-            placeholder="Tìm kiếm..."
             className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-10 pr-4 text-sm focus:border-brand-mint focus:outline-none focus:ring-1 focus:ring-brand-mint"
+            placeholder="Tìm kiếm..."
+            type="text"
           />
         </div>
       </div>
@@ -36,7 +36,7 @@ export default function Header() {
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 border border-slate-200 text-slate-600">
             {user?.avatar_url ? (
-              <img src={user.avatar_url} alt="Avatar" className="h-full w-full rounded-full object-cover" />
+              <img alt="Avatar" className="h-full w-full rounded-full object-cover" src={user.avatar_url} />
             ) : (
               <User className="h-5 w-5" />
             )}

@@ -1,10 +1,10 @@
-'use client'
-
 import Image from 'next/image'
 import Link from 'next/link'
 import { Product } from '@/types'
 import StarRating from '@/components/StarRating/StarRating'
 import { formatPrice } from '@/utils/format-price'
+import { ROUTES } from '@/constants/routes'
+import AddToCartButton from './AddToCartButton'
 
 interface ProductCardProps {
   product: Product & { rating?: number; reviews?: number }
@@ -14,12 +14,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   // 1. Logic lấy 1 ảnh duy nhất từ mảng Gallery
   const displayImage = product.image_url || product.images?.[0]?.image_url || '/placeholder.jpg'
 
-  const href = `/products/${encodeURIComponent(String(product.public_id))}`
-
   return (
     <Link
       className="group relative bg-[#F4F5F7] overflow-hidden flex flex-col h-full cursor-pointer"
-      href={href}
+      href={ROUTES.productDetail(product.public_id)}
     >
       {/* KHU VỰC ẢNH */}
       <div className="relative aspect-square w-full bg-gray-200">
@@ -83,9 +81,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         <span className="w-[80%] bg-brand-mint text-white py-2.5 text-sm font-medium text-center rounded-sm hover:bg-brand-mint/90 transition-colors">
           View detail
         </span>
-        <span className="w-[80%] bg-white text-brand-mint py-2.5 text-sm font-medium text-center rounded-sm hover:bg-gray-100 transition-colors">
-          Add to cart
-        </span>
+        <AddToCartButton productId={product.id} />
       </div>
     </Link>
   )

@@ -8,7 +8,7 @@ import ShareSetup from '@/components/ShareSetup/ShareSetup'
 
 const DISPLAY_CATEGORIES = ['sofa', 'table', 'bed']
 
-export default async function Home() {
+export default function Home() {
   return (
     <main>
       <HeroSection />

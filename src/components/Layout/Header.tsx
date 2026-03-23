@@ -1,23 +1,18 @@
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import {
   Search,
   Bell,
-  ShoppingCart,
   ChevronDown,
-  Lock,
 } from 'lucide-react'
 import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
 import ProfileSection from './ProfileSection'
+import CartButton from '../cart/CartButton'
 
 
 export default function Header() {
-  const pathname = usePathname()
-  const isAuthPage = pathname === '/login' || pathname === '/register'
-
   return (
-    <header className="w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] py-6 sticky top-0 z-50 border-b border-black/5">
+    <header className="w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] py-6 sticky top-0 z-50 border-b border-gray-300/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-10">
         {/* LOGO & NAVIGATION */}
         <div className="flex items-center gap-12 flex-shrink-0">
@@ -78,24 +73,13 @@ export default function Header() {
           </div>
 
           <div className="flex items-center flex-shrink-0 min-w-[120px] justify-end">
-            {isAuthPage ? (
-              <div className="flex items-center gap-2 text-[13px] font-bold text-brand-dark uppercase tracking-wider animate-in fade-in slide-in-from-right-2 duration-500">
-                Secure Login <Lock className="w-3.5 h-3.5 stroke-[2.5px]" />
-              </div>
-            ) : (
-              <div className="flex items-center gap-6 text-brand-dark">
-                <button className="hover:text-brand-mint transition-colors">
-                  <Bell className="w-5 h-5 stroke-[1.5px]" />
-                </button>
-                <button className="hover:text-brand-mint transition-colors relative">
-                  <ShoppingCart className="w-5 h-5 stroke-[1.5px]" />
-                  <span className="absolute -top-1.5 -right-2 bg-brand-mint text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
-                    2
-                  </span>
-                </button>
-                <ProfileSection />
-              </div>
-            )}
+            <div className="flex items-center gap-6 text-brand-dark">
+              <button className="hover:text-brand-mint transition-colors">
+                <Bell className="w-5 h-5 stroke-[1.5px]" />
+              </button>
+              <CartButton />
+              <ProfileSection />
+            </div>
           </div>
         </div>
       </div>
