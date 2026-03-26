@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
 import ContextWrapper from '@/context/wrapper'
+import { Toaster } from 'react-hot-toast'
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
@@ -28,6 +29,7 @@ export default function RootLayout({
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
         <ContextWrapper>
+          <Toaster position="top-right" reverseOrder={false} />
           {children}
         </ContextWrapper>
       </body>
