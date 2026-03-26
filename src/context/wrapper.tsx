@@ -1,12 +1,17 @@
-import { AuthContextProvider } from "./auth";
-import { CartContextProvider } from "./cart";
+import { AuthContextProvider } from './auth'
+import { CartContextProvider } from './cart'
+import { GooglePlaceProvider } from './google-place'
 
-export default function ContextWrapper({ children }: { children: React.ReactNode }) {
+export default function ContextWrapper({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <AuthContextProvider>
-      <CartContextProvider>
-        {children}
-      </CartContextProvider>
-    </AuthContextProvider>
+    <GooglePlaceProvider>
+      <AuthContextProvider>
+        <CartContextProvider>{children}</CartContextProvider>
+      </AuthContextProvider>
+    </GooglePlaceProvider>
   )
 }

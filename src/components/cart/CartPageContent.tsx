@@ -1,17 +1,20 @@
-"use client"
+'use client'
 
-import { useState, useMemo } from "react"
-import { useCart } from "@/context/cart"
-import { useRouter } from "next/navigation"
-import { ROUTES } from "@/constants/routes"
-import { CartItemsList } from "@/components/cart/CartItemsList"
-import { OrderSummary } from "@/components/cart/OrderSummary"
-import { Text } from "@/components/Text"
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
-import toast from "react-hot-toast"
-import { useAddress } from "@/context/address-panel"
-import AddressPanel from "@/components/address/AddressPanel"
+import { useState, useMemo } from 'react'
+import { useCart } from '@/context/cart'
+import { useRouter } from 'next/navigation'
+import { ROUTES } from '@/constants/routes'
+import { CartItemsList } from '@/components/cart/CartItemsList'
+import { OrderSummary } from '@/components/cart/OrderSummary'
+import { Text } from '@/components/Text'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { useAddress } from '@/context/address-panel'
+import AddressPanel from '@/components/address/AddressPanel'
+import { orderModel } from '@/services/models/orderModel'
+import { paymentModel } from '@/services/models/paymentModel'
+import { CreateOrder } from '@/types'
 
 export default function CartPageContent() {
   const router = useRouter()
@@ -37,7 +40,7 @@ export default function CartPageContent() {
     return {
       subtotal,
       itemCount,
-      estimatedTax
+      estimatedTax,
     }
   }, [cartItems, selectedItems])
 
@@ -61,28 +64,51 @@ export default function CartPageContent() {
 
   const handleCheckout = async () => {
     if (selectedItems.size === 0) {
-      toast.error("Please select at least one item to checkout")
+      toast.error('Please select at least one item to checkout')
       return
     }
 
     setIsCheckingOut(true)
-    try {
-      // TODO: Implement checkout logic
-      router.push(ROUTES.CHECKOUT)
-    } catch (error) {
-      console.error("Checkout error:", error)
-      alert("Something went wrong during checkout")
-    } finally {
-      setIsCheckingOut(false)
+    const createOrder: CreateOrder = {
+      items: [],
     }
+
+    selectedItems.forEach((id) => {
+      const item = cartItems.find((v) => v.id === id)
+      createOrder.items.push({
+        product_id: item?.product.id || '',
+        quantity: item?.quantity || 0,
+      })
+    })
+
+    const [order, orderErr] = await orderModel.create(createOrder)
+    if (orderErr) {
+      toast.error('Something went wrong during checkout')
+      setIsCheckingOut(false)
+      return
+    }
+
+    const [paymentUrl, paymentErr] = await paymentModel.create(order.public_id)
+    if (paymentErr) {
+      toast.error('Something went wrong during checkout')
+      setIsCheckingOut(false)
+      return
+    }
+
+    router.push(paymentUrl)
+
+    setIsCheckingOut(false)
   }
 
   return (
     <div className="min-h-screen bg-[#FCF8F3]">
       {/* Header */}
       <div className="container mx-auto p-4">
-        <Link className="text-brand-mint hover:text-brand-mintHover hover:underline underline-offset-1 flex items-center gap-1" href={ROUTES.HOME}>
-          <ArrowLeft size={20}/>
+        <Link
+          className="text-brand-mint hover:text-brand-mintHover hover:underline underline-offset-1 flex items-center gap-1"
+          href={ROUTES.HOME}
+        >
+          <ArrowLeft size={20} />
           Back to shopping
         </Link>
       </div>
@@ -104,22 +130,22 @@ export default function CartPageContent() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Cart Items */}
-            
+
             <div className="lg:col-span-2">
-              {isOpen ? 
-              <AddressPanel /> 
-              :
-              <CartItemsList
-                items={cartItems}
-                selectedItems={selectedItems}
-                onSaveForLater={(id) => {
-                  // TODO: Implement save for later
-                  console.log("Save for later:", id)
-                }}
-                onSelectAll={handleSelectAll}
-                onSelectItem={handleSelectItem}
-              />
-              }
+              {isOpen ? (
+                <AddressPanel />
+              ) : (
+                <CartItemsList
+                  items={cartItems}
+                  selectedItems={selectedItems}
+                  onSaveForLater={(id) => {
+                    // TODO: Implement save for later
+                    console.log('Save for later:', id)
+                  }}
+                  onSelectAll={handleSelectAll}
+                  onSelectItem={handleSelectItem}
+                />
+              )}
             </div>
 
             {/* Order Summary */}
@@ -131,7 +157,7 @@ export default function CartPageContent() {
               onCheckout={handleCheckout}
               onPromoCodeApply={async (code) => {
                 // TODO: Implement promo code validation
-                console.log("Apply promo code:", code)
+                console.log('Apply promo code:', code)
               }}
             />
           </div>
