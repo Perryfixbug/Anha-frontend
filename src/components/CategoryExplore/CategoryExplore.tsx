@@ -17,7 +17,7 @@ export function CategoryExplore({ items }: CategoryExploreProps) {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-      <h2 className="text-2xl font-semibold text-brand-dark mb-6">
+      <h2 className="text-2xl font-serif font-bold text-brand-dark mb-6">
         Explore Other Categories
       </h2>
 

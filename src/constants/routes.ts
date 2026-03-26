@@ -15,6 +15,7 @@ export const ROUTES = {
   ADMIN_DASHBOARD: '/admin',
   ADMIN_PRODUCTS: '/admin/products',
   ADMIN_USERS: '/admin/users',
+  ADMIN_ROOMS: '/admin/rooms',
   CART: '/cart',
   CHECKOUT: '/checkout',
   productDetail(publicId: string | null | undefined) {

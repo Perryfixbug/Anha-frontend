@@ -1,9 +1,15 @@
 import { User, ROLE } from '@/types'
-import { RequestError } from '@/types/request'
+import { PaginationData, RequestError } from '@/types/request'
 import client from '../request/client'
+import Model from '../request/model'
 
-class UserModel {
+class UserModel extends Model<User> {
   protected readonly url = '/users'
+  findAll(params?: {}): Promise<
+    [PaginationData<User> | undefined, RequestError | undefined]
+  > {
+    return client.get(this.url, { params })
+  }
   // Khóa người dùng
   ban(id: string): Promise<[User | undefined, RequestError | undefined]> {
     return client.put(`${this.url}/${id}/ban`)
