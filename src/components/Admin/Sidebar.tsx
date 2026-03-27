@@ -31,6 +31,11 @@ const MENU_ITEMS = [
     href: ROUTES.ADMIN_USERS,
     icon: Users,
   },
+  {
+    label: 'Rooms',
+    href: ROUTES.ADMIN_ROOMS,
+    icon: Users,
+  },
 ]
 
 export default function Sidebar() {
@@ -53,7 +58,10 @@ export default function Sidebar() {
       <div className="flex h-full flex-col">
         {/* Logo */}
         <div className="flex h-16 items-center border-b border-slate-800 px-6">
-          <Link href={ROUTES.ADMIN_DASHBOARD} className="flex items-center gap-2">
+          <Link
+            className="flex items-center gap-2"
+            href={ROUTES.ADMIN_DASHBOARD}
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-mint text-white font-bold">
               A
             </div>
@@ -73,19 +81,26 @@ export default function Sidebar() {
               return (
                 <li key={item.href}>
                   <Link
-                    href={item.href}
                     className={classNames(
                       'flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                       isActive
                         ? 'bg-slate-800 text-white'
                         : 'hover:bg-slate-800 hover:text-white',
                     )}
+                    href={item.href}
                   >
                     <div className="flex items-center gap-3">
-                      <Icon className={classNames('h-5 w-5', isActive ? 'text-brand-mint' : 'text-slate-400')} />
+                      <Icon
+                        className={classNames(
+                          'h-5 w-5',
+                          isActive ? 'text-brand-mint' : 'text-slate-400',
+                        )}
+                      />
                       <span>{item.label}</span>
                     </div>
-                    {isActive && <ChevronRight className="h-4 w-4 text-brand-mint" />}
+                    {isActive && (
+                      <ChevronRight className="h-4 w-4 text-brand-mint" />
+                    )}
                   </Link>
                 </li>
               )
@@ -96,8 +111,8 @@ export default function Sidebar() {
         {/* Footer / Logout */}
         <div className="border-t border-slate-800 p-4">
           <button
-            onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-red-500/10 hover:text-red-500"
+            onClick={handleLogout}
           >
             <LogOut className="h-5 w-5" />
             <span>Đăng xuất</span>
