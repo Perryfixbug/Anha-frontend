@@ -68,7 +68,8 @@ export const RoomImageGallerySection = ({
             />
             {!isEditMode && (
               <button
-                className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-rose-500 transition-all"
+                aria-label={`Xóa ảnh ${idx + 1}`}
+                className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/65 text-white flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 transition-all"
                 type="button"
                 onClick={() => onRemoveImage(idx)}
               >

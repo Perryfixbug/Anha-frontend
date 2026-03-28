@@ -17,27 +17,29 @@ export function CategoryExplore({ items }: CategoryExploreProps) {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-      <h2 className="text-2xl font-semibold text-brand-dark mb-6">
+      <h2 className="text-3xl sm:text-4xl leading-tight font-semibold font-serif text-brand-dark mb-8 sm:mb-10">
         Explore Other Categories
       </h2>
 
-      <div className="flex flex-wrap gap-8">
+      <div className="flex flex-wrap gap-6 sm:gap-8 lg:gap-10">
         {items.map((item) => (
           <Link
             key={item.name}
             className="flex flex-col items-center text-center"
             href={item.href}
           >
-            <div className="relative w-32 h-32 rounded-full overflow-hidden bg-gray-200">
+            <div className="relative w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 rounded-full overflow-hidden bg-gray-200">
               <Image
                 alt={item.name}
                 className="object-cover"
-                sizes="128px"
+                sizes="(min-width: 1024px) 192px, (min-width: 640px) 176px, 144px"
                 src={item.image}
                 fill
               />
             </div>
-            <span className="mt-3 text-sm text-brand-dark">{item.name}</span>
+            <span className="mt-3 sm:mt-4 text-base sm:text-xl font-bold text-brand-dark capitalize">
+              {item.name}
+            </span>
           </Link>
         ))}
       </div>

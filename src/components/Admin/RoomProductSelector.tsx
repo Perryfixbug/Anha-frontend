@@ -30,9 +30,22 @@ interface RoomProductSelectorProps {
 }
 
 const formatCategoryName = (value?: string | null) => {
-  const name = String(value || '').trim()
-  if (!name) return ''
-  return name.charAt(0).toUpperCase() + name.slice(1)
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+
+  const normalized = raw
+    .replace(/[_-]+/g, ' ')
+    .replace(/\blivingroom\b/gi, 'living room')
+    .replace(/\bbedroom\b/gi, 'bed room')
+    .replace(/\bdiningroom\b/gi, 'dining room')
+    .replace(/\bhomeoffice\b/gi, 'home office')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return normalized
+    .split(' ')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
 }
 
 const formatMoney = (amount: number, currency?: string) => {
