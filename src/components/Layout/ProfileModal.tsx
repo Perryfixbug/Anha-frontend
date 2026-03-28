@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { handleLogout } from '@/libs/helpers/auth'
+import { ROUTES } from '@/constants/routes'
+import { ROLE } from '@/types'
 
 interface ProfileModalProps {
   isOpen: boolean
   onClose: () => void
-  user?: { name?: string; email?: string } | null
+  user: { name: string; email: string; role: ROLE }
 }
 
 export default function ProfileModal({
@@ -30,18 +32,34 @@ export default function ProfileModal({
 
       <Link
         className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
-        href="/account"
+        href={ROUTES.ACCOUNT}
         onClick={onClose}
       >
         My Account
       </Link>
       <Link
         className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
-        href="/orders"
+        href={ROUTES.MY_ORDERS}
         onClick={onClose}
       >
         My Orders
       </Link>
+      <Link
+        className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
+        href={ROUTES.SETTINGS}
+        onClick={onClose}
+      >
+        Settings
+      </Link>
+      {(user.role === ROLE.ADMIN || user.role === ROLE.MANAGER) && (
+        <Link
+          className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
+          href={ROUTES.ADMIN_DASHBOARD}
+          onClick={onClose}
+        >
+          Admin
+        </Link>
+      )}
 
       <div className="border-t border-gray-100 mt-1 pt-1">
         <button

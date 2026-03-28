@@ -1,14 +1,14 @@
-"use client"
+'use client'
 
-import { CartItem } from "@/types"
-import { formatPrice } from "@/utils/format-price"
-import { Checkbox } from "@/components/Checkbox"
-import { Text } from "@/components/Text"
-import { Heart } from "lucide-react"
-import Image from "next/image"
-import StarRating from "../StarRating/StarRating"
-import UpdateQuantitySection from "./UpdateQuantitySection"
-import { RemoveFromCartButton } from "./RemoveFromCartButton"
+import { CartItem } from '@/types'
+import { formatPrice } from '@/utils/format-price'
+import { Checkbox } from '@/components/Checkbox'
+import { Text } from '@/components/Text'
+import { Heart } from 'lucide-react'
+import Image from 'next/image'
+import StarRating from '../StarRating/StarRating'
+import UpdateQuantitySection from './UpdateQuantitySection'
+import { RemoveFromCartButton } from './RemoveFromCartButton'
 
 interface CartItemCardProps {
   item: CartItem
@@ -24,7 +24,8 @@ export const CartItemCard = ({
   onSaveForLater,
 }: CartItemCardProps) => {
   const { product, public_id, quantity } = item
-  const discountedPrice = product.origin_price * (1 - (product.sales || 0) / 100)
+  const discountedPrice =
+    product.origin_price * (1 - (product.sales || 0) / 100)
 
   return (
     <div className="p-4 mb-4 bg-white">
@@ -43,7 +44,7 @@ export const CartItemCard = ({
             <Image
               alt={product.name}
               className="object-cover"
-              src={product.images?.[0].image_url || "/placeholder.jpg"}
+              src={product.images?.[0].image_url || '/placeholder.webp'}
               fill
             />
           ) : (
@@ -57,12 +58,8 @@ export const CartItemCard = ({
         <div className="flex-1">
           {/* Info */}
           <div className="mb-6">
-            <h3 className="font-semibold text-gray-900">
-              {product.name}
-            </h3>
-            <h1 className="text-gray-500 text-sm">
-              {product.description}
-            </h1>
+            <h3 className="font-semibold text-gray-900">{product.name}</h3>
+            <h1 className="text-gray-500 text-sm">{product.description}</h1>
           </div>
 
           {/* Price */}
@@ -87,14 +84,15 @@ export const CartItemCard = ({
 
           <div className="flex gap-2 mt-1">
             <h1 className="font-bold text-sm">Delivery fee:</h1>
-            <span className="text-sm text-gray-500">
-              {formatPrice(50000)}
-            </span>
+            <span className="text-sm text-gray-500">{formatPrice(50000)}</span>
           </div>
 
           {/* Quantity and Actions */}
           <div className="flex items-center gap-4 mt-3">
-            <UpdateQuantitySection publicItemId={public_id} quantity={quantity} />
+            <UpdateQuantitySection
+              publicItemId={public_id}
+              quantity={quantity}
+            />
 
             {/* Save for Later */}
             {onSaveForLater && (
