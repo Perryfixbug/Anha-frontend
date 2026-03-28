@@ -3,15 +3,12 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import {
   Plus,
-  Search,
   Edit,
   Trash2,
   Package,
   Image as ImageIcon,
   FolderTree,
   Info,
-  X,
-  Camera,
   Loader2,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -23,7 +20,14 @@ import { Product, Category } from '@/types'
 import { Table } from '@/components/Table'
 import { Badge } from '@/components/Badge'
 import { Dialog, DialogContent, DialogTitle } from '@/components/Dialog'
-import { Pagination } from '@/components/Pagination'
+import { AdminSearchToolbar } from '@/components/Admin/AdminSearchToolbar'
+import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
+import { AdminTableSection } from '@/components/Admin/AdminTableSection'
+import { RoomImageGallerySection } from '@/components/Admin/RoomImageGallerySection'
+import {
+  AdminDynamicForm,
+  AdminDynamicFormSectionConfig,
+} from '@/components/Admin/AdminDynamicForm'
 
 const MAX_IMAGES = 10
 const PAGE_SIZE = 10
@@ -38,89 +42,11 @@ const isProductNew = (product: any) => {
   return diffDays <= 30
 }
 
-// --- SUB-COMPONENTS ---
-const ProductHeader = ({ onAddClick }: { onAddClick: () => void }) => (
-  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-6">
-    <div>
-      <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
-        Kho sản phẩm
-      </h1>
-      <p className="text-slate-500 font-medium">
-        Quản lý danh mục, hình ảnh và trạng thái kho hàng.
-      </p>
-    </div>
-    <button
-      className="flex items-center gap-2 rounded-2xl bg-brand-mint px-6 py-4 text-sm font-black text-white shadow-xl shadow-brand-mint/30 hover:bg-brand-mint/90 transition-all"
-      onClick={onAddClick}
-    >
-      <Plus className="h-5 w-5 stroke-[3px]" /> THÊM MỚI
-    </button>
-  </div>
-)
-
-interface ProductSearchProps {
-  value: string
-  onChange: (value: string) => void
-  categories: Category[]
-  selectedCategory: string
-  onCategoryChange: (categoryId: string) => void
+const formatCategoryName = (value?: string | null) => {
+  const name = String(value || '').trim()
+  if (!name) return ''
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
-
-const ProductSearch = ({
-  value,
-  onChange,
-  categories,
-  selectedCategory,
-  onCategoryChange,
-}: ProductSearchProps) => (
-  <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row gap-4">
-    <div className="relative flex-1">
-      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-      <span className="sr-only">Tìm kiếm sản phẩm</span>
-      <input
-        aria-label="Tìm kiếm sản phẩm"
-        className="w-full rounded-2xl border border-slate-100 bg-slate-50 py-4 pl-12 pr-4 text-sm font-medium focus:border-brand-mint focus:outline-none transition-all"
-        id="searchProduct"
-        placeholder="Tìm kiếm sản phẩm..."
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-    <div className="sm:w-64 relative">
-      <span className="sr-only">Lọc theo danh mục</span>
-      <select
-        aria-label="Lọc theo danh mục"
-        className="w-full rounded-2xl border border-slate-100 bg-slate-50 py-4 px-5 text-sm font-bold text-slate-700 focus:border-brand-mint focus:outline-none transition-all appearance-none cursor-pointer"
-        id="filterCategory"
-        value={selectedCategory}
-        onChange={(e) => onCategoryChange(e.target.value)}
-      >
-        <option value="">Tất cả danh mục</option>
-        {categories.map((c) => (
-          <option key={c.id} value={String(c.id)}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-        <svg
-          className="h-4 w-4 text-slate-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M19 9l-7 7-7-7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      </div>
-    </div>
-  </div>
-)
 
 interface ProductTableProps {
   products: Product[]
@@ -137,6 +63,15 @@ const ProductTable = ({
   onEdit,
   onDelete,
 }: ProductTableProps) => {
+  const categoryNameById = useMemo(() => {
+    return new Map(
+      categories.map((category) => [
+        String(category.id),
+        formatCategoryName(category.name),
+      ]),
+    )
+  }, [categories])
+
   const columns = useMemo(
     () => [
       {
@@ -154,7 +89,7 @@ const ProductTable = ({
 
           return (
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
+              <div className="h-12 w-12 rounded-md bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
                 {imageUrl ? (
                   <img
                     alt={product.name}
@@ -188,17 +123,17 @@ const ProductTable = ({
           let categoryDisplay = 'Chưa phân loại'
           if (p.category) {
             if (typeof p.category === 'object' && (p.category as any).name) {
-              categoryDisplay = (p.category as any).name
+              categoryDisplay = formatCategoryName((p.category as any).name)
             } else {
-              const matchedCat = categories.find(
-                (c) => String(c.id) === String(p.category),
+              const matchedCategoryName = categoryNameById.get(
+                String(p.category),
               )
-              if (matchedCat) categoryDisplay = matchedCat.name
+              if (matchedCategoryName) categoryDisplay = matchedCategoryName
             }
           }
           return (
             <div className="flex items-center gap-1.5 font-semibold text-slate-600">
-              <FolderTree className="h-3.5 w-3.5 text-slate-400" />{' '}
+              <FolderTree className="h-3.5 w-3.5 text-slate-400" />
               {categoryDisplay}
             </div>
           )
@@ -263,7 +198,7 @@ const ProductTable = ({
         ),
       },
     ],
-    [onEdit, onDelete, categories],
+    [onEdit, onDelete, categoryNameById],
   )
 
   return <Table columns={columns} data={products} isFirstLoading={loading} />
@@ -339,6 +274,7 @@ const ProductFormDialog = ({
 
     try {
       const categoryName = String(formData.get('category') || '').trim()
+
       if (!categoryName) {
         toast.error('Vui lòng nhập tên danh mục!')
         setIsSubmitting(false)
@@ -348,7 +284,6 @@ const ProductFormDialog = ({
       const targetId = selectedProduct?.public_id || selectedProduct?.id
 
       if (selectedProduct) {
-        // LUỒNG UPDATE: Chỉ gửi JSON theo chuẩn của NestJS UpdateProductDto
         const updateData: any = {
           name: String(formData.get('name') || ''),
           code: String(formData.get('code') || ''),
@@ -369,13 +304,11 @@ const ProductFormDialog = ({
         if (err) throw new Error(err.message || 'Cập nhật thất bại')
         toast.success('Cập nhật thành công!')
       } else {
-        // LUỒNG CREATE: Gửi FormData chứa text và Files để NestJS Interceptor bắt
         const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
         newFiles.forEach((file) => {
           formData.append('images', file)
         })
 
-        // Gửi thẳng FormData lên (Axios tự động set header multipart/form-data)
         const [, err] = await productModel.create(formData as any)
         if (err) throw new Error(err.message || 'Thêm mới thất bại')
         toast.success('Thêm mới thành công!')
@@ -393,106 +326,239 @@ const ProductFormDialog = ({
   const getInitialCategoryName = () => {
     if (!selectedProduct?.category) return ''
     if (typeof selectedProduct.category === 'object')
-      return (selectedProduct.category as any).name || ''
+      return String((selectedProduct.category as any).name || '').trim()
     const matched = categories.find(
       (c: Category) => String(c.id) === String(selectedProduct.category),
     )
-    return matched ? matched.name : ''
+    return matched ? String(matched.name || '').trim() : ''
   }
+
+  const productFormSections: AdminDynamicFormSectionConfig[] = [
+    {
+      key: 'name',
+      fields: [
+        {
+          key: 'name',
+          kind: 'input',
+          label: 'Tên sản phẩm',
+          required: true,
+          inputProps: {
+            'aria-label': 'Tên sản phẩm',
+            defaultValue: selectedProduct?.name,
+            id: 'form-name',
+            name: 'name',
+            required: true,
+          },
+        },
+      ],
+    },
+    {
+      key: 'sku-category',
+      columns: 2,
+      fields: [
+        {
+          key: 'code',
+          kind: 'input',
+          label: 'Mã SKU',
+          inputProps: {
+            'aria-label': 'Mã SKU',
+            defaultValue: selectedProduct?.code,
+            id: 'form-code',
+            name: 'code',
+          },
+        },
+        {
+          key: 'category',
+          kind: 'select',
+          label: 'Danh mục',
+          required: true,
+          selectProps: {
+            'aria-label': 'Danh mục',
+            defaultValue: getInitialCategoryName(),
+            id: 'form-category',
+            name: 'category',
+            required: true,
+          },
+          options: [
+            { value: '', label: 'Chọn danh mục' },
+            ...categories.map((category: Category) => ({
+              value: String(category.name || '').trim(),
+              label: formatCategoryName(category.name),
+            })),
+          ],
+        },
+      ],
+    },
+    {
+      key: 'price-currency-sale',
+      columns: 3,
+      fields: [
+        {
+          key: 'origin_price',
+          kind: 'input',
+          label: 'Giá',
+          required: true,
+          inputProps: {
+            'aria-label': 'Giá',
+            defaultValue: selectedProduct?.origin_price,
+            id: 'form-price',
+            name: 'origin_price',
+            type: 'number',
+            required: true,
+          },
+        },
+        {
+          key: 'currency',
+          kind: 'select',
+          label: 'Tiền tệ',
+          selectProps: {
+            'aria-label': 'Tiền tệ',
+            defaultValue: selectedProduct?.currency || 'VNĐ',
+            id: 'form-currency',
+            name: 'currency',
+          },
+          options: [
+            { value: 'VNĐ', label: 'VNĐ' },
+            { value: 'USD', label: 'USD' },
+          ],
+        },
+        {
+          key: 'sales',
+          kind: 'input',
+          label: 'Sale (%)',
+          inputProps: {
+            'aria-label': 'Sale (%)',
+            className: 'text-rose-500',
+            defaultValue: selectedProduct?.sales || 0,
+            id: 'form-sales',
+            name: 'sales',
+            type: 'number',
+          },
+        },
+      ],
+    },
+    {
+      key: 'quantity-store-rate',
+      columns: 3,
+      fields: [
+        {
+          key: 'quantity',
+          kind: 'input',
+          label: 'Số lượng',
+          inputProps: {
+            'aria-label': 'Số lượng',
+            defaultValue: selectedProduct?.quantity || 0,
+            id: 'form-quantity',
+            name: 'quantity',
+            type: 'number',
+          },
+        },
+        {
+          key: 'store',
+          kind: 'input',
+          label: 'Cửa hàng',
+          inputProps: {
+            'aria-label': 'Cửa hàng',
+            defaultValue: selectedProduct?.store || 1,
+            id: 'form-store',
+            name: 'store',
+            type: 'number',
+          },
+        },
+        {
+          key: 'rate',
+          kind: 'input',
+          label: 'Rate',
+          inputProps: {
+            'aria-label': 'Rate',
+            className: 'text-amber-500',
+            defaultValue: selectedProduct?.rate || 5,
+            id: 'form-rate',
+            name: 'rate',
+            step: '0.1',
+            type: 'number',
+          },
+        },
+      ],
+    },
+    {
+      key: 'size-material-warranty',
+      columns: 3,
+      fields: [
+        {
+          key: 'size',
+          kind: 'input',
+          label: 'Kích thước',
+          inputProps: {
+            'aria-label': 'Kích thước',
+            defaultValue: selectedProduct?.size || '',
+            id: 'form-size',
+            name: 'size',
+          },
+        },
+        {
+          key: 'material',
+          kind: 'input',
+          label: 'Chất liệu',
+          inputProps: {
+            'aria-label': 'Chất liệu',
+            defaultValue: selectedProduct?.material || '',
+            id: 'form-material',
+            name: 'material',
+          },
+        },
+        {
+          key: 'warranty',
+          kind: 'input',
+          label: 'Bảo hành',
+          inputProps: {
+            'aria-label': 'Bảo hành',
+            defaultValue: selectedProduct?.warranty || '',
+            id: 'form-warranty',
+            name: 'warranty',
+          },
+        },
+      ],
+    },
+    {
+      key: 'description',
+      fields: [
+        {
+          key: 'description',
+          kind: 'textarea',
+          label: 'Mô tả',
+          textareaProps: {
+            'aria-label': 'Mô tả',
+            defaultValue: selectedProduct?.description || '',
+            id: 'form-description',
+            name: 'description',
+            rows: 3,
+          },
+        },
+      ],
+    },
+  ]
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="max-w-[70vw] p-0 overflow-hidden rounded-3xl border-none shadow-2xl"
+        className="max-w-[70vw] p-0 overflow-hidden rounded-md border-none shadow-2xl"
       >
         <DialogTitle className="sr-only">
           {selectedProduct ? 'Cập nhật' : 'Thêm mới'} sản phẩm
         </DialogTitle>
         <div className="grid grid-cols-1 md:grid-cols-5 h-[85vh]">
-          {/* Cột trái: Gallery */}
-          <div className="md:col-span-2 bg-slate-50 border-r border-slate-200 p-8 overflow-y-auto">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-xl font-black text-slate-900">
-                Gallery ({previews.length}/{MAX_IMAGES})
-              </h3>
-
-              {/* Chỉ cho phép thêm ảnh mới khi Tạo mới, Update backend không nhận file */}
-              {!selectedProduct && (
-                <button
-                  aria-label="Tải ảnh lên"
-                  className={`p-2 rounded-xl border border-slate-200 ${
-                    previews.length >= MAX_IMAGES
-                      ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                      : 'bg-white text-slate-600 hover:text-brand-mint'
-                  }`}
-                  type="button"
-                  onClick={() =>
-                    previews.length < MAX_IMAGES &&
-                    fileInputRef.current?.click()
-                  }
-                >
-                  <Plus className="h-5 w-5" />
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {previews.map((p, idx) => (
-                <div
-                  key={idx}
-                  className="relative aspect-square rounded-2xl bg-white border border-slate-200 overflow-hidden group"
-                >
-                  <img
-                    alt="Preview"
-                    className="h-full w-full object-cover"
-                    src={p.url}
-                  />
-                  {!selectedProduct && (
-                    <button
-                      aria-label="Xóa ảnh"
-                      className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-rose-500 transition-all"
-                      type="button"
-                      onClick={() => removeImage(idx)}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                  {idx === 0 && (
-                    <div className="absolute bottom-2 left-2 bg-brand-mint text-white text-[8px] font-black px-2 py-0.5 rounded-full">
-                      MAIN
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {!selectedProduct && previews.length < MAX_IMAGES && (
-                <button
-                  aria-label="Thêm ảnh"
-                  className="aspect-square border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center text-slate-400 hover:bg-brand-mint/5 cursor-pointer"
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Camera className="h-8 w-8 mb-2" />
-                  <span className="text-[10px] font-bold uppercase">
-                    Thêm ảnh
-                  </span>
-                </button>
-              )}
-            </div>
-
-            <span className="sr-only">Upload file ảnh</span>
-            <input
-              ref={fileInputRef}
-              accept="image/*"
-              aria-label="Upload file ảnh"
-              className="hidden"
-              id="uploadImages"
-              type="file"
-              multiple
-              onChange={handleFileChange}
-            />
-          </div>
+          <RoomImageGallerySection
+            fileInputRef={fileInputRef}
+            isEditMode={Boolean(selectedProduct)}
+            maxImages={MAX_IMAGES}
+            previewAlt="Product preview"
+            previews={previews}
+            uploadAriaLabel="Upload file ảnh"
+            onFileChange={handleFileChange}
+            onRemoveImage={removeImage}
+          />
 
           {/* Cột phải: Form */}
           <div className="md:col-span-3 bg-white p-10 overflow-y-auto">
@@ -501,214 +567,12 @@ const ProductFormDialog = ({
                 <h2 className="text-2xl font-black text-slate-900 uppercase">
                   {selectedProduct ? 'Cập nhật' : 'Thêm mới'} sản phẩm
                 </h2>
-                <button
-                  aria-label="Đóng form"
-                  type="button"
-                  onClick={() => onOpenChange(false)}
-                >
-                  <X className="h-6 w-6 text-slate-400" />
-                </button>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                    Tên sản phẩm *
-                  </p>
-                  <input
-                    aria-label="Tên sản phẩm"
-                    className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all"
-                    defaultValue={selectedProduct?.name}
-                    id="form-name"
-                    name="name"
-                    required
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Mã SKU
-                    </p>
-                    <input
-                      aria-label="Mã SKU"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all"
-                      defaultValue={selectedProduct?.code}
-                      id="form-code"
-                      name="code"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Danh mục *
-                    </p>
-                    {/* Đã đổi name="category_name" thành name="category" để chuẩn hóa theo Backend */}
-                    <input
-                      aria-label="Danh mục"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all"
-                      defaultValue={getInitialCategoryName()}
-                      id="form-category"
-                      list="category-list"
-                      name="category"
-                      placeholder="Nhập tên danh mục..."
-                      required
-                    />
-                    <datalist id="category-list">
-                      {categories.map((c: Category) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </datalist>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Giá *
-                    </p>
-                    {/* Đã đổi name="price" thành name="origin_price" để khớp Backend CreateProductDto */}
-                    <input
-                      aria-label="Giá"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.origin_price}
-                      id="form-price"
-                      name="origin_price"
-                      type="number"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Tiền tệ
-                    </p>
-                    <select
-                      aria-label="Tiền tệ"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold appearance-none"
-                      defaultValue={selectedProduct?.currency || 'VNĐ'}
-                      id="form-currency"
-                      name="currency"
-                    >
-                      <option value="VNĐ">VNĐ</option>
-                      <option value="USD">USD</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Sale (%)
-                    </p>
-                    <input
-                      aria-label="Sale (%)"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold text-rose-500"
-                      defaultValue={selectedProduct?.sales || 0}
-                      id="form-sales"
-                      name="sales"
-                      type="number"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Số lượng
-                    </p>
-                    <input
-                      aria-label="Số lượng"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.quantity || 0}
-                      id="form-quantity"
-                      name="quantity"
-                      type="number"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Cửa hàng
-                    </p>
-                    <input
-                      aria-label="Cửa hàng"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.store || 1}
-                      id="form-store"
-                      name="store"
-                      type="number"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Rate
-                    </p>
-                    <input
-                      aria-label="Rate"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold text-amber-500"
-                      defaultValue={selectedProduct?.rate || 5}
-                      id="form-rate"
-                      name="rate"
-                      step="0.1"
-                      type="number"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Kích thước
-                    </p>
-                    <input
-                      aria-label="Kích thước"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.size || ''}
-                      id="form-size"
-                      name="size"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Chất liệu
-                    </p>
-                    <input
-                      aria-label="Chất liệu"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.material || ''}
-                      id="form-material"
-                      name="material"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                      Bảo hành
-                    </p>
-                    <input
-                      aria-label="Bảo hành"
-                      className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-bold"
-                      defaultValue={selectedProduct?.warranty || ''}
-                      id="form-warranty"
-                      name="warranty"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <p className="text-[10px] font-black text-slate-500 uppercase ml-1">
-                    Mô tả
-                  </p>
-                  <textarea
-                    aria-label="Mô tả"
-                    className="w-full rounded-2xl bg-slate-50 border-2 border-transparent px-5 py-3.5 font-medium resize-none"
-                    defaultValue={selectedProduct?.description || ''}
-                    id="form-description"
-                    name="description"
-                    rows={3}
-                  />
-                </div>
-              </div>
+              <AdminDynamicForm sections={productFormSections} />
 
               <button
-                className="w-full rounded-2xl bg-slate-900 py-4 text-white font-black shadow-xl hover:bg-slate-800 disabled:opacity-50 transition-all uppercase flex items-center justify-center gap-2"
+                className="w-full bg-slate-900 py-4 text-white font-black shadow-xl hover:bg-slate-800 disabled:opacity-50 transition-all uppercase flex items-center justify-center gap-2"
                 disabled={isSubmitting}
                 type="submit"
               >
@@ -727,10 +591,7 @@ const ProductFormDialog = ({
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
-
-  // TỐI ƯU HIỆU NĂNG: Lấy totalItems từ Backend (pData.meta)
   const [totalItems, setTotalItems] = useState(0)
-
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
 
@@ -746,6 +607,7 @@ export default function AdminProductsPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const hasLoadedCategoriesRef = useRef(false)
 
   // HOOK DEBOUNCE
   useEffect(() => {
@@ -759,6 +621,25 @@ export default function AdminProductsPage() {
     setPage(1)
   }, [searchTerm, categoryFilter])
 
+  const loadCategories = useCallback(async () => {
+    if (hasLoadedCategoriesRef.current) return
+
+    const [cData, cErr] = await categoryModel.getAllNoPaginate({
+      display: 'all',
+    })
+
+    if (!cErr && cData) {
+      const categoryItems = (
+        Array.isArray(cData)
+          ? cData
+          : (cData as any).items || (cData as any).data || []
+      ) as Category[]
+
+      setCategories(Array.isArray(categoryItems) ? categoryItems : [])
+      hasLoadedCategoriesRef.current = true
+    }
+  }, [])
+
   // LẤY DATA (CHUẨN NESTJS PAGINATED RESULT)
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -770,31 +651,30 @@ export default function AdminProductsPage() {
     if (searchTerm) queryParams.search = searchTerm
     if (categoryFilter) queryParams.category = categoryFilter
 
-    const [[pData, pErr], [cData, cErr]] = await Promise.all([
-      productModel.getAll(queryParams),
-      // ĐÃ SỬA: Gọi getAllNoPaginate và pass display 'all' để lấy mọi category kể cả ẩn
-      categoryModel.getAllNoPaginate({ display: 'all' }),
-    ])
+    const [pData, pErr] = await productModel.getAll(queryParams)
 
-    if (pErr) setError(pErr.message || 'Không tải được sản phẩm')
-    else if (pData) {
+    if (pErr) {
+      setError(pErr.message || 'Không tải được sản phẩm')
+    } else if (pData) {
       const items = Array.isArray(pData)
         ? pData
         : (pData as any).items || (pData as any).data || []
       setProducts(items)
 
-      // SỬA LỖI ĐỌC DỮ LIỆU: Lấy biến đếm từ object "meta" của NestJS trả về
       const total =
         (pData as any).meta?.totalItems ||
         (pData as any).meta?.total ||
         items.length
       setTotalItems(total)
+      setError('')
     }
 
-    if (!cErr && cData)
-      setCategories(Array.isArray(cData) ? cData : (cData as any).items || [])
     setLoading(false)
   }, [page, searchTerm, categoryFilter])
+
+  useEffect(() => {
+    loadCategories()
+  }, [loadCategories])
 
   useEffect(() => {
     loadData()
@@ -807,15 +687,12 @@ export default function AdminProductsPage() {
 
     setIsDeleting(true)
     try {
-      // Vì backend Service .remove() không xóa ảnh Cloudinary, frontend gọi phụ để dọn dẹp
-      const publicIds = productToDelete?.images
+      const publicIds = productToDelete.images
         ?.map((img) => img.public_id)
         .filter(Boolean) as string[]
-      if (publicIds && publicIds.length > 0) {
-        await imageModel.deleteCloudinary(publicIds)
-      }
+      if (publicIds?.length > 0) await imageModel.deleteCloudinary(publicIds)
 
-      const [, err] = await productModel.delete(String(targetId))
+      const [, err] = await productModel.delete(productToDelete.id)
       if (err) throw new Error(err.message || 'Xóa thất bại')
 
       toast.success('Đã xóa sản phẩm')
@@ -841,7 +718,7 @@ export default function AdminProductsPage() {
         <Info className="h-10 w-10 text-rose-500 mx-auto mb-4" />
         <h3 className="font-black text-slate-900 mb-4">{error}</h3>
         <button
-          className="px-6 py-3 bg-slate-900 text-white rounded-2xl font-black"
+          className="px-6 py-3 bg-slate-900 text-white rounded-md font-black"
           onClick={loadData}
         >
           THỬ LẠI
@@ -883,31 +760,47 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-8">
-      <ProductHeader
-        onAddClick={() => {
+      <AdminPageHeader
+        actionIcon={<Plus className="h-5 w-5 stroke-[3px]" />}
+        actionLabel="THÊM MỚI"
+        description="Quản lý danh mục, hình ảnh và trạng thái kho hàng."
+        title="KHO SẢN PHẨM"
+        onAction={() => {
           setSelectedProduct(null)
           setIsFormOpen(true)
         }}
       />
 
-      <ProductSearch
-        categories={categories}
-        selectedCategory={categoryFilter}
-        value={searchInput}
-        onCategoryChange={setCategoryFilter}
-        onChange={setSearchInput}
+      <AdminSearchToolbar
+        filters={[
+          {
+            id: 'filterCategory',
+            ariaLabel: 'Lọc theo danh mục',
+            value: categoryFilter,
+            onChange: setCategoryFilter,
+            allLabel: 'Tất cả danh mục',
+            options: categories.map((c) => ({
+              label: formatCategoryName(c.name),
+              value: c.name,
+            })),
+          },
+        ]}
+        resultCount={totalItems}
+        resultLabel="sản phẩm"
+        searchAriaLabel="Tìm kiếm sản phẩm"
+        searchPlaceholder="Tìm kiếm sản phẩm..."
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
       />
 
-      <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden min-h-[400px]">
-        {productsContent}
-      </div>
-
-      <Pagination
+      <AdminTableSection
+        containerClassName="rounded-md border border-slate-200 bg-white shadow-sm overflow-hidden min-h-[400px]"
         currentPage={page}
-        scrollToTop={false}
         totalPages={Math.ceil(totalItems / PAGE_SIZE)}
         onPageChange={setPage}
-      />
+      >
+        {productsContent}
+      </AdminTableSection>
 
       <ProductFormDialog
         categories={categories}
@@ -920,15 +813,15 @@ export default function AdminProductsPage() {
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <DialogContent
           aria-describedby={undefined}
-          className="max-w-md p-10 rounded-3xl border-none"
+          className="max-w-md p-10 rounded-md border-none"
         >
           <div className="text-center">
             <div className="mx-auto w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
               <Trash2 className="h-8 w-8 text-rose-500" />
             </div>
-            <DialogTitle className="text-xl font-black text-slate-900 mb-2">
+            <h3 className="text-xl font-black text-slate-900 mb-2">
               Xác nhận xóa?
-            </DialogTitle>
+            </h3>
             <p className="text-slate-500 text-sm mb-8">
               Sản phẩm{' '}
               <span className="font-bold text-slate-900">
@@ -946,7 +839,7 @@ export default function AdminProductsPage() {
               </button>
               <button
                 aria-label="Xác nhận xóa"
-                className="py-3 bg-rose-500 text-white rounded-xl font-black shadow-lg shadow-rose-500/30 hover:bg-rose-600 disabled:opacity-50 transition-all uppercase text-xs"
+                className="py-3 bg-rose-500 text-white rounded-md font-black shadow-lg shadow-rose-500/30 hover:bg-rose-600 disabled:opacity-50 transition-all uppercase text-xs"
                 disabled={isDeleting}
                 onClick={confirmDelete}
               >

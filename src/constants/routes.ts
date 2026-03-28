@@ -1,6 +1,7 @@
 export const ROUTES = {
   HOME: '/',
   PRODUCTS: '/products',
+  ROOMS: '/rooms',
   CATEGORIES: '/categories',
   HEROES: '/heroes',
   CONTACT: '/contact',
@@ -27,6 +28,15 @@ export const ROUTES = {
   },
   categoryDetail(categoryName: string | null | undefined) {
     return `/categories/${encodeURIComponent(String(categoryName || ''))}`
+  },
+  roomType(type: string | null | undefined) {
+    const normalized = String(type || '').trim()
+    return normalized
+      ? `/rooms?type=${encodeURIComponent(normalized)}`
+      : '/rooms'
+  },
+  roomDetail(publicId: string | null | undefined) {
+    return `/rooms/${encodeURIComponent(String(publicId || ''))}`
   },
 
   NOT_FOUND: '/404',

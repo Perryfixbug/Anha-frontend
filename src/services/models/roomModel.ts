@@ -13,24 +13,33 @@ export class RoomModel extends Model<Room> {
   getAllNoPaginate = async (): Promise<
     [Room[] | undefined, RequestError | undefined]
   > => {
-    const [data, requestError] = await client.get(`${this.url}/all`)
+    const [data, requestError] = await client.get(this.url, {
+      page: 1,
+      limit: 500,
+      sortBy: 'id',
+      order: 'DESC',
+    })
 
     if (requestError || data === undefined) {
       return [undefined, requestError]
     }
 
-    // Backend room list currently returns tuple: [rooms, total].
-    if (Array.isArray(data) && Array.isArray(data[0])) {
-      return [data[0] as Room[], undefined]
+    if (Array.isArray(data)) {
+      return [data as Room[], undefined]
     }
 
-    return [Array.isArray(data) ? (data as Room[]) : undefined, undefined]
+    const items = (data as any)?.items || (data as any)?.data
+    if (Array.isArray(items)) {
+      return [items as Room[], undefined]
+    }
+
+    return [undefined, undefined]
   }
 
   findOne = (
-    id: string,
+    publicId: string,
   ): Promise<[Room | undefined, RequestError | undefined]> => {
-    return client.get(`${this.url}/${id}`)
+    return client.get(`${this.url}/${publicId}`)
   }
 
   create = (
@@ -39,15 +48,27 @@ export class RoomModel extends Model<Room> {
     return client.post(this.url, data)
   }
 
-  update = (
-    data: UpdateParams<Room>,
-    id?: string,
+  createWithFiles = (
+    data: FormData,
   ): Promise<[Room | undefined, RequestError | undefined]> => {
-    return client.put(`${this.url}/${id}`, data)
+    return client.post(this.url, data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
   }
 
-  delete = (id: string): Promise<[undefined, RequestError | undefined]> => {
-    return client.delete(`${this.url}/${id}`)
+  update = (
+    data: UpdateParams<Room>,
+    publicId?: string,
+  ): Promise<[Room | undefined, RequestError | undefined]> => {
+    return client.put(`${this.url}/${publicId}`, data)
+  }
+
+  delete = (
+    publicId: string,
+  ): Promise<[undefined, RequestError | undefined]> => {
+    return client.delete(`${this.url}/${publicId}`)
   }
 }
 

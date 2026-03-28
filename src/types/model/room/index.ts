@@ -1,5 +1,19 @@
 import { Product } from '../product'
-import { RoomType } from './enum'
+import { Image } from '../image'
+
+export enum RoomType {
+  LIVING_ROOM = 'living_room',
+  BED_ROOM = 'bedroom',
+  DINING_ROOM = 'dining_room',
+  HOME_OFFICE = 'home_office',
+}
+
+export interface RoomProduct {
+  room_id: string
+  product_id: string
+  quantity: number
+  product: Product
+}
 
 export interface Room {
   id: string
@@ -14,5 +28,6 @@ export interface Room {
   rate: number
   store: number
   available: boolean
-  products?: Product[]
+  products?: RoomProduct[]
+  images?: Image[]
 }

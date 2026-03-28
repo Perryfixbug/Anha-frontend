@@ -5,7 +5,7 @@ import Image from 'next/image'
 export default function ShareSetup() {
   return (
     <section className="w-full bg-white py-16 md:py-24">
-      <div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* TIÊU ĐỀ */}
         <div className="text-center mb-10 md:mb-16">
           <p className="text-[#666666] font-medium text-sm md:text-base mb-2">

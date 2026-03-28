@@ -1,6 +1,7 @@
 export enum ImageType {
   POST = 'PostImage',
   PRODUCT = 'ProductImage',
+  ROOM = 'RoomImage',
   COMMENT = 'CommentImage',
 }
 
