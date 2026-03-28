@@ -13,3 +13,8 @@ export interface Cart {
   createdAt: string
   updatedAt: string
 }
+
+export interface GuestCartItem {
+  product: Product
+  quantity: number
+}

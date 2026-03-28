@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import StarRating from '@/components/StarRating/StarRating'
+import { Pagination } from '@/components/Pagination'
 
 type CommentUser = { id?: string; name?: string; avatar_url?: string }
 type Comment = {
@@ -29,6 +30,9 @@ export default function ProductReviewsSection({
   onDelete,
   savingEdit,
   deletingCommentId,
+  currentPage,
+  totalPages,
+  onPageChange,
 }: {
   isLogin: boolean
   currentUserId?: string
@@ -46,6 +50,9 @@ export default function ProductReviewsSection({
   onDelete: (id: string) => Promise<void>
   savingEdit: boolean
   deletingCommentId: string | null
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
 }) {
   return (
     <section className="bg-[#FCFAF6] border-t border-gray-200 text-gray-800">
@@ -293,43 +300,16 @@ export default function ProductReviewsSection({
             </div>
           )}
 
-          <div className="flex justify-center items-center gap-3 mt-12 text-sm text-gray-500 font-medium">
-            <button className="text-gray-900 font-bold px-1 hover:text-brand-mint">
-              1
-            </button>
-            <button className="px-1 hover:text-brand-mint">2</button>
-            <button className="px-1 hover:text-brand-mint">3</button>
-            <button className="px-1 hover:text-brand-mint">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M9 5l7 7-7 7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              </svg>
-            </button>
-            <button className="px-1 hover:text-brand-mint">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M13 5l7 7-7 7M5 5l7 7-7 7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              </svg>
-            </button>
-          </div>
+          {totalPages > 1 && (
+            <div className="mt-12">
+              <Pagination
+                currentPage={currentPage}
+                scrollToTop={false}
+                totalPages={totalPages}
+                onPageChange={onPageChange}
+              />
+            </div>
+          )}
         </div>
       </div>
     </section>

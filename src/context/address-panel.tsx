@@ -25,35 +25,29 @@ interface AddressContextType {
   close: () => void
 }
 
-const mockAddress: Address = {
-  id: "123",
-  name: "Hieu",
-  phone: "0962471166",
-  city: "Hanoi",
-  ward: "Hoang Mai",
-  street: "Kim Giang",
-  is_default: true
-}
+// const mockAddress: Address = {
+//   id: "123",
+//   name: "Hieu",
+//   phone: "0962471166",
+//   city: "Hanoi",
+//   ward: "Hoang Mai",
+//   street: "Kim Giang",
+//   is_default: true
+// }
 
-const AddressContext = createContext<
-  AddressContextType | undefined
->(undefined)
+const AddressContext = createContext<AddressContextType | undefined>(undefined)
 
-export function AddressProvider({
-  children,
-}: {
-  children: ReactNode
-}) {
+export function AddressProvider({ children }: { children: ReactNode }) {
   const { user } = useAuthContext()
   const [isOpen, setIsOpen] = useState(false)
   const [mode, setMode] = useState<AddressMode>('select')
   const [addresses, setAddresses] = useState<Address[] | undefined>(undefined)
-  const [deliveryTo, setDeliveryTo] = useState<Address | undefined>(mockAddress)
+  const [deliveryTo, setDeliveryTo] = useState<Address | undefined>(undefined)
 
   const openSelect = useCallback(() => {
     setMode('select')
     setIsOpen(true)
-  },[])
+  }, [])
 
   const openAdd = useCallback(() => {
     setMode('add')
@@ -66,28 +60,40 @@ export function AddressProvider({
     setDeliveryTo(add)
   }, [])
 
-  useEffect(()=>{
-    if(user?.addresses.length === 0) return
-    
+  useEffect(() => {
+    if (user?.addresses.length === 0) return
+
     setAddresses(user?.addresses)
-    setDeliveryTo(user?.addresses.find((a)=> a.is_default) ?? user?.addresses[0])
+    setDeliveryTo(
+      user?.addresses.find((a) => a.is_default) ?? user?.addresses[0],
+    )
   }, [user])
-  
-  const contextValues = useMemo(()=>({
-    isOpen,
-    mode,
-    addresses,
-    deliveryTo,
-    onChangeDeliveryTo,
-    openSelect,
-    openAdd,
-    close,
-  }), [isOpen, mode, openSelect, openAdd, close, addresses, deliveryTo, onChangeDeliveryTo])
+
+  const contextValues = useMemo(
+    () => ({
+      isOpen,
+      mode,
+      addresses,
+      deliveryTo,
+      onChangeDeliveryTo,
+      openSelect,
+      openAdd,
+      close,
+    }),
+    [
+      isOpen,
+      mode,
+      openSelect,
+      openAdd,
+      close,
+      addresses,
+      deliveryTo,
+      onChangeDeliveryTo,
+    ],
+  )
 
   return (
-    <AddressContext.Provider
-      value={contextValues}
-    >
+    <AddressContext.Provider value={contextValues}>
       {children}
     </AddressContext.Provider>
   )
@@ -95,7 +101,6 @@ export function AddressProvider({
 
 export const useAddress = () => {
   const ctx = useContext(AddressContext)
-  if (!ctx)
-    throw new Error('useAddress must in provider')
+  if (!ctx) throw new Error('useAddress must in provider')
   return ctx
 }

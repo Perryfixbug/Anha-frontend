@@ -268,7 +268,9 @@ const ProductFormDialog = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSubmitting(true)
-    const formData = new FormData(e.currentTarget)
+
+    const formElement = e.currentTarget
+    const formData = new FormData(formElement)
 
     try {
       const categoryName = String(formData.get('category') || '').trim()
@@ -313,7 +315,7 @@ const ProductFormDialog = ({
       }
 
       onOpenChange(false)
-      onSuccess()
+      onSuccess() // Tải lại bảng
     } catch (err: any) {
       toast.error(err.message || 'Đã xảy ra lỗi')
     } finally {
@@ -595,6 +597,7 @@ export default function AdminProductsPage() {
 
   const [searchInput, setSearchInput] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+
   const [categoryFilter, setCategoryFilter] = useState('')
   const [page, setPage] = useState(1)
 
@@ -678,7 +681,10 @@ export default function AdminProductsPage() {
   }, [loadData])
 
   const confirmDelete = async () => {
-    if (!productToDelete?.id) return
+    // Gọi API xóa thông qua public_id
+    const targetId = productToDelete?.public_id || productToDelete?.id
+    if (!targetId) return
+
     setIsDeleting(true)
     try {
       const publicIds = productToDelete.images
@@ -691,7 +697,12 @@ export default function AdminProductsPage() {
 
       toast.success('Đã xóa sản phẩm')
       setIsDeleteOpen(false)
-      loadData()
+
+      if (products.length === 1 && page > 1) {
+        setPage((prev) => prev - 1)
+      } else {
+        loadData()
+      }
     } catch (err: any) {
       toast.error(err.message || 'Xóa thất bại')
     } finally {

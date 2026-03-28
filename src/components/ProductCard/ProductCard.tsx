@@ -12,7 +12,8 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   // 1. Logic lấy 1 ảnh duy nhất từ mảng Gallery
-  const displayImage = product.image_url || product.images?.[0]?.image_url || '/placeholder.jpg'
+  const displayImage =
+    product.image_url || product.images?.[0]?.image_url || '/placeholder.webp'
 
   return (
     <Link
@@ -81,7 +82,19 @@ export default function ProductCard({ product }: ProductCardProps) {
         <span className="w-[80%] bg-brand-mint text-white py-2.5 text-sm font-medium text-center rounded-sm hover:bg-brand-mint/90 transition-colors">
           View detail
         </span>
-        <AddToCartButton productId={product.id} />
+        <AddToCartButton
+          buttonClass="
+            w-[80%]
+            bg-white
+            text-brand-mint
+            py-2.5
+            text-sm
+            rounded-sm
+            hover:bg-gray-100
+          "
+          product={product}
+          quantity={1}
+        />
       </div>
     </Link>
   )

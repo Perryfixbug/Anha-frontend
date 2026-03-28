@@ -19,6 +19,10 @@ export const ROUTES = {
   ADMIN_ROOMS: '/admin/rooms',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  MY_ORDERS: '/orders',
+  SETTINGS: '/settings',
+  ACCOUNT: '/account',
+
   productDetail(publicId: string | null | undefined) {
     return `/products/${encodeURIComponent(String(publicId || ''))}`
   },
@@ -34,4 +38,6 @@ export const ROUTES = {
   roomDetail(publicId: string | null | undefined) {
     return `/rooms/${encodeURIComponent(String(publicId || ''))}`
   },
+
+  NOT_FOUND: '/404',
 }

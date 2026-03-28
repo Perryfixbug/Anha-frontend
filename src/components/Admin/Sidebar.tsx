@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard,
-  Package,
+  Boxes,
   Users,
+  Package2,
   LogOut,
   ChevronRight,
 } from 'lucide-react'
@@ -24,7 +25,7 @@ const MENU_ITEMS = [
   {
     label: 'Products',
     href: ROUTES.ADMIN_PRODUCTS,
-    icon: Package,
+    icon: Package2,
   },
   {
     label: 'Users',
@@ -34,7 +35,7 @@ const MENU_ITEMS = [
   {
     label: 'Rooms',
     href: ROUTES.ADMIN_ROOMS,
-    icon: Users,
+    icon: Boxes,
   },
 ]
 

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { Product } from '@/types'
+import AddToCartButton from '../ProductCard/AddToCartButton'
 
 function formatPrice(
   value: string | number | undefined,
@@ -93,21 +94,20 @@ export default function ProductInfoPanel({
             </button>
           </div>
 
-          <button
-            className="flex-1 border border-brand-mint text-brand-mint font-medium rounded-md h-full flex items-center justify-center hover:bg-brand-mint/5 transition-colors"
-            type="button"
-          >
-            Add to cart
-          </button>
+          <AddToCartButton
+            buttonClass="
+              flex-1
+              border
+              border-brand-mint
+              text-brand-mint
+              rounded-md
+              h-full
+              hover:bg-brand-mint/5
+            "
+            product={product}
+            quantity={quantity}
+          />
         </div>
-
-        <button
-          className="w-full bg-brand-mint text-white py-4 rounded font-semibold hover:bg-brand-mint/90 transition shadow-sm"
-          type="button"
-        >
-          Buy now
-        </button>
-
         <p className="text-[11px] text-gray-500">
           {product.quantity && product.quantity > 0
             ? `In stock: ${product.quantity} items`

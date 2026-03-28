@@ -1,8 +1,9 @@
 import { User, ROLE } from '@/types'
-import { RequestError } from '@/types/request'
+import { PaginationData, RequestError } from '@/types/request'
 import client from '../request/client'
+import Model from '../request/model'
 
-class UserModel {
+class UserModel extends Model<User> {
   protected readonly url = '/users'
 
   getAll(params?: any): Promise<[any | undefined, RequestError | undefined]> {
