@@ -23,8 +23,7 @@ export default function HeroClient({
   const [isAdVisible, setIsAdVisible] = useState(true)
   const router = useRouter()
 
-  const leftIndex =
-    (currentSlideIndex - 1 + carousel.length) % carousel.length
+  const leftIndex = (currentSlideIndex - 1 + carousel.length) % carousel.length
   const rightIndex = (currentSlideIndex + 1) % carousel.length
 
   const getPositionClass = (index: number) => {
@@ -46,8 +45,7 @@ export default function HeroClient({
     return `opacity-0 pointer-events-none`
   }
 
-  const nextSlide = () =>
-    setCurrentSlideIndex((p) => (p + 1) % carousel.length)
+  const nextSlide = () => setCurrentSlideIndex((p) => (p + 1) % carousel.length)
 
   const prevSlide = () =>
     setCurrentSlideIndex((p) => (p - 1 + carousel.length) % carousel.length)
@@ -67,7 +65,6 @@ export default function HeroClient({
 
   return (
     <section className="relative w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] pt-2 pb-16 md:pb-20 overflow-hidden">
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-30 flex items-center h-12">
         <div className="absolute left-1/2 -translate-x-1/2 flex gap-3">
           {carousel.map((_, index) => (
@@ -84,9 +81,7 @@ export default function HeroClient({
             >
               <div
                 className={`w-[11px] h-[11px] rounded-full ${
-                  index === currentSlideIndex
-                    ? 'bg-brand-mint'
-                    : 'bg-[#D8D8D8]'
+                  index === currentSlideIndex ? 'bg-brand-mint' : 'bg-[#D8D8D8]'
                 }`}
               />
             </button>
@@ -127,25 +122,33 @@ export default function HeroClient({
                 alt={item.product?.name || ''}
                 className="object-cover"
                 priority={index === currentSlideIndex}
-                src={item.image_url || item.product?.images?.[0].image_url || '/placeholder.jpg'}
+                src={
+                  item.image_url ||
+                  item.product?.images?.[0].image_url ||
+                  '/placeholder.webp'
+                }
                 fill
               />
 
               {index === currentSlideIndex && (
-                <button 
+                <button
                   className="absolute bottom-8 right-8 z-30 bg-white/80 backdrop-blur-md 
                               px-8 py-6 flex text-start items-end gap-10 min-w-[320px] group hover:bg-white/60"
-                  onClick={()=>router.push(ROUTES.productDetail(carousel[currentSlideIndex].product?.public_id))}
-                  >                  
+                  onClick={() =>
+                    router.push(
+                      ROUTES.productDetail(
+                        carousel[currentSlideIndex].product?.public_id,
+                      ),
+                    )
+                  }
+                >
                   <div>
                     <h3 className="text-2xl font-bold text-brand-dark">
                       {item.product?.name}
                     </h3>
 
                     <p className="text-sm text-brand-gray mb-1">
-                      {prettyString(
-                        item.product?.category?.name || ''
-                      )}
+                      {prettyString(item.product?.category?.name || '')}
                     </p>
 
                     <p className="text-xl font-bold text-brand-dark mt-3">
@@ -169,7 +172,6 @@ export default function HeroClient({
       {isAdVisible && adData && (
         <div className="absolute left-[20%] top-14 flex items-center justify-center pointer-events-none z-40">
           <div className="bg-[#f5efe6]/95 backdrop-blur-xl p-6 rounded-sm w-full max-w-md border border-gray-300 pointer-events-auto animate-in fade-in zoom-in shadow-2xl relative">
-
             <button
               className="absolute top-3 right-3 text-gray-500 hover:text-red-500"
               onClick={() => setIsAdVisible(false)}
@@ -182,7 +184,7 @@ export default function HeroClient({
                 <Image
                   alt={adData.product?.name || ''}
                   className="object-cover"
-                  src={adData.image_url || '/placeholder.jpg'}
+                  src={adData.image_url || '/placeholder.webp'}
                   fill
                 />
               </div>
@@ -202,9 +204,7 @@ export default function HeroClient({
 
                 <Link
                   className="bg-[#66b18f] text-white px-6 py-2.5 block text-center hover:bg-[#5aa381]"
-                  href={ROUTES.productDetail(
-                    adData.product?.public_id || ''
-                  )}
+                  href={ROUTES.productDetail(adData.product?.public_id || '')}
                 >
                   Shop Now
                 </Link>

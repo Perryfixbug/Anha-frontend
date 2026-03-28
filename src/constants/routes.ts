@@ -18,11 +18,16 @@ export const ROUTES = {
   ADMIN_ROOMS: '/admin/rooms',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  MY_ORDERS: '/orders',
+  SETTINGS: '/settings',
+  ACCOUNT: '/account',
+
   productDetail(publicId: string | null | undefined) {
     return `/products/${encodeURIComponent(String(publicId || ''))}`
   },
   categoryDetail(categoryName: string | null | undefined) {
     return `/categories/${encodeURIComponent(String(categoryName || ''))}`
   },
+
   NOT_FOUND: '/404',
 }

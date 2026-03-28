@@ -1,0 +1,163 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
+import { Category, PaginationData, Product } from '@/types'
+import { categoryModel } from '@/services/models/categoryModel'
+import { productModel } from '@/services/models/productModel'
+import { CategoryHero } from '@/components/Category/CategoryHero'
+import { CategoryToolbar } from '@/components/Category/CategoryToolbar'
+import { CategoryFilter } from '@/components/Category/CategoryFilter'
+import { CategoryGrid } from '@/components/Category/CategoryGrid'
+import { Pagination } from '@/components/Pagination'
+import { toast } from 'react-hot-toast'
+import { formatPrice } from '@/utils/format-price'
+
+const PAGE_SIZE_SHOW_FILTER = 9
+const PAGE_SIZE_NO_FILTER = 12
+const MAX_FILTER_PRICE = 100_000_000
+
+export default function CategoryListPage() {
+  const params = useParams()
+  const slug = decodeURIComponent(params?.slug as string)
+
+  const [category, setCategory] = useState<Category | null | undefined>(
+    undefined,
+  )
+  const [paginatedProducts, setPaginatedProducts] =
+    useState<PaginationData<Product>>()
+  const [loading, setLoading] = useState(true)
+
+  const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState<'id' | 'origin_price'>('id')
+  const [orderBy, setOrderBy] = useState<'ASC' | 'DESC'>('ASC')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [showFilter, setShowFilter] = useState(true)
+  const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const [priceOpen, setPriceOpen] = useState(false)
+
+  const [inStockOnly, setInStockOnly] = useState<boolean | null>(null)
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+
+  const [draftInStockOnly, setDraftInStockOnly] = useState<boolean>(false)
+  const [draftMinPrice, setDraftMinPrice] = useState('')
+  const [draftMaxPrice, setDraftMaxPrice] = useState('')
+
+  useEffect(() => {
+    if (!slug) return
+
+    categoryModel.getOne(slug).then(([cat]) => {
+      setCategory(cat)
+    })
+  }, [slug])
+
+  useEffect(() => {
+    if (!category) return
+    async function fetchProductsByCategory() {
+      setLoading(true)
+
+      const [res, err] = await productModel.getAll({
+        page,
+        limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+        category: category?.name,
+        sortBy,
+        order: orderBy,
+        minPrice,
+        maxPrice,
+        isInstock: inStockOnly,
+      })
+
+      if (err) {
+        toast.error('Failed to fetch products')
+      } else {
+        setPaginatedProducts(res)
+      }
+
+      setLoading(false)
+    }
+    fetchProductsByCategory()
+  }, [
+    category,
+    page,
+    sortBy,
+    orderBy,
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    showFilter,
+  ])
+
+  useEffect(() => {
+    setPage(1)
+  }, [orderBy, sortBy, inStockOnly, minPrice, maxPrice])
+
+  return (
+    <div className="bg-[#FCF8F3] min-h-screen">
+      <CategoryHero
+        bannerImageSrc={category?.thumbnail_url || '/placeholder.webp'}
+        name={category?.name || ''}
+      />
+      <CategoryToolbar
+        orderBy={orderBy}
+        showFilter={showFilter}
+        sortBy={sortBy}
+        viewMode={viewMode}
+        onChangeOrder={setOrderBy}
+        onChangeSort={setSortBy}
+        onChangeViewMode={setViewMode}
+        onToggleFilter={() => setShowFilter(!showFilter)}
+      />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+        <div className="flex gap-8 items-start">
+          <CategoryFilter
+            availabilityOpen={availabilityOpen}
+            draftInStockOnly={draftInStockOnly}
+            draftMaxPrice={draftMaxPrice}
+            draftMinPrice={draftMinPrice}
+            maxFilterPrice={MAX_FILTER_PRICE}
+            maxPriceDisplay={
+              maxPrice ? formatPrice(Number(maxPrice)) : '100.000.000'
+            }
+            minPriceDisplay={minPrice ? formatPrice(Number(minPrice)) : '0'}
+            priceOpen={priceOpen}
+            showFilter={showFilter}
+            onApply={() => {
+              setInStockOnly(draftInStockOnly)
+              setMinPrice(draftMinPrice)
+              setMaxPrice(draftMaxPrice)
+              setPage(1)
+            }}
+            onChangeDraftInStock={setDraftInStockOnly}
+            onChangeDraftMaxPrice={setDraftMaxPrice}
+            onChangeDraftMinPrice={setDraftMinPrice}
+            onToggleAvailability={() => setAvailabilityOpen(!availabilityOpen)}
+            onTogglePrice={() => setPriceOpen(!priceOpen)}
+          />
+          <div className="flex-1">
+            <div className="relative">
+              {loading && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center">
+                  Loading...
+                </div>
+              )}
+
+              <CategoryGrid
+                products={paginatedProducts?.data || []}
+                showFilter={showFilter}
+              />
+            </div>
+
+            <Pagination
+              currentPage={page}
+              totalPages={paginatedProducts?.meta.totalPages || 0}
+              scrollToTop
+              onPageChange={setPage}
+            />
+          </div>
+        </div>
+      </section>
+      {/* <CategoryExplore items={exploreItems} /> */}
+    </div>
+  )
+}

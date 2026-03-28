@@ -21,6 +21,7 @@ import {
   clearGuestCart,
   saveGuestCart,
 } from '@/libs/helpers/cartStorage'
+import toast from 'react-hot-toast'
 import { useAuthContext } from './auth'
 
 export interface CartContextType {
@@ -102,6 +103,7 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
         return
       }
 
+      toast.success('Added to cart')
       setCartItems((prev) => {
         const exist = prev.find((i) => i.id === cartItem.id)
         if (exist) return prev.map((i) => (i.id === cartItem.id ? cartItem : i))

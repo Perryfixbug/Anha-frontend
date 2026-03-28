@@ -2,10 +2,7 @@ interface CategoryFilterProps {
   showFilter: boolean
   availabilityOpen: boolean
   priceOpen: boolean
-  inStockCount: number
-  outOfStockCount: number
   draftInStockOnly: boolean
-  draftOutOfStockOnly: boolean
   draftMinPrice: string
   draftMaxPrice: string
   maxFilterPrice: number
@@ -14,7 +11,6 @@ interface CategoryFilterProps {
   onToggleAvailability: () => void
   onTogglePrice: () => void
   onChangeDraftInStock: (value: boolean) => void
-  onChangeDraftOutOfStock: (value: boolean) => void
   onChangeDraftMinPrice: (value: string) => void
   onChangeDraftMaxPrice: (value: string) => void
   onApply: () => void
@@ -24,10 +20,7 @@ export function CategoryFilter({
   showFilter,
   availabilityOpen,
   priceOpen,
-  inStockCount,
-  outOfStockCount,
   draftInStockOnly,
-  draftOutOfStockOnly,
   draftMinPrice,
   draftMaxPrice,
   maxFilterPrice,
@@ -36,7 +29,6 @@ export function CategoryFilter({
   onToggleAvailability,
   onTogglePrice,
   onChangeDraftInStock,
-  onChangeDraftOutOfStock,
   onChangeDraftMinPrice,
   onChangeDraftMaxPrice,
   onApply,
@@ -72,21 +64,6 @@ export function CategoryFilter({
                 onChange={(e) => onChangeDraftInStock(e.target.checked)}
               />
               <span>In stock</span>
-              <span className="text-gray-400 text-xs">({inStockCount})</span>
-            </label>
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              htmlFor="filter-out-of-stock"
-            >
-              <input
-                checked={draftOutOfStockOnly}
-                className="accent-brand-mint"
-                id="filter-out-of-stock"
-                type="checkbox"
-                onChange={(e) => onChangeDraftOutOfStock(e.target.checked)}
-              />
-              <span>Out of stock</span>
-              <span className="text-gray-400 text-xs">({outOfStockCount})</span>
             </label>
           </div>
         )}

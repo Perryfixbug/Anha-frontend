@@ -1,18 +1,22 @@
 interface CategoryToolbarProps {
-  sortBy: 'default' | 'price-asc' | 'price-desc'
+  sortBy: 'id' | 'origin_price'
+  orderBy: 'ASC' | 'DESC'
   viewMode: 'grid' | 'list'
   showFilter: boolean
   onToggleFilter: () => void
-  onChangeSort: (value: 'default' | 'price-asc' | 'price-desc') => void
+  onChangeSort: (value: 'id' | 'origin_price') => void
+  onChangeOrder: (value: 'DESC' | 'ASC') => void
   onChangeViewMode: (mode: 'grid' | 'list') => void
 }
 
 export function CategoryToolbar({
   sortBy,
+  orderBy,
   viewMode,
   showFilter,
   onToggleFilter,
   onChangeSort,
+  onChangeOrder,
   onChangeViewMode,
 }: CategoryToolbarProps) {
   return (
@@ -28,6 +32,8 @@ export function CategoryToolbar({
             <span className="text-gray-400">{showFilter ? '▴' : '▾'}</span>
           </button>
 
+          {/* Sort by */}
+          <span>Sort by:</span>
           <select
             className="text-sm border border-black/10 rounded-sm px-3 py-2 bg-white text-brand-dark focus:outline-none focus:ring-1 focus:ring-brand-mint"
             value={sortBy}
@@ -35,9 +41,21 @@ export function CategoryToolbar({
               onChangeSort(e.target.value as CategoryToolbarProps['sortBy'])
             }
           >
-            <option value="default">Sort by Best selling</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
+            <option value="id">Default</option>
+            <option value="origin_price">Price</option>
+          </select>
+
+          {/* Order by */}
+          <span>Order by:</span>
+          <select
+            className="text-sm border border-black/10 rounded-sm px-3 py-2 bg-white text-brand-dark focus:outline-none focus:ring-1 focus:ring-brand-mint"
+            value={orderBy}
+            onChange={(e) =>
+              onChangeOrder(e.target.value as CategoryToolbarProps['orderBy'])
+            }
+          >
+            <option value="ASC">ASC</option>
+            <option value="DESC">DESC</option>
           </select>
         </div>
 

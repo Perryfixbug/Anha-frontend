@@ -1,10 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import { Product } from '@/types'
-import { useAuthContext } from '@/context/auth'
-import toast from 'react-hot-toast'
+import AddToCartButton from '../ProductCard/AddToCartButton'
 
 function formatPrice(
   value: string | number | undefined,
@@ -25,23 +23,11 @@ export default function ProductInfoPanel({
   quantity: number
   setQuantity: (updater: (q: number) => number) => void
 }) {
-  const router = useRouter()
-  const { isLogin } = useAuthContext()
-
   const { base, discounted } = useMemo(
     () => formatPrice(product.origin_price, product.sales),
     [product.origin_price, product.sales],
   )
 
-  const handleAddToCart = () => {
-    if (!isLogin) {
-      toast.error('Vui lòng đăng nhập để thêm vào giỏ hàng')
-      router.push('/login')
-      return
-    }
-    // Logic thêm vào giỏ hàng sẽ được cập nhật sau
-    toast.success('Đã thêm sản phẩm vào giỏ hàng')
-  }
   return (
     <div className="w-full flex flex-col gap-4 font-sans">
       <h1 className="text-4xl font-serif font-bold text-gray-900">
@@ -108,13 +94,19 @@ export default function ProductInfoPanel({
             </button>
           </div>
 
-          <button
-            className="flex-1 border border-brand-mint text-brand-mint font-medium rounded-md h-full flex items-center justify-center hover:bg-brand-mint/5 transition-colors"
-            type="button"
-            onClick={handleAddToCart}
-          >
-            Add to cart
-          </button>
+          <AddToCartButton
+            buttonClass="
+              flex-1
+              border
+              border-brand-mint
+              text-brand-mint
+              rounded-md
+              h-full
+              hover:bg-brand-mint/5
+            "
+            product={product}
+            quantity={quantity}
+          />
         </div>
         <p className="text-[11px] text-gray-500">
           {product.quantity && product.quantity > 0

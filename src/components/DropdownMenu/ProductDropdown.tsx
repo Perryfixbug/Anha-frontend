@@ -1,41 +1,9 @@
-'use client'
-
-import { useEffect, useState } from 'react'
 import { categoryModel } from '@/services/models/categoryModel'
 import { prettyString } from '@/utils/string'
-import { toSlug } from '@/utils/slugify'
-import { DropdownCategory } from '@/types'
 import Link from 'next/link'
 
-export default function ProductDropdown() {
-  const [dropdown, setDropdown] = useState<DropdownCategory | null>(null)
-  const [error, setError] = useState(false)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchDropdown = async () => {
-      const [data, err] = await categoryModel.getDropdownCategories()
-      if (err || !data) {
-        setError(true)
-      } else {
-        setDropdown(data)
-      }
-      setLoading(false)
-    }
-    fetchDropdown()
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="absolute top-full left-0 hidden group-hover:block pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
-        <div className="flex bg-[#FDF4E8] shadow-lg border border-black/10 min-w-[500px] overflow-hidden rounded-sm p-6 justify-center">
-          <div className="animate-pulse text-gray-400 text-sm">
-            Loading categories...
-          </div>
-        </div>
-      </div>
-    )
-  }
+export default async function ProductDropdown() {
+  const [dropdown, error] = await categoryModel.getDropdownCategories()
 
   if (error || !dropdown) {
     return (
@@ -79,7 +47,7 @@ export default function ProductDropdown() {
                       >
                         <Link
                           className="block"
-                          href={`/categories/${toSlug(item.name)}`}
+                          href={`/categories/${item.slug}`}
                         >
                           {content}
                         </Link>

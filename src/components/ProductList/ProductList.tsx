@@ -68,10 +68,10 @@ export default async function ProductList({
               {/* "Show More" Button */}
               {products.length > MAX_PRODUCT_ITEMS && (
                 <div className="mt-16 flex justify-center">
-                  <Link 
+                  <Link
                     className="px-12 py-3.5 border border-brand-mint text-brand-mint hover:bg-brand-mint hover:text-white 
                                 transition-all uppercase tracking-[0.15em] text-[13px] active:scale-95 shadow-sm bg-transparent"
-                    href={ROUTES.categoryDetail(category.name)}
+                    href={ROUTES.categoryDetail(category.slug)}
                   >
                     Show More
                   </Link>
