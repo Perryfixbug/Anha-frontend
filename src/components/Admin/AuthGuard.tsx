@@ -35,5 +35,5 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
     return null
   }
 
-  return { children }
+  return children
 }

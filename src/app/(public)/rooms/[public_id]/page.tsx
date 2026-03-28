@@ -349,6 +349,7 @@ export default function RoomDetailPage() {
       <ProductReviewsSection
         commentCount={comments.length}
         comments={comments}
+        currentPage={1}
         currentUserId={user?.id}
         deletingCommentId={deletingCommentId}
         editText={editText}
@@ -357,6 +358,7 @@ export default function RoomDetailPage() {
         mockReviewPhotos={[]}
         productRate={room.rate}
         savingEdit={savingEdit}
+        totalPages={1}
         onCancelEdit={() => {
           setEditingCommentId(null)
           setEditText('')
@@ -378,6 +380,7 @@ export default function RoomDetailPage() {
             setDeletingCommentId(null)
           }
         }}
+        onPageChange={() => {}}
         onSaveEdit={async (commentId) => {
           if (!editText.trim()) return
           setSavingEdit(true)
