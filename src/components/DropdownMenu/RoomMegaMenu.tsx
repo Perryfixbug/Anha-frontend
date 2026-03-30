@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { PUBLIC_IMAGES } from '@/constants/public-images'
+import { ROUTES } from '@/constants/routes'
 
 const rooms = [
   { name: 'Living Room', image: PUBLIC_IMAGES.LIVING_ROOM },
@@ -21,7 +22,7 @@ export default function RoomMegaMenu() {
             // Sắp xếp theo A-Z: className (C) -> href (H) -> key (K)
             key={room.name}
             className="relative flex-1 hover:flex-[4] h-full overflow-hidden rounded-sm transition-all duration-500 ease-in-out group/item"
-            href={`/rooms/${room.name.toLowerCase().replace(' ', '-')}`}
+            href={ROUTES.roomType(room.name.toLowerCase().replace(' ', '-'))}
           >
             {/* Ảnh nền */}
             <Image

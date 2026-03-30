@@ -2,7 +2,7 @@
 
 import { addressToString } from '@/utils/address-to-string'
 import { orderModel } from '@/services/models/orderModel'
-import { Order } from '@/types'
+import { Order, OrderProductType } from '@/types'
 import { formatPrice } from '@/utils/format-price'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
@@ -32,6 +32,50 @@ export default function PaymentReturnPage() {
     [order],
   )
 
+  const getItemImage = (item: any) => {
+    if (item.type === OrderProductType.PRODUCT && item.product) {
+      return (
+        item.product.image_url ||
+        item.product.images?.[0].image_url ||
+        '/place_holder.jpg'
+      )
+    }
+    if (item.type === OrderProductType.ROOMSET && item.roomset) {
+      return item.roomset.images?.[0].image_url || '/place_holder.jpg'
+    }
+    return '/place_holder.jpg'
+  }
+
+  const getItemName = (item: any) => {
+    if (item.type === OrderProductType.PRODUCT && item.product) {
+      return item.product.name
+    }
+    if (item.type === OrderProductType.ROOMSET && item.roomset) {
+      return item.roomset.name
+    }
+    return 'Unknown Item'
+  }
+
+  const getItemDescription = (item: any) => {
+    if (item.type === OrderProductType.PRODUCT && item.product) {
+      return item.product.description || ''
+    }
+    if (item.type === OrderProductType.ROOMSET && item.roomset) {
+      return `${item.roomset.products?.length || 0} sản phẩm`
+    }
+    return ''
+  }
+
+  const getItemCode = (item: any) => {
+    if (item.type === OrderProductType.PRODUCT && item.product) {
+      return item.product.code
+    }
+    if (item.type === OrderProductType.ROOMSET && item.roomset) {
+      return item.roomset.code
+    }
+    return ''
+  }
+
   return (
     <div className="min-h-screen bg-[#FCF8F3] flex items-center justify-center">
       <div className="w-full max-w-2xl flex flex-col gap-6 justify-center rounded-2xl">
@@ -58,7 +102,7 @@ export default function PaymentReturnPage() {
             <p>
               {order?.estimate_ship_date
                 ? dateToString(order.estimate_ship_date)
-                : 'Đang chờ'}
+                : 'Pending'}
             </p>
           </div>
         </div>
@@ -73,29 +117,43 @@ export default function PaymentReturnPage() {
 
             <div className="space-y-4">
               {order?.items.map((item) => (
-                <div key={item.id} className="flex gap-4 items-center pb-4">
+                <div
+                  key={item.id}
+                  className="flex gap-4 items-center pb-4 border-b"
+                >
                   <Image
-                    alt={item.product.name}
+                    alt={getItemName(item)}
                     className="rounded-lg object-cover"
                     height={80}
-                    src={
-                      item.product.image_url ||
-                      item.product.images?.[0].image_url ||
-                      '/place_holder.jpg'
-                    }
+                    src={getItemImage(item)}
                     width={80}
                   />
 
                   <div className="flex-1">
-                    <p className="font-medium">{item.product.name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{getItemName(item)}</p>
+                      {item.type === OrderProductType.ROOMSET && (
+                        <span className="text-xs bg-brand-mint/10 text-brand-mint px-2 py-0.5 rounded">
+                          Room Set
+                        </span>
+                      )}
+                    </div>
                     <p className="text-sm text-gray-500">
-                      {item.product.description}
+                      {getItemDescription(item)}
                     </p>
+                    {getItemCode(item) && (
+                      <p className="text-xs text-gray-400 mt-1">
+                        Code: {getItemCode(item)}
+                      </p>
+                    )}
                   </div>
 
-                  <p className="font-medium">
-                    {formatPrice(item.origin_price)}
-                  </p>
+                  <div className="text-right">
+                    <p className="font-medium">
+                      {formatPrice(item.origin_price)}
+                    </p>
+                    <p className="text-sm text-gray-500">x{item.quantity}</p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -107,18 +165,18 @@ export default function PaymentReturnPage() {
                 <span>{formatPrice(order?.totalAmount || 0)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Deliver fee</span>
+                <span>Delivery fee</span>
                 <span>
                   {order?.deliveryFee
                     ? formatPrice(order?.deliveryFee)
-                    : 'Đang chờ'}
+                    : 'Pending'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Estimated Tax</span>
                 <span>{formatPrice(tax)}</span>
               </div>
-              <div className="flex justify-between font-semibold text-base pt-2">
+              <div className="flex justify-between font-semibold text-base pt-2 border-t">
                 <span>Total</span>
                 <span>{formatPrice(order?.totalAmount || 0 + tax)}</span>
               </div>
@@ -130,11 +188,11 @@ export default function PaymentReturnPage() {
             <h2 className="text-lg font-semibold">Shipping Address</h2>
             <div className="text-sm text-gray-600">
               <p>{order?.user.name}</p>
-              <p>Số nhà, phường, xã, Tỉnh</p>
+              <p>Address details</p>
               <p>
                 {order?.deliveryTo
                   ? addressToString(order?.deliveryTo)
-                  : 'Đang chờ'}
+                  : 'Pending'}
               </p>
             </div>
           </div>
@@ -142,7 +200,7 @@ export default function PaymentReturnPage() {
 
         {/* Button */}
         <button className="bg-brand-mint hover:bg-brand-mintHover text-white py-3 w-full rounded-full">
-          Your Order Shipping Progress
+          Track Your Order
         </button>
       </div>
     </div>

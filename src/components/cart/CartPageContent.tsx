@@ -11,10 +11,17 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddress } from '@/context/address-panel'
-import AddressPanel from '@/components/address/AddressPanel'
+// import AddressPanel from '@/components/address/AddressPanel'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { CreateOrder } from '@/types'
+import { CartItemType } from '@/types/model/cart'
+import dynamic from 'next/dynamic'
+
+const AddressPanel = dynamic(
+  () => import('@/components/address/AddressPanel'),
+  { ssr: false },
+)
 
 export default function CartPageContent() {
   const router = useRouter()
@@ -22,6 +29,25 @@ export default function CartPageContent() {
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const { isOpen } = useAddress()
+
+  // Get price for item based on type
+  const getItemPrice = (item: any) => {
+    if (item.type === CartItemType.PRODUCT && item.product) {
+      return item.product.real_price || item.product.origin_price
+    }
+    if (item.type === CartItemType.ROOMSET && item.roomset) {
+      return item.roomset.origin_price
+    }
+    return 0
+  }
+
+  const getItemTax = (item: any) => {
+    if (item.type === CartItemType.PRODUCT && item.product) {
+      return item.product.tax || 0
+    }
+    // Roomsets don't have tax
+    return 0
+  }
 
   // Calculate totals based on selected items
   const totals = useMemo(() => {
@@ -31,9 +57,11 @@ export default function CartPageContent() {
 
     cartItems.forEach((item) => {
       if (selectedItems.has(item.id)) {
-        subtotal += item.product.real_price * item.quantity
+        const price = getItemPrice(item)
+        const tax = getItemTax(item)
+        subtotal += price * item.quantity
         itemCount += item.quantity
-        estimatedTax += item.product.real_price * item.product.tax
+        estimatedTax += price * tax
       }
     })
 
@@ -75,11 +103,26 @@ export default function CartPageContent() {
 
     selectedItems.forEach((id) => {
       const item = cartItems.find((v) => v.id === id)
-      createOrder.items.push({
-        product_id: item?.product.id || '',
-        quantity: item?.quantity || 0,
-      })
+      if (item) {
+        if (item.type === CartItemType.PRODUCT && item.product) {
+          createOrder.items.push({
+            product_id: item.product.id,
+            quantity: item.quantity,
+          })
+        } else if (item.type === CartItemType.ROOMSET && item.roomset) {
+          createOrder.items.push({
+            roomset_id: item.roomset.id,
+            quantity: item.quantity,
+          })
+        }
+      }
     })
+
+    if (createOrder.items.length === 0) {
+      toast.error('Không tìm thấy mục hợp lệ để thanh toán')
+      setIsCheckingOut(false)
+      return
+    }
 
     const [order, orderErr] = await orderModel.create(createOrder)
     if (orderErr) {
@@ -128,7 +171,7 @@ export default function CartPageContent() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             {/* Cart Items */}
 
             <div className="lg:col-span-2">
