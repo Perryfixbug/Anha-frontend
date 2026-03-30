@@ -1,3 +1,5 @@
+import { HomePageSkeleton } from '@/components/Skeleton'
+
 export default function LoadingUI() {
-  return <div>Loading...</div>;
+  return <HomePageSkeleton />
 }

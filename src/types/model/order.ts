@@ -1,13 +1,20 @@
-import { User } from './user'
+import { User, Address } from './user'
 import { Product } from './product'
-import { Address } from './user'
+import { RoomSet } from './roomset'
+
+export enum OrderProductType {
+  PRODUCT = 'PRODUCT',
+  ROOMSET = 'ROOMSET',
+}
 
 export interface OrderProduct {
   id: string
-  product: Product
+  product?: Product
+  roomset?: RoomSet
   quantity: number
   origin_price: number
   sales: number
+  type: OrderProductType
 }
 
 export interface Order {
@@ -32,7 +39,8 @@ export interface Order {
 
 export interface CreateOrder {
   items: {
-    product_id: string
+    roomset_id?: string
+    product_id?: string
     quantity: number
   }[]
   note?: string

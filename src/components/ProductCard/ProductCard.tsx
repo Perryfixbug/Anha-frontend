@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Product } from '@/types'
+import { CartItemType, Product } from '@/types'
 import StarRating from '@/components/StarRating/StarRating'
 import { formatPrice } from '@/utils/format-price'
 import { ROUTES } from '@/constants/routes'
@@ -92,8 +92,9 @@ export default function ProductCard({ product }: ProductCardProps) {
             rounded-sm
             hover:bg-gray-100
           "
-          product={product}
+          item={product}
           quantity={1}
+          type={CartItemType.PRODUCT}
         />
       </div>
     </Link>

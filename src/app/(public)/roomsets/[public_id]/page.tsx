@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { roomModel } from '@/services/models/roomModel'
+import { roomModel } from '@/services/models/roomsetModel'
 import { productModel } from '@/services/models/productModel'
 import client from '@/services/request/client'
 import { useAuthContext } from '@/context/auth'
@@ -13,7 +13,7 @@ import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSect
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
 import { ROUTES } from '@/constants/routes'
 import { Product } from '@/types'
-import { Room, RoomType } from '@/types/model/room'
+import { RoomSet, RoomType } from '@/types/model/roomset'
 import RoomDetailBreadcrumb from '@/components/RoomDetail/RoomDetailBreadcrumb'
 import RoomInfoPanel from '@/components/RoomDetail/RoomInfoPanel'
 
@@ -25,7 +25,7 @@ const ROOM_TYPE_BY_SLUG: Record<string, RoomType> = {
   'home-office': RoomType.HOME_OFFICE,
 }
 
-function getGalleryImages(room?: Room | null): string[] {
+function getGalleryImages(room?: RoomSet | null): string[] {
   if (!room) return []
   if (room.images?.length) {
     return [...room.images].map((img) => img.image_url)
@@ -40,7 +40,7 @@ export default function RoomDetailPage() {
 
   const { isLogin, user } = useAuthContext()
 
-  const [room, setRoom] = useState<Room | null>(null)
+  const [room, setRoom] = useState<RoomSet | null>(null)
   const [similarProducts, setSimilarProducts] = useState<Product[]>([])
   const [comments, setComments] = useState<any[]>([])
   const [isWritingReview, setIsWritingReview] = useState(false)
@@ -68,7 +68,7 @@ export default function RoomDetailPage() {
       setLoading(true)
       setError(null)
 
-      const [data, err] = await roomModel.findOne(public_id)
+      const [data, err] = await roomModel.getOne(public_id)
       if (err || !data) {
         const roomType =
           ROOM_TYPE_BY_SLUG[decodeURIComponent(public_id).toLowerCase()]

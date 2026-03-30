@@ -1,13 +1,23 @@
+/* eslint-disable no-nested-ternary */
+
 'use client'
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { Plus, Edit, Trash2, Home, Loader2, AlertCircle } from 'lucide-react'
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Home,
+  Loader2,
+  AlertCircle,
+  Info,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 
-import { roomModel } from '@/services/models/roomModel'
+import { roomSetModel } from '@/services/models/roomsetModel'
 import { productModel } from '@/services/models/productModel'
-import { Product, Room } from '@/types'
-import { RoomType } from '@/types/model/room'
+import { Product, RoomSet } from '@/types'
+import { RoomType } from '@/types/model/roomset'
 import { Table } from '@/components/Table'
 import { Badge } from '@/components/Badge'
 import { Dialog, DialogContent, DialogTitle } from '@/components/Dialog'
@@ -71,7 +81,7 @@ const isProductMatchedRoomType = (
   return keywords.some((keyword) => categoryName.includes(keyword))
 }
 
-const extractRoomProducts = (room?: Room | null): RoomProductFormItem[] => {
+const extractRoomProducts = (room?: RoomSet | null): RoomProductFormItem[] => {
   const rawProducts = room?.products
   if (!Array.isArray(rawProducts)) return []
 
@@ -92,10 +102,10 @@ const extractRoomProducts = (room?: Room | null): RoomProductFormItem[] => {
 }
 
 interface RoomTableProps {
-  rooms: Room[]
+  rooms: RoomSet[]
   loading: boolean
-  onEdit: (room: Room) => void
-  onDelete: (room: Room) => void
+  onEdit: (room: RoomSet) => void
+  onDelete: (room: RoomSet) => void
 }
 
 const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
@@ -103,7 +113,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
     () => [
       {
         name: 'Bộ phòng',
-        render: (room: Room) => {
+        render: (room: RoomSet) => {
           const imageUrl = (room.images || [])[0]?.image_url
 
           return (
@@ -131,7 +141,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
       },
       {
         name: 'Loại phòng',
-        render: (room: Room) => (
+        render: (room: RoomSet) => (
           <div className="flex items-center gap-1.5 font-semibold text-slate-600">
             {ROOM_TYPE_LABELS[room.room_type] || 'Không xác định'}
           </div>
@@ -139,7 +149,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
       },
       {
         name: 'Giá tiêu chuẩn',
-        render: (room: Room) => (
+        render: (room: RoomSet) => (
           <div className="space-y-0.5">
             <p className="font-bold text-slate-900">
               {Number(room.origin_price)?.toLocaleString('vi-VN')}{' '}
@@ -155,7 +165,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
       },
       {
         name: 'Tình trạng',
-        render: (room: Room) => (
+        render: (room: RoomSet) => (
           <div className="space-y-1">
             <Badge type={room.available ? 'success' : 'error'}>
               {room.available ? 'Có sẵn' : 'Không khả dụng'}
@@ -169,7 +179,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
       {
         name: '',
         className: 'text-right',
-        render: (room: Room) => (
+        render: (room: RoomSet) => (
           <div className="flex items-center justify-end gap-2">
             <button
               aria-label="Sửa bộ phòng"
@@ -199,43 +209,93 @@ const RoomFormDialog = ({
   isOpen,
   onOpenChange,
   selectedRoom,
-  availableProducts,
   onSuccess,
 }: {
   isOpen: boolean
   onOpenChange: (value: boolean) => void
-  selectedRoom: Room | null
-  availableProducts: Product[]
-  onSuccess: () => Promise<void>
+  selectedRoom: RoomSet | null
+  onSuccess: () => void
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [productItems, setProductItems] = useState<RoomProductFormItem[]>([])
   const [roomTypeValue, setRoomTypeValue] = useState<RoomType | ''>('')
   const [previews, setPreviews] = useState<any[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [searchedProducts, setSearchedProducts] = useState<Product[]>([])
+  const [productSearchLoading, setProductSearchLoading] = useState(false)
 
   const isEditMode = Boolean(selectedRoom)
+
+  // Hàm tìm kiếm sản phẩm qua API
+  const handleSearchProducts = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setSearchedProducts([])
+      return
+    }
+
+    setProductSearchLoading(true)
+    try {
+      const [data, err] = await productModel.getAll({
+        search: query,
+        limit: 50,
+        page: 1,
+      })
+
+      if (err) {
+        console.error('Lỗi tìm kiếm sản phẩm:', err)
+        setSearchedProducts([])
+      } else {
+        const products = Array.isArray(data) ? data : data?.data || []
+        setSearchedProducts(products as Product[])
+      }
+    } catch (error) {
+      console.error('Lỗi khi tìm kiếm sản phẩm:', error)
+      setSearchedProducts([])
+    } finally {
+      setProductSearchLoading(false)
+    }
+  }, [])
+
+  // Lấy available products từ selectedRoom.products hoặc từ kết quả tìm kiếm
+  const allAvailableProducts: Product[] = useMemo(() => {
+    // Nếu đang tìm kiếm, dùng kết quả tìm kiếm
+    if (searchedProducts.length > 0) {
+      return searchedProducts
+    }
+
+    // Nếu là edit mode, lấy từ selectedRoom
+    if (isEditMode && selectedRoom?.products) {
+      return selectedRoom.products
+        .map((p) => p.product)
+        .filter(Boolean) as Product[]
+    }
+
+    return []
+  }, [searchedProducts, selectedRoom?.products, isEditMode])
 
   const productStockMap = useMemo(
     () =>
       new Map(
-        availableProducts.map((product) => [
+        allAvailableProducts.map((product) => [
           product.public_id,
           Number(product.quantity) || 0,
         ]),
       ),
-    [availableProducts],
+    [allAvailableProducts],
   )
 
   const productsMatchedRoomType = useMemo(() => {
     if (!roomTypeValue) return []
-    return availableProducts.filter((product) =>
+    return allAvailableProducts.filter((product) =>
       isProductMatchedRoomType(product, roomTypeValue as RoomType),
     )
-  }, [availableProducts, roomTypeValue])
+  }, [allAvailableProducts, roomTypeValue])
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      setSearchedProducts([])
+      return
+    }
     setRoomTypeValue((selectedRoom?.room_type as RoomType | undefined) || '')
     setProductItems(extractRoomProducts(selectedRoom))
     setPreviews(
@@ -406,7 +466,7 @@ const RoomFormDialog = ({
           products: JSON.stringify(roomData.products || []),
         }
 
-        const [, err] = await roomModel.update(
+        const [, err] = await roomSetModel.update(
           updatePayload,
           String(selectedRoom.public_id),
         )
@@ -428,7 +488,7 @@ const RoomFormDialog = ({
           .filter(Boolean)
           .forEach((file) => payload.append('images', file))
 
-        const [, err] = await roomModel.createWithFiles(payload)
+        const [, err] = await roomSetModel.createWithFiles(payload)
         if (err) throw new Error(err.message || 'Thêm mới thất bại')
         toast.success('Thêm mới thành công!')
       }
@@ -525,6 +585,7 @@ const RoomFormDialog = ({
           label: 'Sản phẩm trong bộ phòng',
           render: () => (
             <RoomProductSelector
+              isSearchingProducts={productSearchLoading}
               productItems={productItems}
               productStockMap={productStockMap}
               productsMatchedRoomType={productsMatchedRoomType}
@@ -537,6 +598,7 @@ const RoomFormDialog = ({
               }
               onProductChange={handleProductChange}
               onRemoveProduct={handleRemoveProductRow}
+              onSearchProducts={handleSearchProducts}
             />
           ),
         },
@@ -759,47 +821,42 @@ const DeleteConfirmDialog = ({
 
 // --- MAIN PAGE ---
 export default function AdminRoomPage() {
-  const [rooms, setRooms] = useState<Room[]>([])
-  const [availableProducts, setAvailableProducts] = useState<Product[]>([])
+  const [paginatedRooms, setPaginatedRooms] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string>('')
 
+  const [searchInput, setSearchInput] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [roomTypeFilter, setRoomTypeFilter] = useState<string>('')
   const [page, setPage] = useState(1)
 
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
+  const [selectedRoom, setSelectedRoom] = useState<RoomSet | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const loadRooms = useCallback(async () => {
     setLoading(true)
+    setError('')
 
-    const [roomsRes, productsRes] = await Promise.all([
-      roomModel.getAllNoPaginate(),
-      productModel.getAll({ page: 1, limit: 500, sortBy: 'id', order: 'DESC' }),
-    ])
-
-    const [roomData, roomError] = roomsRes
-    const [productData, productError] = productsRes
-
-    if (roomError) {
-      toast.error(roomError.message || 'Lỗi tải danh sách room')
-    } else if (roomData) {
-      setRooms(roomData)
+    const queryParams: any = {
+      page,
+      limit: PAGE_SIZE,
     }
+    if (searchTerm) queryParams.search = searchTerm
+    if (roomTypeFilter) queryParams.room_type = roomTypeFilter
 
-    if (productError) {
-      toast.error(productError.message || 'Lỗi tải danh sách sản phẩm')
-    } else {
-      const items = Array.isArray(productData)
-        ? productData
-        : (productData as any)?.items || (productData as any)?.data || []
-      setAvailableProducts(items)
+    const [pData, pErr] = await roomSetModel.getAll(queryParams)
+
+    if (pErr) {
+      setError(pErr.message || 'Không tải được bộ phòng')
+      setPaginatedRooms(null)
+    } else if (pData) {
+      setPaginatedRooms(pData)
     }
 
     setLoading(false)
-  }, [])
+  }, [page, searchTerm, roomTypeFilter])
 
   useEffect(() => {
     loadRooms()
@@ -809,38 +866,18 @@ export default function AdminRoomPage() {
     setPage(1)
   }, [searchTerm, roomTypeFilter])
 
-  /* ---------- Filtering & Pagination ---------- */
-  const normalizedSearchTerm = String(searchTerm || '').toLowerCase()
-
-  const filteredRooms = rooms.filter((room) => {
-    const roomName = String(room?.name || '').toLowerCase()
-    const roomCode = String(room?.code || '').toLowerCase()
-
-    const matchSearch =
-      roomName.includes(normalizedSearchTerm) ||
-      roomCode.includes(normalizedSearchTerm)
-    const matchType = roomTypeFilter ? room.room_type === roomTypeFilter : true
-    return matchSearch && matchType
-  })
-
-  const paginatedRooms = filteredRooms.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
-  )
-  const totalPages = Math.ceil(filteredRooms.length / PAGE_SIZE)
-
   /* ---------- Actions ---------- */
   const handleAddRoom = () => {
     setSelectedRoom(null)
     setIsFormOpen(true)
   }
 
-  const handleEditRoom = (room: Room) => {
+  const handleEditRoom = (room: RoomSet) => {
     setSelectedRoom(room)
     setIsFormOpen(true)
   }
 
-  const handleDeleteRoom = (room: Room) => {
+  const handleDeleteRoom = (room: RoomSet) => {
     setSelectedRoom(room)
     setIsDeleteOpen(true)
   }
@@ -849,21 +886,24 @@ export default function AdminRoomPage() {
     if (!selectedRoom) return
     setIsDeleting(true)
 
-    const [, err] = await roomModel.delete(String(selectedRoom.public_id))
-    if (err) {
-      toast.error(err.message || 'Xóa thất bại')
-    } else {
+    try {
+      const [, err] = await roomSetModel.delete(String(selectedRoom.public_id))
+      if (err) throw new Error(err.message || 'Xóa thất bại')
+
       toast.success('Xóa thành công!')
       setIsDeleteOpen(false)
 
-      // Giữ UX nhất quán với trang product: nếu xóa item cuối của trang thì lùi trang.
-      if (paginatedRooms.length === 1 && page > 1) {
+      // Giữ UX nhất quán: nếu xóa item cuối của trang thì lùi trang
+      if (paginatedRooms?.data?.length === 1 && page > 1) {
         setPage((prev) => prev - 1)
       } else {
         loadRooms()
       }
+    } catch (err: any) {
+      toast.error(err.message || 'Xóa thất bại')
+    } finally {
+      setIsDeleting(false)
     }
-    setIsDeleting(false)
   }
 
   return (
@@ -889,28 +929,56 @@ export default function AdminRoomPage() {
             })),
           },
         ]}
-        resultCount={filteredRooms.length}
+        resultCount={paginatedRooms?.meta?.total || 0}
         resultLabel="bộ phòng"
         searchAriaLabel="Tìm kiếm bộ phòng"
         searchPlaceholder="Tìm kiếm bộ phòng..."
-        searchValue={searchTerm}
-        onSearchChange={setSearchTerm}
+        searchValue={searchInput}
+        onSearchChange={(val) => {
+          setSearchInput(val)
+          setSearchTerm(val)
+        }}
       />
       <AdminTableSection
         currentPage={page}
-        totalPages={totalPages}
+        totalPages={paginatedRooms?.meta?.totalPages || 1}
         onPageChange={setPage}
       >
-        <RoomTable
-          loading={loading}
-          rooms={paginatedRooms}
-          onDelete={handleDeleteRoom}
-          onEdit={handleEditRoom}
-        />
+        {error ? (
+          <div className="p-20 text-center">
+            <Info className="h-10 w-10 text-rose-500 mx-auto mb-4" />
+            <h3 className="font-black text-slate-900 mb-4">{error}</h3>
+            <button
+              className="px-6 py-3 bg-slate-900 text-white rounded-md font-black"
+              onClick={loadRooms}
+            >
+              THỬ LẠI
+            </button>
+          </div>
+        ) : !loading && !paginatedRooms?.data?.length ? (
+          <div className="p-20 text-center flex flex-col items-center justify-center h-full">
+            <Home className="h-12 w-12 text-slate-200 mb-4" />
+            <h3 className="text-xl font-black text-slate-900 mb-2 uppercase">
+              Không có bộ phòng nào
+            </h3>
+            <p className="text-slate-500 font-medium max-w-xs mx-auto">
+              Không tìm thấy bộ phòng nào khớp với tiêu chí tìm kiếm của bạn.
+              {searchTerm || roomTypeFilter
+                ? ' Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.'
+                : ' Hãy bắt đầu bằng cách thêm bộ phòng mới.'}
+            </p>
+          </div>
+        ) : (
+          <RoomTable
+            loading={loading}
+            rooms={paginatedRooms?.data || []}
+            onDelete={handleDeleteRoom}
+            onEdit={handleEditRoom}
+          />
+        )}
       </AdminTableSection>
 
       <RoomFormDialog
-        availableProducts={availableProducts}
         isOpen={isFormOpen}
         selectedRoom={selectedRoom}
         onOpenChange={setIsFormOpen}

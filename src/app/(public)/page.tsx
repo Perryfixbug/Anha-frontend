@@ -10,7 +10,7 @@ const DISPLAY_CATEGORIES = ['sofa', 'table', 'bed']
 
 export default function Home() {
   return (
-    <main>
+    <>
       <HeroSection />
       <FeaturesBar />
       <FeatureCollections />
@@ -19,6 +19,6 @@ export default function Home() {
       <RoomInspiration />
       <Tips />
       <ShareSetup />
-    </main>
+    </>
   )
 }

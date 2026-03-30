@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Search, Trash2 } from 'lucide-react'
+import { useMemo, useState, useEffect } from 'react'
+import { Search, Trash2, Loader } from 'lucide-react'
 import { Product } from '@/types'
-import { RoomType } from '@/types/model/room'
+import { RoomType } from '@/types/model/roomset'
 
 export interface RoomProductFormItem {
   public_id: string
@@ -27,6 +27,8 @@ interface RoomProductSelectorProps {
     value: string | number,
   ) => void
   onRemoveProduct: (index: number) => void
+  onSearchProducts?: (query: string) => Promise<void> | void
+  isSearchingProducts?: boolean
 }
 
 const formatCategoryName = (value?: string | null) => {
@@ -60,9 +62,22 @@ export const RoomProductSelector = ({
   onAddProduct,
   onProductChange,
   onRemoveProduct,
+  onSearchProducts,
+  isSearchingProducts = false,
 }: RoomProductSelectorProps) => {
   const [productSearchQuery, setProductSearchQuery] = useState('')
   const [productCategoryFilter, setProductCategoryFilter] = useState('')
+
+  // Trigger API search when query changes (with debouncing)
+  useEffect(() => {
+    if (!onSearchProducts) return
+
+    const timer = setTimeout(() => {
+      onSearchProducts(productSearchQuery)
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [productSearchQuery, onSearchProducts])
 
   const availableCategories = useMemo(() => {
     const categories = productsMatchedRoomType
@@ -83,7 +98,8 @@ export const RoomProductSelector = ({
       )
     }
 
-    if (productSearchQuery.trim()) {
+    // Only do client-side search filtering if API search is not available
+    if (!onSearchProducts && productSearchQuery.trim()) {
       const query = productSearchQuery.toLowerCase().trim()
       filtered = filtered.filter(
         (product) =>
@@ -93,7 +109,12 @@ export const RoomProductSelector = ({
     }
 
     return filtered
-  }, [productsMatchedRoomType, productCategoryFilter, productSearchQuery])
+  }, [
+    productsMatchedRoomType,
+    productCategoryFilter,
+    productSearchQuery,
+    onSearchProducts,
+  ])
 
   const productMetaMap = useMemo(
     () =>
@@ -137,7 +158,11 @@ export const RoomProductSelector = ({
               Tìm kiếm sản phẩm
             </p>
             <div className="relative mt-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              {isSearchingProducts ? (
+                <Loader className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 animate-spin" />
+              ) : (
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              )}
               <input
                 aria-label="Tìm kiếm sản phẩm"
                 className="w-full bg-white border border-slate-200 rounded px-3 py-2 pl-9 text-sm font-medium focus:border-brand-mint focus:outline-none transition-all"

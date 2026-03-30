@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Product } from '@/types'
+import { CartItemType, Product } from '@/types'
 import AddToCartButton from '../ProductCard/AddToCartButton'
 
 function formatPrice(
@@ -104,8 +104,9 @@ export default function ProductInfoPanel({
               h-full
               hover:bg-brand-mint/5
             "
-            product={product}
+            item={product}
             quantity={quantity}
+            type={CartItemType.PRODUCT}
           />
         </div>
         <p className="text-[11px] text-gray-500">

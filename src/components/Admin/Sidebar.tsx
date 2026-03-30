@@ -33,7 +33,7 @@ const MENU_ITEMS = [
     icon: Users,
   },
   {
-    label: 'Rooms',
+    label: 'Room Sets',
     href: ROUTES.ADMIN_ROOMS,
     icon: Boxes,
   },

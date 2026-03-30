@@ -27,7 +27,8 @@ export const mergeGuestCartToServer = async () => {
   await Promise.all(
     guestItems.map((item) =>
       cartModel.addItem({
-        productId: item.product.id,
+        productId: item.product?.id,
+        roomsetId: item.roomset?.id,
         quantity: item.quantity,
       }),
     ),

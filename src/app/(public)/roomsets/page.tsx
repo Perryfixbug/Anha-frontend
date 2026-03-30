@@ -3,14 +3,12 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { roomModel } from '@/services/models/roomModel'
-import {
-  CategoryExplore,
-  CategoryExploreItem,
-} from '@/components/CategoryExplore/CategoryExplore'
-import { Pagination } from '@/components/Pagination/Pagination'
+import { roomModel } from '@/services/models/roomsetModel'
+import { Pagination } from '@/components/Pagination'
 import { ROUTES } from '@/constants/routes'
-import { Room, RoomType } from '@/types/model/room'
+import { RoomSet, RoomType } from '@/types/model/roomset'
+import { CartItemType, PaginationData } from '@/types'
+import AddToCartButton from '@/components/ProductCard/AddToCartButton'
 
 const PAGE_SIZE = 3
 type RoomTypeFilter = RoomType | 'all'
@@ -35,45 +33,30 @@ function getQueryRoomType(value: string | null): RoomTypeFilter {
   return 'all'
 }
 
-function getRoomCover(room: Room): string {
+function getRoomCover(room: RoomSet): string {
   const sorted = [...(room.images || [])].sort(
     (a, b) => toSafeNumber(a.order) - toSafeNumber(b.order),
   )
-  return sorted[0]?.image_url || '/placeholder.jpg'
+  return sorted[0]?.image_url || '/placeholder.webp'
 }
 
 function getProductCover(product: any): string {
   const sorted = [...(product?.images || [])].sort(
     (a, b) => toSafeNumber(a?.order) - toSafeNumber(b?.order),
   )
-  return sorted[0]?.image_url || product?.image_url || '/placeholder.jpg'
+  return sorted[0]?.image_url || product?.image_url || '/placeholder.webp'
 }
 
-function getIncludedProducts(room: Room) {
+function getIncludedProducts(room: RoomSet) {
   return (room.products || []).filter((item) => item?.product)
 }
 
-function buildExploreItems(rooms: Room[]): CategoryExploreItem[] {
-  const grouped = new Map<RoomType, Room>()
-  for (const room of rooms) {
-    if (!grouped.has(room.room_type)) {
-      grouped.set(room.room_type, room)
-    }
-  }
-
-  return Array.from(grouped.entries()).map(([type, room]) => ({
-    name: ROOM_TYPE_LABELS[type],
-    image: getRoomCover(room),
-    href: `${ROUTES.ROOMS}?type=${encodeURIComponent(type)}`,
-  }))
-}
-
-function RoomCard({ room }: { room: Room }) {
+function RoomCard({ room }: { room: RoomSet }) {
   const cover = getRoomCover(room)
   const includedProducts = getIncludedProducts(room)
 
   return (
-    <article className="flex flex-col gap-6 sm:gap-8 lg:grid lg:grid-cols-12 border-b border-[#939393] pb-10 sm:pb-12 lg:pb-14 mb-10 sm:mb-12 lg:mb-14">
+    <article className="flex flex-col gap-6 sm:gap-8 lg:grid lg:grid-cols-12 pb-10 sm:pb-12 lg:pb-14 mb-10 sm:mb-12 lg:mb-14">
       {/* Hình ảnh */}
       <Link
         className="relative w-full lg:col-span-8 aspect-[16/11] sm:aspect-[16/10] lg:aspect-auto lg:h-full bg-[#EDE8DF] overflow-hidden shrink-0"
@@ -168,12 +151,23 @@ function RoomCard({ room }: { room: Room }) {
           >
             View detail
           </Link>
-          <Link
-            className="flex items-center justify-center w-full bg-[#FFFFFF] border border-[#66C19D] text-[#66C19D] py-2.5 sm:py-3 text-sm sm:text-base leading-relaxed transition-colors hover:bg-[#F0F9F5]"
-            href={ROUTES.PRODUCTS}
-          >
-            Add to cart
-          </Link>
+
+          <AddToCartButton
+            buttonClass="
+              w-full
+              bg-white
+              text-brand-mint
+              py-2.5 
+              sm:py-3
+              text-sm
+              sm:text-base
+              rounded-sm
+              hover:bg-gray-100
+            "
+            item={room}
+            quantity={1}
+            type={CartItemType.ROOMSET}
+          />
         </div>
       </div>
     </article>
@@ -184,7 +178,9 @@ export default function RoomListPage() {
   const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [rooms, setRooms] = useState<Room[]>([])
+  // const [allRooms, setAllRooms] = useState<RoomSet[]>([])
+  const [paginatedRooms, setPaginatedRooms] =
+    useState<PaginationData<RoomSet>>()
   const [page, setPage] = useState(1)
 
   const activeType = useMemo(
@@ -192,43 +188,49 @@ export default function RoomListPage() {
     [searchParams],
   )
 
+  // // Fetch tất cả rooms cho explore section
+  // useEffect(() => {
+  //   const loadAllRooms = async () => {
+  //     const [data, requestError] = await roomModel.getAll()
+  //     if (!requestError && data) {
+  //       setAllRooms(data)
+  //     }
+  //   }
+  //   loadAllRooms()
+  // }, [])
+
+  // Fetch paginated rooms based on filter và page
   useEffect(() => {
-    const loadRooms = async () => {
+    const loadPaginatedRooms = async () => {
       setLoading(true)
       setError(null)
 
-      const [data, requestError] = await roomModel.findAll()
-      if (requestError || !data) {
-        setError(requestError?.message || 'Failed to load room sets')
-        setRooms([])
-        setLoading(false)
-        return
+      const filterParams = activeType !== 'all' ? { room_type: activeType } : {}
+
+      const [data, requestError] = await roomModel.getAll({
+        page,
+        limit: PAGE_SIZE,
+        ...filterParams,
+      })
+
+      if (requestError) {
+        setError(requestError.message || 'Failed to load room sets')
+        setPaginatedRooms(undefined)
+      } else if (data) {
+        setPaginatedRooms(data)
       }
 
-      setRooms(data)
       setLoading(false)
     }
 
-    loadRooms()
-  }, [])
+    loadPaginatedRooms()
+  }, [activeType, page])
 
   useEffect(() => {
     setPage(1)
   }, [activeType])
 
-  const filteredRooms = useMemo(() => {
-    if (activeType === 'all') return rooms
-    return rooms.filter((room) => room.room_type === activeType)
-  }, [rooms, activeType])
-
-  const totalPages = Math.max(1, Math.ceil(filteredRooms.length / PAGE_SIZE))
-
-  const paginatedRooms = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filteredRooms.slice(start, start + PAGE_SIZE)
-  }, [filteredRooms, page])
-
-  const exploreItems = useMemo(() => buildExploreItems(rooms), [rooms])
+  // const exploreItems = useMemo(() => buildExploreItems(allRooms), [allRooms])
 
   if (loading) {
     return (
@@ -259,7 +261,7 @@ export default function RoomListPage() {
             : `${ROOM_TYPE_LABELS[activeType]} Sets`}
         </h1>
 
-        {paginatedRooms.length === 0 ? (
+        {!paginatedRooms || paginatedRooms.data.length === 0 ? (
           <div className="max-w-7xl mx-auto py-16 sm:py-20 text-center">
             <p className="text-[#000000] font-medium text-base sm:text-lg">
               No room sets found.
@@ -270,19 +272,19 @@ export default function RoomListPage() {
           </div>
         ) : (
           <div className="flex flex-col">
-            {paginatedRooms.map((room) => (
+            {paginatedRooms.data.map((room) => (
               <RoomCard key={room.id} room={room} />
             ))}
           </div>
         )}
 
         {/* Phân trang */}
-        {filteredRooms.length > PAGE_SIZE && (
+        {paginatedRooms && paginatedRooms.meta.totalPages > 1 && (
           <div className="mb-14 sm:mb-20 lg:mb-24">
             <Pagination
               currentPage={page}
               scrollToTop={false}
-              totalPages={totalPages}
+              totalPages={paginatedRooms.meta.totalPages}
               onPageChange={setPage}
             />
           </div>
@@ -290,7 +292,7 @@ export default function RoomListPage() {
       </section>
 
       {/* Component Explore Categories được giữ nguyên, chỉ đảm bảo đúng file */}
-      <CategoryExplore items={exploreItems} />
+      {/* <CategoryExplore items={exploreItems} /> */}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 'use client'
 
 import { cartModel } from '@/services/models/cartModel'
-import { CartItem, Product } from '@/types'
+import { CartItem, CartItemType, Product, RoomSet } from '@/types'
 import {
   useContext,
   createContext,
@@ -27,7 +27,11 @@ import { useAuthContext } from './auth'
 
 export interface CartContextType {
   cartItems: CartItem[]
-  addToCart: (product: Product, quantity: number) => Promise<void>
+  addToCart: (
+    item: Product | RoomSet,
+    quantity: number,
+    type: CartItemType,
+  ) => Promise<void>
   updateCart: (id: string, quantity: number) => Promise<void>
   removeFromCart: (id: string) => Promise<void>
   removeManyFromCart: (ids: string[]) => Promise<void>
@@ -41,7 +45,7 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname()
   const [cartItems, setCartItems] = useState<CartItem[]>([])
   const pendingUpdates = useRef<Record<string, number>>({})
-  
+
   // Logic từ feat/ADMIN: Xác định nếu đang ở trang quản trị
   const isAdminRoute = pathname?.startsWith('/admin')
 
@@ -59,7 +63,7 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
         return
       }
 
-      // Logic cho User đã đăng nhập từ nhánh main: 
+      // Logic cho User đã đăng nhập từ nhánh main:
       // Tự động gộp giỏ hàng tạm dưới máy vào server
       await mergeGuestCartToServer()
       const [cart, error] = await cartModel.getCart()
@@ -81,23 +85,35 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
     const entries = Object.entries(updates)
 
     await Promise.all(
-      entries.map(([id, quantity]) =>
-        cartModel.updateItem(id, quantity),
-      ),
+      entries.map(([id, quantity]) => cartModel.updateItem(id, quantity)),
     )
   }, [])
 
   const debounceSync = useDebouncedCallback(syncServer, 500)
 
   const addToCart = useCallback(
-    async (product: Product, quantity: number) => {
+    async (item: Product | RoomSet, quantity: number, type: CartItemType) => {
+      const isProduct = type === CartItemType.PRODUCT // Product-specific field
+      const isRoomSet = type === CartItemType.ROOMSET // RoomSet-specific field
+
       // GUEST
       if (!isLogin) {
         const cart = getGuestCart()
-        const existed = cart.find((i) => i.product.id === product.id)
+        const itemId = isProduct ? item.id : item.id
+        const existed = cart.find(
+          (i) =>
+            (isProduct && i.product?.id === itemId) ||
+            (!isProduct && i.roomset?.id === itemId),
+        )
 
-        if (existed) existed.quantity += quantity
-        else cart.push({ product, quantity })
+        if (existed) {
+          existed.quantity += quantity
+        } else {
+          cart.push({
+            ...(isProduct ? { product: item } : { roomset: item }),
+            quantity,
+          } as any)
+        }
 
         saveGuestCart(cart)
         setCartItems(cart as any)
@@ -105,9 +121,10 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
         return
       }
 
-      // USER (Sử dụng productId để gửi lên Server)
+      // USER
       const [cartItem, error] = await cartModel.addItem({
-        productId: product.id,
+        productId: isProduct ? item.id : undefined,
+        roomsetId: isRoomSet ? item.id : undefined,
         quantity,
       })
 
@@ -131,7 +148,9 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       // GUEST
       if (!isLogin) {
         const cart = getGuestCart()
-        const item = cart.find((i) => i.product.id === id)
+        const item = cart.find(
+          (i) => i.product?.id === id || i.roomset?.id === id,
+        )
         if (item) item.quantity = quantity
         saveGuestCart(cart)
         setCartItems(cart as any)
@@ -154,7 +173,9 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
     async (id: string) => {
       // GUEST
       if (!isLogin) {
-        const cart = getGuestCart().filter((item) => item.product.id !== id)
+        const cart = getGuestCart().filter(
+          (item) => item.product?.id !== id && item.roomset?.id !== id,
+        )
         saveGuestCart(cart)
         setCartItems(cart as any)
         return
@@ -174,7 +195,9 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       // GUEST
       if (!isLogin) {
         const cart = getGuestCart().filter(
-          (item) => !ids.includes(item.product.id),
+          (item) =>
+            !ids.includes(item.product?.id || '') &&
+            !ids.includes(item.roomset?.id || ''),
         )
         saveGuestCart(cart)
         setCartItems(cart as any)
@@ -213,7 +236,14 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       removeManyFromCart,
       clearCart,
     }),
-    [cartItems, addToCart, updateCart, removeFromCart, removeManyFromCart, clearCart],
+    [
+      cartItems,
+      addToCart,
+      updateCart,
+      removeFromCart,
+      removeManyFromCart,
+      clearCart,
+    ],
   )
 
   return (

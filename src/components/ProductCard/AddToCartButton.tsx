@@ -2,16 +2,18 @@
 
 import { useCart } from '@/context/cart'
 import { cn } from '@/lib/utils'
-import { Product } from '@/types'
+import { CartItemType, Product, RoomSet } from '@/types'
 
 interface ItemProps {
-  product: Product
+  item: Product | RoomSet
+  type?: CartItemType
   quantity?: number
 }
 
 export default function AddToCartButton({
-  product,
+  item,
   quantity = 1,
+  type = CartItemType.PRODUCT,
   buttonClass,
 }: ItemProps & { buttonClass?: string }) {
   const { addToCart } = useCart()
@@ -19,7 +21,7 @@ export default function AddToCartButton({
   const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    addToCart(product, quantity)
+    addToCart(item, quantity, type)
   }
 
   const baseClass =
