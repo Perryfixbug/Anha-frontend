@@ -29,7 +29,7 @@ export default function RootLayout({
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
         <ContextWrapper>
-          <Toaster position="top-right" reverseOrder={false} />
+          <Toaster position="bottom-right" reverseOrder={false} />
           {children}
         </ContextWrapper>
       </body>

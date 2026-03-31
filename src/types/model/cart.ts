@@ -23,6 +23,7 @@ export interface Cart {
 }
 
 export interface GuestCartItem {
+  id: string
   product?: Product
   roomset?: RoomSet
   quantity: number
