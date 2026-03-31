@@ -176,11 +176,11 @@ export const CartItemCard = ({
           {/* Quantity + Actions */}
           <div className="mt-4 flex items-center justify-between">
             <UpdateQuantitySection
-              publicItemId={item.public_id}
+              publicItemId={item.public_id || item.id}
               quantity={item.quantity}
             />
 
-            <RemoveFromCartButton publicItemId={item.public_id} />
+            <RemoveFromCartButton publicItemId={item.public_id || item.id} />
           </div>
         </div>
       </div>
