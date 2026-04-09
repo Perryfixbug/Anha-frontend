@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { authModel } from '@/services/models/authModel'
 import { ROUTES } from '@/constants/routes'
 
@@ -149,6 +150,12 @@ export default function LoginPage() {
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
+                <Link
+                  className="text-brand-mint underline font-bold text-[13px] hover:opacity-80 transition-opacity inline-block mb-3"
+                  href="/forgot-password"
+                >
+                  Forgot Password?
+                </Link>
                 <button
                   className="w-full bg-brand-mint text-white py-3.5 font rounded-full mb-2 text-sm hover:scale-[1.01] transition-all disabled:bg-gray-400"
                   disabled={isLoading}
