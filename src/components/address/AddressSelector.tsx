@@ -11,7 +11,8 @@ import { Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 
 export default function AddressSelector() {
-  const { openAdd, close, deliveryTo, addresses, onChangeDeliveryTo } = useAddress()
+  const { openAdd, close, deliveryTo, addresses, onChangeDeliveryTo } =
+    useAddress()
   const { fetchProfile } = useAuthContext()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [selectedDeleteId, setSelectedDeleteId] = useState<string | null>(null)
@@ -118,18 +119,18 @@ export default function AddressSelector() {
       </button>
 
       <ConfirmDialog
-        isOpen={isConfirmOpen}
-        title="Delete Address"
-        message="Are you sure you want to delete this address? This action cannot be undone."
-        confirmText="Delete"
         cancelText="Cancel"
-        isDangerous={true}
+        confirmText="Delete"
         isLoading={isDeleting}
-        onConfirm={handleConfirmDelete}
+        isOpen={isConfirmOpen}
+        message="Are you sure you want to delete this address? This action cannot be undone."
+        title="Delete Address"
+        isDangerous
         onCancel={() => {
           setIsConfirmOpen(false)
           setSelectedDeleteId(null)
         }}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   )

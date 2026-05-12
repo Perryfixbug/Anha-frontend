@@ -11,7 +11,6 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddress } from '@/context/address-panel'
-// import AddressPanel from '@/components/address/AddressPanel'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { CreateOrder } from '@/types'
@@ -72,18 +71,24 @@ export default function CartPageContent() {
     }
   }, [cartItems, selectedItems])
 
+  // ĐÃ SỬA: Loại bỏ toán tử 3 ngôi lồng nhau (no-nested-ternary)
   const shippingItems = useMemo(() => {
     return cartItems
       .filter((item) => selectedItems.has(item.id))
-      .map((item) => ({
-        name:
-          item.type === CartItemType.PRODUCT && item.product
-            ? item.product.name
-            : item.type === CartItemType.ROOMSET && item.roomset
-              ? item.roomset.name
-              : 'Item',
-        quantity: item.quantity,
-      }))
+      .map((item) => {
+        let itemName = 'Item'
+
+        if (item.type === CartItemType.PRODUCT && item.product) {
+          itemName = item.product.name
+        } else if (item.type === CartItemType.ROOMSET && item.roomset) {
+          itemName = item.roomset.name
+        }
+
+        return {
+          name: itemName,
+          quantity: item.quantity,
+        }
+      })
   }, [cartItems, selectedItems])
 
   const handleSelectItem = (id: string, selected: boolean) => {
@@ -197,6 +202,7 @@ export default function CartPageContent() {
                   selectedItems={selectedItems}
                   onSaveForLater={(id) => {
                     // TODO: Implement save for later
+                    // eslint-disable-next-line no-console
                     console.log('Save for later:', id)
                   }}
                   onSelectAll={handleSelectAll}
@@ -215,6 +221,7 @@ export default function CartPageContent() {
               onCheckout={handleCheckout}
               onPromoCodeApply={async (code) => {
                 // TODO: Implement promo code validation
+                // eslint-disable-next-line no-console
                 console.log('Apply promo code:', code)
               }}
             />

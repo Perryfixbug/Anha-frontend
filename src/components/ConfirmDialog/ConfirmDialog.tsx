@@ -30,7 +30,7 @@ export function ConfirmDialog({
 
   useEffect(() => {
     setMounted(true)
-    
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onCancel()
@@ -51,25 +51,32 @@ export function ConfirmDialog({
 
   return createPortal(
     <>
-      {/* Backdrop: Nền mờ + Né Navbar (top: 80px) */}
-      <div
-        className="fixed left-0 right-0 bottom-0 bg-stone-900/30 backdrop-blur-[2px] z-[9998] transition-opacity pointer-events-auto"
+      {/* Backdrop */}
+      <button
+        aria-label="Đóng hộp thoại"
+        className="fixed left-0 right-0 bottom-0 w-full border-none outline-none cursor-default bg-stone-900/30 backdrop-blur-[2px] z-[9998] transition-opacity pointer-events-auto"
         style={{ top: '80px' }}
+        type="button"
         onClick={onCancel}
       />
 
-      {/* Dialog: Căn giữa TRONG VÙNG TỐI */}
-      <div 
+      {/* Dialog */}
+      <div
         className="fixed left-0 right-0 bottom-0 flex items-center justify-center p-4 pointer-events-none z-[9999]"
         style={{ top: '80px' }}
       >
         <div
+          aria-labelledby="dialog-title"
+          aria-modal="true"
           className="bg-[#FCFCFA] rounded-lg shadow-[0_8px_30px_rgb(0,0,0,0.08)] max-w-[480px] w-full p-6 sm:p-8 pointer-events-auto"
-          onClick={(e) => e.stopPropagation()}
+          role="dialog"
         >
           {/* Header & Body */}
           <div className="text-center sm:text-left">
-            <h2 className="text-2xl font-medium text-stone-800 mb-4">
+            <h2
+              className="text-2xl font-medium text-stone-800 mb-4"
+              id="dialog-title"
+            >
               {title}
             </h2>
             <p className="text-base text-stone-500 leading-relaxed">
@@ -81,8 +88,9 @@ export function ConfirmDialog({
           <div className="mt-8 flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
             <button
               className="px-6 py-3 rounded-lg text-stone-500 text-base font-medium hover:bg-stone-100 hover:text-stone-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={onCancel}
               disabled={isLoading}
+              type="button"
+              onClick={onCancel}
             >
               {cancelText}
             </button>
@@ -90,11 +98,12 @@ export function ConfirmDialog({
             <button
               className={`px-6 py-3 rounded-lg text-white text-base font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                 isDangerous
-                  ? 'bg-stone-800 hover:bg-stone-900' // Đã chuyển sang tone Đen/Xám đậm
-                  : 'bg-[#517664] hover:bg-[#436253]' // Màu xanh rêu cho các Confirm bình thường
+                  ? 'bg-stone-800 hover:bg-stone-900'
+                  : 'bg-[#517664] hover:bg-[#436253]'
               }`}
-              onClick={onConfirm}
               disabled={isLoading}
+              type="button"
+              onClick={onConfirm}
             >
               {isLoading ? 'Processing...' : confirmText}
             </button>
@@ -102,6 +111,6 @@ export function ConfirmDialog({
         </div>
       </div>
     </>,
-    document.body
+    document.body,
   )
 }

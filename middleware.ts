@@ -14,7 +14,10 @@ const decodeJwtPayload = (token: string): JwtPayload | null => {
     if (!payloadSegment) return null
 
     const normalized = payloadSegment.replace(/-/g, '+').replace(/_/g, '/')
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=')
+    const padded = normalized.padEnd(
+      normalized.length + ((4 - (normalized.length % 4)) % 4),
+      '=',
+    )
     const decoded = atob(padded)
 
     return JSON.parse(decoded) as JwtPayload

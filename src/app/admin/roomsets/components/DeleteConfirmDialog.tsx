@@ -32,7 +32,9 @@ export default function DeleteConfirmDialog({
               <AlertCircle className="h-6 w-6 text-rose-600" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-slate-900">Xóa bộ phòng</h2>
+              <h2 className="text-xl font-black text-slate-900">
+                Xóa bộ phòng
+              </h2>
               <p className="text-sm text-slate-500 mt-1">
                 Bạn có chắc muốn xóa "<strong>{selectedRoom?.name}</strong>"?
               </p>

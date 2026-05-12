@@ -28,10 +28,7 @@ export default function AdminPageSkeleton() {
 
         <div className="divide-y divide-slate-100 px-4">
           {Array.from({ length: 8 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="grid grid-cols-4 gap-4 py-4 items-center"
-            >
+            <div key={idx} className="grid grid-cols-4 gap-4 py-4 items-center">
               <Skeleton className="h-4 w-11/12 rounded bg-slate-100" />
               <Skeleton className="h-4 w-9/12 rounded bg-slate-100" />
               <Skeleton className="h-4 w-8/12 rounded bg-slate-100" />

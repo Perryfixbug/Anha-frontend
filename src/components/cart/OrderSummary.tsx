@@ -60,7 +60,11 @@ export const OrderSummary = ({
     let mounted = true
 
     const fetchDeliveryFee = async () => {
-      if (!deliveryTo?.district_id || !deliveryTo?.ward_code || shippingItems.length === 0) {
+      if (
+        !deliveryTo?.district_id ||
+        !deliveryTo?.ward_code ||
+        shippingItems.length === 0
+      ) {
         setDeliveryFee(0)
         return
       }
@@ -138,7 +142,9 @@ export const OrderSummary = ({
             )}
           </div>
 
-          <Text>{isCalculatingFee ? 'Calculating...' : formatPrice(deliveryFee)}</Text>
+          <Text>
+            {isCalculatingFee ? 'Calculating...' : formatPrice(deliveryFee)}
+          </Text>
         </div>
 
         <div className="flex justify-between">
