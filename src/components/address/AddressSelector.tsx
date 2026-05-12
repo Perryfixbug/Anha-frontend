@@ -1,13 +1,46 @@
 'use client'
 
 import { useAddress } from '@/context/address-panel'
+import { useAuthContext } from '@/context/auth'
+import { userModel } from '@/services/models/userModel'
+import toast from 'react-hot-toast'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useState } from 'react'
 import { addressToString } from '@/utils/address-to-string'
 import { Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 
 export default function AddressSelector() {
-  const { openAdd, close } = useAddress()
-  const { deliveryTo, addresses, onChangeDeliveryTo } = useAddress()
+  const { openAdd, close, deliveryTo, addresses, onChangeDeliveryTo } = useAddress()
+  const { fetchProfile } = useAuthContext()
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const [selectedDeleteId, setSelectedDeleteId] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleDeleteClick = (addressId: string) => {
+    setSelectedDeleteId(addressId)
+    setIsConfirmOpen(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!selectedDeleteId) return
+    setIsDeleting(true)
+    try {
+      const [, err] = await userModel.deleteMyAddress(selectedDeleteId)
+      if (err) {
+        toast.error(err.message || 'Không thể xóa địa chỉ')
+        return
+      }
+      await fetchProfile()
+      toast.success('Đã xóa địa chỉ')
+    } catch (e) {
+      window.location.reload()
+    } finally {
+      setIsDeleting(false)
+      setIsConfirmOpen(false)
+      setSelectedDeleteId(null)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -57,7 +90,7 @@ export default function AddressSelector() {
                     size={20}
                     onClick={(e) => {
                       e.stopPropagation()
-                      // delete logic here
+                      handleDeleteClick(String(add.id))
                     }}
                   />
 
@@ -83,6 +116,21 @@ export default function AddressSelector() {
       >
         + Add New Address
       </button>
+
+      <ConfirmDialog
+        isOpen={isConfirmOpen}
+        title="Delete Address"
+        message="Are you sure you want to delete this address? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDangerous={true}
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setIsConfirmOpen(false)
+          setSelectedDeleteId(null)
+        }}
+      />
     </div>
   )
 }

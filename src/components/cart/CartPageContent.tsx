@@ -72,6 +72,20 @@ export default function CartPageContent() {
     }
   }, [cartItems, selectedItems])
 
+  const shippingItems = useMemo(() => {
+    return cartItems
+      .filter((item) => selectedItems.has(item.id))
+      .map((item) => ({
+        name:
+          item.type === CartItemType.PRODUCT && item.product
+            ? item.product.name
+            : item.type === CartItemType.ROOMSET && item.roomset
+              ? item.roomset.name
+              : 'Item',
+        quantity: item.quantity,
+      }))
+  }, [cartItems, selectedItems])
+
   const handleSelectItem = (id: string, selected: boolean) => {
     const newSelected = new Set(selectedItems)
     if (selected) {
@@ -196,6 +210,7 @@ export default function CartPageContent() {
               estimatedTax={totals.estimatedTax}
               isLoading={isCheckingOut}
               itemsCount={totals.itemCount}
+              shippingItems={shippingItems}
               subtotal={totals.subtotal}
               onCheckout={handleCheckout}
               onPromoCodeApply={async (code) => {
