@@ -22,11 +22,14 @@ const AddressPanel = dynamic(
   { ssr: false },
 )
 
+const TAX_RATE_PERCENT = 10
+
 export default function CartPageContent() {
   const router = useRouter()
   const { cartItems } = useCart()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [deliveryFee, setDeliveryFee] = useState(0)
   const { isOpen } = useAddress()
 
   // Get price for item based on type
@@ -40,34 +43,26 @@ export default function CartPageContent() {
     return 0
   }
 
-  const getItemTax = (item: any) => {
-    if (item.type === CartItemType.PRODUCT && item.product) {
-      return item.product.tax || 0
-    }
-    // Roomsets don't have tax
-    return 0
-  }
-
   // Calculate totals based on selected items
   const totals = useMemo(() => {
     let subtotal = 0
     let itemCount = 0
-    let estimatedTax = 0
 
     cartItems.forEach((item) => {
       if (selectedItems.has(item.id)) {
         const price = getItemPrice(item)
-        const tax = getItemTax(item)
         subtotal += price * item.quantity
         itemCount += item.quantity
-        estimatedTax += price * tax
       }
     })
+
+    const estimatedTax = subtotal * (TAX_RATE_PERCENT / 100)
 
     return {
       subtotal,
       itemCount,
-      estimatedTax,
+      estimatedTax: Math.round(estimatedTax),
+      taxRate: subtotal > 0 ? TAX_RATE_PERCENT : 0,
     }
   }, [cartItems, selectedItems])
 
@@ -117,7 +112,9 @@ export default function CartPageContent() {
 
     setIsCheckingOut(true)
     const createOrder: CreateOrder = {
+      deliveryFee,
       items: [],
+      tax_rate: totals.taxRate,
     }
 
     selectedItems.forEach((id) => {
@@ -219,6 +216,7 @@ export default function CartPageContent() {
               shippingItems={shippingItems}
               subtotal={totals.subtotal}
               onCheckout={handleCheckout}
+              onDeliveryFeeChange={setDeliveryFee}
               onPromoCodeApply={async (code) => {
                 // TODO: Implement promo code validation
                 // eslint-disable-next-line no-console

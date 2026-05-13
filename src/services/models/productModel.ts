@@ -17,11 +17,8 @@ class ProductModel extends Model<Product> {
     data: FormData,
     id?: string,
   ): Promise<[Product | undefined, RequestError | undefined]> => {
-    return client.put(`${this.url}${id ? `/${id}` : ''}`, data, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    })
+    // Không set Content-Type: axios tự gắn boundary cho multipart/form-data
+    return client.put(`${this.url}${id ? `/${id}` : ''}`, data)
   }
 }
 

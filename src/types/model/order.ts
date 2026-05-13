@@ -45,4 +45,5 @@ export interface CreateOrder {
   }[]
   note?: string
   tax_rate?: number
+  deliveryFee?: number
 }

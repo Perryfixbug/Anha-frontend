@@ -180,7 +180,10 @@ export const CartItemCard = ({
               quantity={item.quantity}
             />
 
-            <RemoveFromCartButton publicItemId={item.public_id} />
+            <RemoveFromCartButton
+              productName={itemName}
+              publicItemId={item.public_id}
+            />
           </div>
         </div>
       </div>

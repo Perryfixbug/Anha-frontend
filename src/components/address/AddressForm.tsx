@@ -35,8 +35,8 @@ const extractArrayData = (data: any): any[] => {
 }
 
 export default function AddressForm() {
-  const { openSelect } = useAddress()
-  const { register, handleSubmit, setValue, watch } =
+  const { openSelect, mode, editingAddress } = useAddress()
+  const { register, handleSubmit, reset, setValue, watch } =
     useForm<AddressFormValues>({
       defaultValues: { isDefault: false },
     })
@@ -46,10 +46,39 @@ export default function AddressForm() {
   const [wards, setWards] = useState<any[]>([])
   const [isSaving, setIsSaving] = useState(false)
   const { fetchProfile } = useAuthContext()
+  const isEditing = mode === 'edit'
+  let submitLabel = 'Save & Continue'
+  if (isSaving) {
+    submitLabel = 'Saving...'
+  } else if (isEditing) {
+    submitLabel = 'Update Address'
+  }
 
   const provinceId = watch('province_id') as number | undefined
   const districtId = watch('district_id') as number | undefined
 
+  useEffect(() => {
+    if (isEditing && editingAddress) {
+      reset({
+        name: editingAddress.name || '',
+        phone: editingAddress.phone || '',
+        city: editingAddress.city || '',
+        district: editingAddress.district || '',
+        ward: editingAddress.ward || '',
+        specific: editingAddress.specific || '',
+        isDefault: editingAddress.is_default || false,
+        province_id: editingAddress.province_id,
+        district_id: editingAddress.district_id,
+        ward_code: editingAddress.ward_code,
+      })
+    }
+  }, [isEditing, editingAddress, reset])
+
+  useEffect(() => {
+    if (!isEditing && !editingAddress) {
+      reset({ isDefault: false })
+    }
+  }, [editingAddress, isEditing, reset])
   useEffect(() => {
     let mounted = true
     ;(async () => {
@@ -116,14 +145,24 @@ export default function AddressForm() {
     if (data.district_id) payload.district_id = data.district_id
     if (data.ward_code) payload.ward_code = data.ward_code
 
-    const [, err] = await userModel.createMyAddress(payload)
+    let err
+    if (isEditing && editingAddress) {
+      const [, updateErr] = await userModel.updateMyAddress(
+        editingAddress.id as string,
+        payload,
+      )
+      err = updateErr
+    } else {
+      const [, createErr] = await userModel.createMyAddress(payload)
+      err = createErr
+    }
     setIsSaving(false)
     if (err) {
       toast.error(err.message || 'Không thể lưu địa chỉ')
       return
     }
     await fetchProfile()
-    toast.success('Đã lưu địa chỉ')
+    toast.success(isEditing ? 'Đã cập nhật địa chỉ' : 'Đã lưu địa chỉ')
     openSelect()
   }
 
@@ -133,7 +172,9 @@ export default function AddressForm() {
       onSubmit={handleSubmit(onSubmit)}
     >
       {/* TITLE */}
-      <h2 className="text-xl font-medium text-stone-800">Shipping Address</h2>
+      <h2 className="text-xl font-medium text-stone-800">
+        {isEditing ? 'Edit Shipping Address' : 'Add Shipping Address'}
+      </h2>
 
       {/* TÊN VÀ SỐ ĐIỆN THOẠI */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -249,7 +290,7 @@ export default function AddressForm() {
           disabled={isSaving}
           type="submit"
         >
-          {isSaving ? 'Saving...' : 'Save & Continue'}
+          {submitLabel}
         </button>
       </div>
     </form>

@@ -1,11 +1,13 @@
-"use client"
+'use client'
 
-import { CartItem } from "@/types"
-import { Text } from "@/components/Text"
-import { Button } from "@/components/Button"
-import { useCart } from "@/context/cart"
-import { BrushCleaning } from "lucide-react"
-import { CartItemCard } from "./CartItemCard"
+import { useState } from 'react'
+import { CartItem } from '@/types'
+import { Text } from '@/components/Text'
+import { Button } from '@/components/Button'
+import { useCart } from '@/context/cart'
+import { BrushCleaning } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ConfirmDialog/ConfirmDialog'
+import { CartItemCard } from './CartItemCard'
 
 interface CartItemsListProps {
   items: CartItem[]
@@ -23,6 +25,9 @@ export const CartItemsList = ({
   onSaveForLater,
 }: CartItemsListProps) => {
   const { removeManyFromCart } = useCart()
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
   if (items.length === 0) {
     return (
       <div className="col-span-2 text-center py-12">
@@ -33,16 +38,20 @@ export const CartItemsList = ({
   }
 
   const handleDeleteMany = async () => {
-    const ids = Array.from(selectedItems)
-    removeManyFromCart(ids)
+    setIsLoading(true)
+    try {
+      const ids = Array.from(selectedItems)
+      removeManyFromCart(ids)
+      setIsConfirmOpen(false)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
     <div>
       {/* Header */}
-      <div className="text-3xl font-bold font-serif">
-        Cart
-      </div>
+      <div className="text-3xl font-bold font-serif">Cart</div>
       {/* Select All */}
       <div className="flex items-center gap-2 p-4 rounded-lg">
         <input
@@ -52,19 +61,18 @@ export const CartItemsList = ({
           type="checkbox"
           onChange={(e) => onSelectAll(e.target.checked)}
         />
-        <label className="text-sm font-medium text-gray-700" htmlFor="select-all">
+        <label
+          className="text-sm font-medium text-gray-700"
+          htmlFor="select-all"
+        >
           Select All ({items.length})
         </label>
         {selectedItems.size > 0 && (
-          <button 
-            className="ml-auto"
-            onClick={handleDeleteMany}
-          >
-            <BrushCleaning 
+          <button className="ml-auto" onClick={() => setIsConfirmOpen(true)}>
+            <BrushCleaning
               className="cursor-pointer text-gray-500 hover:text-red-500"
               size={20}
             />
-
           </button>
         )}
       </div>
@@ -81,6 +89,21 @@ export const CartItemsList = ({
           />
         ))}
       </div>
+
+      {/* Confirm Delete Dialog */}
+      <ConfirmDialog
+        cancelText="Cancel"
+        confirmText="Delete"
+        isLoading={isLoading}
+        isOpen={isConfirmOpen}
+        message={`Are you sure you want to delete ${
+          selectedItems.size
+        } selected item${selectedItems.size > 1 ? 's' : ''} from your cart?`}
+        title="Delete Selected Items"
+        isDangerous
+        onCancel={() => setIsConfirmOpen(false)}
+        onConfirm={handleDeleteMany}
+      />
     </div>
   )
 }

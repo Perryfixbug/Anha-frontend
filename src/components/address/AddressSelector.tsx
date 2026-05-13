@@ -7,12 +7,18 @@ import toast from 'react-hot-toast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useState } from 'react'
 import { addressToString } from '@/utils/address-to-string'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Edit2 } from 'lucide-react'
 import clsx from 'clsx'
 
 export default function AddressSelector() {
-  const { openAdd, close, deliveryTo, addresses, onChangeDeliveryTo } =
-    useAddress()
+  const {
+    openAdd,
+    openEdit,
+    close,
+    deliveryTo,
+    addresses,
+    onChangeDeliveryTo,
+  } = useAddress()
   const { fetchProfile } = useAuthContext()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [selectedDeleteId, setSelectedDeleteId] = useState<string | null>(null)
@@ -86,14 +92,24 @@ export default function AddressSelector() {
               {/* RIGHT (ONLY SELECTED) */}
               {isSelected && (
                 <div className="flex flex-col justify-between items-end">
-                  <Trash2
-                    className="cursor-pointer text-gray-500 hover:text-red-500"
-                    size={20}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeleteClick(String(add.id))
-                    }}
-                  />
+                  <div className="flex gap-2">
+                    <Edit2
+                      className="cursor-pointer text-gray-500 hover:text-blue-500"
+                      size={20}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openEdit(add)
+                      }}
+                    />
+                    <Trash2
+                      className="cursor-pointer text-gray-500 hover:text-red-500"
+                      size={20}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteClick(String(add.id))
+                      }}
+                    />
+                  </div>
 
                   <button
                     className="bg-emerald-500 text-white px-4 py-1 rounded-full text-sm h-10"

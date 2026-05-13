@@ -22,6 +22,7 @@ interface OrderSummaryProps {
   discountAmount?: number
   shippingItems?: ShippingSummaryItem[]
   onCheckout: () => void
+  onDeliveryFeeChange?: (deliveryFee: number) => void
   onPromoCodeApply?: (code: string) => void
   isLoading?: boolean
 }
@@ -33,6 +34,7 @@ export const OrderSummary = ({
   discountAmount = 0,
   shippingItems = [],
   onCheckout,
+  onDeliveryFeeChange,
   onPromoCodeApply,
   isLoading = false,
 }: OrderSummaryProps) => {
@@ -66,6 +68,7 @@ export const OrderSummary = ({
         shippingItems.length === 0
       ) {
         setDeliveryFee(0)
+        onDeliveryFeeChange?.(0)
         return
       }
 
@@ -89,8 +92,10 @@ export const OrderSummary = ({
       if (err || typeof fee !== 'number') {
         console.error('Cannot calculate shipping fee:', err)
         setDeliveryFee(50000)
+        onDeliveryFeeChange?.(50000)
       } else {
         setDeliveryFee(fee)
+        onDeliveryFeeChange?.(fee)
       }
       setIsCalculatingFee(false)
     }
@@ -100,7 +105,13 @@ export const OrderSummary = ({
     return () => {
       mounted = false
     }
-  }, [deliveryTo?.district_id, deliveryTo?.ward_code, shippingItems, subtotal])
+  }, [
+    deliveryTo?.district_id,
+    deliveryTo?.ward_code,
+    onDeliveryFeeChange,
+    shippingItems,
+    subtotal,
+  ])
 
   return (
     <div className="p-6 sticky top-30 border bg-white">
@@ -147,12 +158,14 @@ export const OrderSummary = ({
           </Text>
         </div>
 
-        <div className="flex justify-between">
-          <Text className="text-gray-600">Tax </Text>
-          <Text className="font-medium text-gray-900">
-            {formatPrice(estimatedTax)}
-          </Text>
-        </div>
+        {estimatedTax > 0 && (
+          <div className="flex justify-between">
+            <Text className="text-gray-600">Tax</Text>
+            <Text className="font-medium text-gray-900">
+              {formatPrice(estimatedTax)}
+            </Text>
+          </div>
+        )}
 
         {discountAmount > 0 && (
           <div className="flex justify-between">
