@@ -99,7 +99,7 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       // GUEST
       if (!isLogin) {
         const cart = getGuestCart()
-        const itemId = isProduct ? item.id : item.id
+        const itemId = item.id
         const existed = cart.find(
           (i) =>
             (isProduct && i.product?.id === itemId) ||
@@ -110,8 +110,10 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
           existed.quantity += quantity
         } else {
           cart.push({
+            id: itemId,
             ...(isProduct ? { product: item } : { roomset: item }),
             quantity,
+            type,
           } as any)
         }
 

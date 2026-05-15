@@ -105,12 +105,21 @@ export default function RegisterPage() {
               <span className="text-[14px] text-gray-600 font-bold">
                 {displayEmail}
               </span>
-              <Link
-                className="text-brand-mint underline font-bold text-[13px] hover:opacity-80 transition-opacity"
-                href="/login"
-              >
-                Use a Different Email
-              </Link>
+              <div className="flex gap-2 text-[13px]">
+                <Link
+                  className="text-brand-mint underline font-bold hover:opacity-80 transition-opacity"
+                  href="/login"
+                >
+                  Use a Different Email
+                </Link>
+                <span className="text-gray-400">•</span>
+                <Link
+                  className="text-brand-mint underline font-bold hover:opacity-80 transition-opacity"
+                  href="/forgot-password"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
             </div>
             <form onSubmit={handleFinalSubmit}>
               <div className="relative mb-3">
