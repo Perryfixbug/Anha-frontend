@@ -1,13 +1,53 @@
 'use client'
 
 import { useAddress } from '@/context/address-panel'
+import { useAuthContext } from '@/context/auth'
+import { userModel } from '@/services/models/userModel'
+import toast from 'react-hot-toast'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useState } from 'react'
 import { addressToString } from '@/utils/address-to-string'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Edit2 } from 'lucide-react'
 import clsx from 'clsx'
 
 export default function AddressSelector() {
-  const { openAdd, close } = useAddress()
-  const { deliveryTo, addresses, onChangeDeliveryTo } = useAddress()
+  const {
+    openAdd,
+    openEdit,
+    close,
+    deliveryTo,
+    addresses,
+    onChangeDeliveryTo,
+  } = useAddress()
+  const { fetchProfile } = useAuthContext()
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const [selectedDeleteId, setSelectedDeleteId] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleDeleteClick = (addressId: string) => {
+    setSelectedDeleteId(addressId)
+    setIsConfirmOpen(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!selectedDeleteId) return
+    setIsDeleting(true)
+    try {
+      const [, err] = await userModel.deleteMyAddress(selectedDeleteId)
+      if (err) {
+        toast.error(err.message || 'Không thể xóa địa chỉ')
+        return
+      }
+      await fetchProfile()
+      toast.success('Đã xóa địa chỉ')
+    } catch (e) {
+      window.location.reload()
+    } finally {
+      setIsDeleting(false)
+      setIsConfirmOpen(false)
+      setSelectedDeleteId(null)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -52,14 +92,24 @@ export default function AddressSelector() {
               {/* RIGHT (ONLY SELECTED) */}
               {isSelected && (
                 <div className="flex flex-col justify-between items-end">
-                  <Trash2
-                    className="cursor-pointer text-gray-500 hover:text-red-500"
-                    size={20}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      // delete logic here
-                    }}
-                  />
+                  <div className="flex gap-2">
+                    <Edit2
+                      className="cursor-pointer text-gray-500 hover:text-blue-500"
+                      size={20}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openEdit(add)
+                      }}
+                    />
+                    <Trash2
+                      className="cursor-pointer text-gray-500 hover:text-red-500"
+                      size={20}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteClick(String(add.id))
+                      }}
+                    />
+                  </div>
 
                   <button
                     className="bg-emerald-500 text-white px-4 py-1 rounded-full text-sm h-10"
@@ -83,6 +133,21 @@ export default function AddressSelector() {
       >
         + Add New Address
       </button>
+
+      <ConfirmDialog
+        cancelText="Cancel"
+        confirmText="Delete"
+        isLoading={isDeleting}
+        isOpen={isConfirmOpen}
+        message="Are you sure you want to delete this address? This action cannot be undone."
+        title="Delete Address"
+        isDangerous
+        onCancel={() => {
+          setIsConfirmOpen(false)
+          setSelectedDeleteId(null)
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

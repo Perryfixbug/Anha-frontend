@@ -27,9 +27,18 @@ export default function PaymentReturnPage() {
     fetchOrder()
   }, [public_order_id])
 
-  const tax = useMemo(
-    () => ((order?.totalAmount || 0) * (order?.tax_rate || 0)) / 100,
+  const itemSubtotal = useMemo(
+    () =>
+      order?.items.reduce(
+        (sum, item) => sum + Number(item.origin_price) * item.quantity,
+        0,
+      ) || 0,
     [order],
+  )
+
+  const tax = useMemo(
+    () => Math.round((itemSubtotal * (order?.tax_rate || 0)) / 100),
+    [itemSubtotal, order?.tax_rate],
   )
 
   const getItemImage = (item: any) => {
@@ -172,13 +181,15 @@ export default function PaymentReturnPage() {
                     : 'Pending'}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>Estimated Tax</span>
-                <span>{formatPrice(tax)}</span>
-              </div>
+              {tax > 0 && (
+                <div className="flex justify-between">
+                  <span>Estimated Tax</span>
+                  <span>{formatPrice(tax)}</span>
+                </div>
+              )}
               <div className="flex justify-between font-semibold text-base pt-2 border-t">
                 <span>Total</span>
-                <span>{formatPrice(order?.totalAmount || 0 + tax)}</span>
+                <span>{formatPrice(order?.totalAmount || 0)}</span>
               </div>
             </div>
           </div>

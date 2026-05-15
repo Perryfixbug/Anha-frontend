@@ -19,7 +19,7 @@ export default function AddressPanel() {
       </button>
 
       {mode === 'select' && <AddressSelector />}
-      {mode === 'add' && <AddressForm />}
+      {(mode === 'add' || mode === 'edit') && <AddressForm />}
     </div>
   )
 }

@@ -11,7 +11,6 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddress } from '@/context/address-panel'
-// import AddressPanel from '@/components/address/AddressPanel'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { CreateOrder } from '@/types'
@@ -23,11 +22,14 @@ const AddressPanel = dynamic(
   { ssr: false },
 )
 
+const TAX_RATE_PERCENT = 10
+
 export default function CartPageContent() {
   const router = useRouter()
   const { cartItems } = useCart()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [deliveryFee, setDeliveryFee] = useState(0)
   const { isOpen } = useAddress()
 
   // Get price for item based on type
@@ -41,35 +43,47 @@ export default function CartPageContent() {
     return 0
   }
 
-  const getItemTax = (item: any) => {
-    if (item.type === CartItemType.PRODUCT && item.product) {
-      return item.product.tax || 0
-    }
-    // Roomsets don't have tax
-    return 0
-  }
-
   // Calculate totals based on selected items
   const totals = useMemo(() => {
     let subtotal = 0
     let itemCount = 0
-    let estimatedTax = 0
 
     cartItems.forEach((item) => {
       if (selectedItems.has(item.id)) {
         const price = getItemPrice(item)
-        const tax = getItemTax(item)
         subtotal += price * item.quantity
         itemCount += item.quantity
-        estimatedTax += price * tax
       }
     })
+
+    const estimatedTax = subtotal * (TAX_RATE_PERCENT / 100)
 
     return {
       subtotal,
       itemCount,
-      estimatedTax,
+      estimatedTax: Math.round(estimatedTax),
+      taxRate: subtotal > 0 ? TAX_RATE_PERCENT : 0,
     }
+  }, [cartItems, selectedItems])
+
+  // ĐÃ SỬA: Loại bỏ toán tử 3 ngôi lồng nhau (no-nested-ternary)
+  const shippingItems = useMemo(() => {
+    return cartItems
+      .filter((item) => selectedItems.has(item.id))
+      .map((item) => {
+        let itemName = 'Item'
+
+        if (item.type === CartItemType.PRODUCT && item.product) {
+          itemName = item.product.name
+        } else if (item.type === CartItemType.ROOMSET && item.roomset) {
+          itemName = item.roomset.name
+        }
+
+        return {
+          name: itemName,
+          quantity: item.quantity,
+        }
+      })
   }, [cartItems, selectedItems])
 
   const handleSelectItem = (id: string, selected: boolean) => {
@@ -98,7 +112,9 @@ export default function CartPageContent() {
 
     setIsCheckingOut(true)
     const createOrder: CreateOrder = {
+      deliveryFee,
       items: [],
+      tax_rate: totals.taxRate,
     }
 
     selectedItems.forEach((id) => {
@@ -183,6 +199,7 @@ export default function CartPageContent() {
                   selectedItems={selectedItems}
                   onSaveForLater={(id) => {
                     // TODO: Implement save for later
+                    // eslint-disable-next-line no-console
                     console.log('Save for later:', id)
                   }}
                   onSelectAll={handleSelectAll}
@@ -196,10 +213,13 @@ export default function CartPageContent() {
               estimatedTax={totals.estimatedTax}
               isLoading={isCheckingOut}
               itemsCount={totals.itemCount}
+              shippingItems={shippingItems}
               subtotal={totals.subtotal}
               onCheckout={handleCheckout}
+              onDeliveryFeeChange={setDeliveryFee}
               onPromoCodeApply={async (code) => {
                 // TODO: Implement promo code validation
+                // eslint-disable-next-line no-console
                 console.log('Apply promo code:', code)
               }}
             />

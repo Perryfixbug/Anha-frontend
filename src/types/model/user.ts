@@ -13,6 +13,9 @@ export interface Address {
   district: string
   specific?: string
   is_default: boolean
+  province_id?: number
+  district_id?: number
+  ward_code?: string
 }
 
 export interface User {

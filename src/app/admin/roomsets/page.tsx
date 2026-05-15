@@ -101,6 +101,18 @@ const extractRoomProducts = (room?: RoomSet | null): RoomProductFormItem[] => {
     .filter(Boolean) as RoomProductFormItem[]
 }
 
+/** Số sản phẩm tải sẵn khi đã chọn loại phòng (lọc room_type ở client). */
+const PRODUCT_CATALOG_PAGE_SIZE = 100
+
+const extractProductsFromListResponse = (data: unknown): Product[] => {
+  if (!data) return []
+  if (Array.isArray(data)) return data as Product[]
+  const obj = data as { data?: unknown; items?: unknown }
+  if (Array.isArray(obj.data)) return obj.data as Product[]
+  if (Array.isArray(obj.items)) return obj.items as Product[]
+  return []
+}
+
 interface RoomTableProps {
   rooms: RoomSet[]
   loading: boolean
@@ -226,52 +238,78 @@ const RoomFormDialog = ({
 
   const isEditMode = Boolean(selectedRoom)
 
-  // Hàm tìm kiếm sản phẩm qua API
-  const handleSearchProducts = useCallback(async (query: string) => {
-    if (!query.trim()) {
-      setSearchedProducts([])
-      return
-    }
-
+  const loadProductsCatalog = useCallback(async () => {
     setProductSearchLoading(true)
     try {
       const [data, err] = await productModel.getAll({
-        search: query,
-        limit: 50,
         page: 1,
+        limit: PRODUCT_CATALOG_PAGE_SIZE,
       })
 
       if (err) {
-        console.error('Lỗi tìm kiếm sản phẩm:', err)
+        console.error('Lỗi tải danh sách sản phẩm:', err)
         setSearchedProducts([])
       } else {
-        const products = Array.isArray(data) ? data : data?.data || []
-        setSearchedProducts(products as Product[])
+        setSearchedProducts(extractProductsFromListResponse(data))
       }
     } catch (error) {
-      console.error('Lỗi khi tìm kiếm sản phẩm:', error)
+      console.error('Lỗi khi tải danh sách sản phẩm:', error)
       setSearchedProducts([])
     } finally {
       setProductSearchLoading(false)
     }
   }, [])
 
-  // Lấy available products từ selectedRoom.products hoặc từ kết quả tìm kiếm
+  // Tìm kiếm theo từ khóa; ô trống → tải lại catalog (giống lúc chọn loại phòng)
+  const handleSearchProducts = useCallback(
+    async (query: string) => {
+      if (!query.trim()) {
+        await loadProductsCatalog()
+        return
+      }
+
+      setProductSearchLoading(true)
+      try {
+        const [data, err] = await productModel.getAll({
+          search: query,
+          limit: 50,
+          page: 1,
+        })
+
+        if (err) {
+          console.error('Lỗi tìm kiếm sản phẩm:', err)
+          setSearchedProducts([])
+        } else {
+          setSearchedProducts(extractProductsFromListResponse(data))
+        }
+      } catch (error) {
+        console.error('Lỗi khi tìm kiếm sản phẩm:', error)
+        setSearchedProducts([])
+      } finally {
+        setProductSearchLoading(false)
+      }
+    },
+    [loadProductsCatalog],
+  )
+
+  const roomProductsFromSelection = useMemo(() => {
+    if (!isEditMode || !selectedRoom?.products) return [] as Product[]
+    return selectedRoom.products
+      .map((p) => p.product)
+      .filter(Boolean) as Product[]
+  }, [isEditMode, selectedRoom?.products])
+
+  // Gộp sản phẩm đang gắn room (sửa) với catalog / kết quả tìm kiếm
   const allAvailableProducts: Product[] = useMemo(() => {
-    // Nếu đang tìm kiếm, dùng kết quả tìm kiếm
-    if (searchedProducts.length > 0) {
-      return searchedProducts
+    const merged = new Map<string, Product>()
+    for (const p of roomProductsFromSelection) {
+      if (p?.public_id) merged.set(p.public_id, p)
     }
-
-    // Nếu là edit mode, lấy từ selectedRoom
-    if (isEditMode && selectedRoom?.products) {
-      return selectedRoom.products
-        .map((p) => p.product)
-        .filter(Boolean) as Product[]
+    for (const p of searchedProducts) {
+      if (p?.public_id) merged.set(p.public_id, p)
     }
-
-    return []
-  }, [searchedProducts, selectedRoom?.products, isEditMode])
+    return Array.from(merged.values())
+  }, [searchedProducts, roomProductsFromSelection])
 
   const productStockMap = useMemo(
     () =>
@@ -306,6 +344,11 @@ const RoomFormDialog = ({
       })),
     )
   }, [isOpen, selectedRoom])
+
+  useEffect(() => {
+    if (!isOpen || !roomTypeValue) return
+    loadProductsCatalog().catch(() => undefined)
+  }, [isOpen, roomTypeValue, loadProductsCatalog])
 
   useEffect(() => {
     return () => {

@@ -8,13 +8,21 @@ import { useEffect, useState } from 'react'
 import { addressToString } from '@/utils/address-to-string'
 import { useAddress } from '@/context/address-panel'
 import { ChevronDown } from 'lucide-react'
+import { shippingModel } from '@/services/models/shippingModel'
+
+interface ShippingSummaryItem {
+  name: string
+  quantity: number
+}
 
 interface OrderSummaryProps {
   itemsCount: number
   subtotal: number
   estimatedTax?: number
   discountAmount?: number
+  shippingItems?: ShippingSummaryItem[]
   onCheckout: () => void
+  onDeliveryFeeChange?: (deliveryFee: number) => void
   onPromoCodeApply?: (code: string) => void
   isLoading?: boolean
 }
@@ -24,16 +32,19 @@ export const OrderSummary = ({
   subtotal,
   estimatedTax = 0,
   discountAmount = 0,
+  shippingItems = [],
   onCheckout,
+  onDeliveryFeeChange,
   onPromoCodeApply,
   isLoading = false,
 }: OrderSummaryProps) => {
   const [promoCode, setPromoCode] = useState('')
   const [deliveryFee, setDeliveryFee] = useState(0)
+  const [isCalculatingFee, setIsCalculatingFee] = useState(false)
   const [isApplyingPromo, setIsApplyingPromo] = useState(false)
   const { openSelect, openAdd, deliveryTo } = useAddress()
 
-  const total = subtotal + estimatedTax - discountAmount
+  const total = subtotal + estimatedTax + deliveryFee - discountAmount
 
   const handlePromoApply = async () => {
     if (promoCode.trim() && onPromoCodeApply) {
@@ -48,10 +59,59 @@ export const OrderSummary = ({
 
   // Tính delivery fee khi đổi address
   useEffect(() => {
-    if (!deliveryTo) return
-    const mockDeliveryFee = 50000 //Sau làm order tự thêm
-    setDeliveryFee(mockDeliveryFee)
-  }, [deliveryTo])
+    let mounted = true
+
+    const fetchDeliveryFee = async () => {
+      if (
+        !deliveryTo?.district_id ||
+        !deliveryTo?.ward_code ||
+        shippingItems.length === 0
+      ) {
+        setDeliveryFee(0)
+        onDeliveryFeeChange?.(0)
+        return
+      }
+
+      setIsCalculatingFee(true)
+      const [fee, err] = await shippingModel.getFee({
+        to_district_id: deliveryTo.district_id,
+        to_ward_code: deliveryTo.ward_code,
+        insurance_value: 0,
+        items: shippingItems.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          height: 50,
+          length: 50,
+          weight: 50,
+          width: 50,
+        })),
+      })
+
+      if (!mounted) return
+
+      if (err || typeof fee !== 'number') {
+        console.error('Cannot calculate shipping fee:', err)
+        setDeliveryFee(50000)
+        onDeliveryFeeChange?.(50000)
+      } else {
+        setDeliveryFee(fee)
+        onDeliveryFeeChange?.(fee)
+      }
+      setIsCalculatingFee(false)
+    }
+
+    fetchDeliveryFee()
+
+    return () => {
+      mounted = false
+    }
+  }, [
+    deliveryTo?.district_id,
+    deliveryTo?.ward_code,
+    onDeliveryFeeChange,
+    shippingItems,
+    subtotal,
+  ])
 
   return (
     <div className="p-6 sticky top-30 border bg-white">
@@ -93,15 +153,19 @@ export const OrderSummary = ({
             )}
           </div>
 
-          <Text>{formatPrice(deliveryFee)}</Text>
-        </div>
-
-        <div className="flex justify-between">
-          <Text className="text-gray-600">Tax </Text>
-          <Text className="font-medium text-gray-900">
-            {formatPrice(estimatedTax)}
+          <Text>
+            {isCalculatingFee ? 'Calculating...' : formatPrice(deliveryFee)}
           </Text>
         </div>
+
+        {estimatedTax > 0 && (
+          <div className="flex justify-between">
+            <Text className="text-gray-600">Tax</Text>
+            <Text className="font-medium text-gray-900">
+              {formatPrice(estimatedTax)}
+            </Text>
+          </div>
+        )}
 
         {discountAmount > 0 && (
           <div className="flex justify-between">

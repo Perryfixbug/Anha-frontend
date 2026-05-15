@@ -12,16 +12,18 @@ import {
 } from 'react'
 import { useAuthContext } from './auth'
 
-type AddressMode = 'select' | 'add'
+type AddressMode = 'select' | 'add' | 'edit'
 
 interface AddressContextType {
   isOpen: boolean
   mode: AddressMode
   deliveryTo: Address | undefined
   addresses: Address[] | undefined
+  editingAddress: Address | undefined
   onChangeDeliveryTo: (add: Address) => void
   openSelect: () => void
   openAdd: () => void
+  openEdit: (address: Address) => void
   close: () => void
 }
 
@@ -43,6 +45,9 @@ export function AddressProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AddressMode>('select')
   const [addresses, setAddresses] = useState<Address[] | undefined>(undefined)
   const [deliveryTo, setDeliveryTo] = useState<Address | undefined>(undefined)
+  const [editingAddress, setEditingAddress] = useState<Address | undefined>(
+    undefined,
+  )
 
   const openSelect = useCallback(() => {
     setMode('select')
@@ -50,7 +55,14 @@ export function AddressProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const openAdd = useCallback(() => {
+    setEditingAddress(undefined)
     setMode('add')
+    setIsOpen(true)
+  }, [])
+
+  const openEdit = useCallback((address: Address) => {
+    setEditingAddress(address)
+    setMode('edit')
     setIsOpen(true)
   }, [])
 
@@ -75,9 +87,11 @@ export function AddressProvider({ children }: { children: ReactNode }) {
       mode,
       addresses,
       deliveryTo,
+      editingAddress,
       onChangeDeliveryTo,
       openSelect,
       openAdd,
+      openEdit,
       close,
     }),
     [
@@ -85,9 +99,11 @@ export function AddressProvider({ children }: { children: ReactNode }) {
       mode,
       openSelect,
       openAdd,
+      openEdit,
       close,
       addresses,
       deliveryTo,
+      editingAddress,
       onChangeDeliveryTo,
     ],
   )

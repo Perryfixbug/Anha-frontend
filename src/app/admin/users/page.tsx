@@ -87,13 +87,17 @@ export default function AdminUsersPage() {
     async (targetUser?: User | null) => {
       const user = targetUser || selectedUser
       if (!user) return
+      if (!user.public_id) {
+        toast.error('Thiếu public_id tài khoản, không thể chặn/mở chặn.')
+        return
+      }
 
       setIsSubmitting(true)
 
       const isCurrentlyBanned = isUserBlocked(user)
       const action = isCurrentlyBanned
-        ? userModel.unban(String(user.id))
-        : userModel.ban(String(user.id))
+        ? userModel.unban(String(user.public_id))
+        : userModel.ban(String(user.public_id))
 
       const [, err] = await action
       if (err) {
@@ -125,15 +129,15 @@ export default function AdminUsersPage() {
       role: rawData.role as ROLE,
     }
 
-    if (!selectedUser && String(rawData.password).length < 6) {
-      toast.error('Mật khẩu tối thiểu 6 ký tự!')
+    if (!selectedUser && String(rawData.password).length < 8) {
+      toast.error('Mật khẩu tối thiểu 8 ký tự!')
       setIsSubmitting(false)
       return
     }
     if (!selectedUser) userData.password = String(rawData.password)
 
     const action = selectedUser
-      ? userModel.update(userData, String(selectedUser.id))
+      ? userModel.update(userData, String(selectedUser.public_id))
       : userModel.create(userData)
     const [, err] = await action
 
@@ -148,9 +152,9 @@ export default function AdminUsersPage() {
   }
 
   const confirmDelete = async () => {
-    if (!selectedUser?.id) return
+    if (!selectedUser?.public_id) return
     setIsSubmitting(true)
-    const [, err] = await userModel.delete(String(selectedUser.id))
+    const [, err] = await userModel.delete(String(selectedUser.public_id))
     if (err) {
       toast.error(err.message || 'Xóa thất bại')
     } else {
@@ -346,7 +350,7 @@ export default function AdminUsersPage() {
                   id: 'input-password',
                   name: 'password',
                   type: 'password',
-                  minLength: 6,
+                  minLength: 8,
                   required: true,
                   placeholder: '••••••••',
                 },

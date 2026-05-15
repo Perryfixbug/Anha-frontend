@@ -281,26 +281,24 @@ const ProductFormDialog = ({
         return
       }
 
-      const targetId = selectedProduct?.public_id || selectedProduct?.id
-
       if (selectedProduct) {
-        const updateData: any = {
-          name: String(formData.get('name') || ''),
-          code: String(formData.get('code') || ''),
-          description: String(formData.get('description') || ''),
-          origin_price: Number(formData.get('origin_price')) || 0,
-          quantity: Number(formData.get('quantity')) || 0,
-          currency: String(formData.get('currency') || 'VNĐ'),
-          sales: Number(formData.get('sales')) || 0,
-          warranty: String(formData.get('warranty') || ''),
-          size: String(formData.get('size') || ''),
-          store: Number(formData.get('store')) || 1,
-          material: String(formData.get('material') || ''),
-          rate: Number(formData.get('rate')) || 5,
-          category: categoryName,
+        const targetPublicId = selectedProduct.public_id
+        if (!targetPublicId) {
+          toast.error('Thiếu public_id sản phẩm, không thể cập nhật.')
+          setIsSubmitting(false)
+          return
         }
 
-        const [, err] = await productModel.update(updateData, String(targetId))
+        const updateFd = new FormData(formElement)
+        const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
+        newFiles.forEach((file) => {
+          updateFd.append('images', file)
+        })
+
+        const [, err] = await productModel.updateWithFiles(
+          updateFd,
+          String(targetPublicId),
+        )
         if (err) throw new Error(err.message || 'Cập nhật thất bại')
         toast.success('Cập nhật thành công!')
       } else {
@@ -692,7 +690,7 @@ export default function AdminProductsPage() {
         .filter(Boolean) as string[]
       if (publicIds?.length > 0) await imageModel.deleteCloudinary(publicIds)
 
-      const [, err] = await productModel.delete(productToDelete.id)
+      const [, err] = await productModel.delete(String(targetId))
       if (err) throw new Error(err.message || 'Xóa thất bại')
 
       toast.success('Đã xóa sản phẩm')
