@@ -8,8 +8,26 @@ type Comment = {
   id: string
   content: string
   createdAt?: string
+  editedAt?: string | null
+  type?: string
   user?: CommentUser
   rate?: { value?: number; score?: number }
+  updates?: Comment[]
+}
+
+type RatingBreakdownRow = {
+  stars: number
+  count: number
+  percent: number
+}
+
+function canEditComment(comment: Comment) {
+  if (!comment.createdAt) return false
+
+  const editWindowMs =
+    comment.type === 'product_update' ? 15 * 60 * 1000 : 60 * 60 * 1000
+
+  return Date.now() - new Date(comment.createdAt).getTime() <= editWindowMs
 }
 
 export default function ProductReviewsSection({
@@ -29,6 +47,8 @@ export default function ProductReviewsSection({
   onDelete,
   savingEdit,
   deletingCommentId,
+  ratingBreakdown,
+  writeReviewLabel = 'Write a review',
 }: {
   isLogin: boolean
   currentUserId?: string
@@ -46,7 +66,31 @@ export default function ProductReviewsSection({
   onDelete: (id: string) => Promise<void>
   savingEdit: boolean
   deletingCommentId: string | null
+  ratingBreakdown?: RatingBreakdownRow[]
+  writeReviewLabel?: string
 }) {
+  const rows =
+    ratingBreakdown ||
+    [5, 4, 3, 2, 1].map((stars) => ({
+      count: comments.filter(
+        (comment) =>
+          Math.round(
+            Number(comment.rate?.value ?? comment.rate?.score ?? 0),
+          ) === stars,
+      ).length,
+      percent: commentCount
+        ? (comments.filter(
+            (comment) =>
+              Math.round(
+                Number(comment.rate?.value ?? comment.rate?.score ?? 0),
+              ) === stars,
+          ).length /
+            commentCount) *
+          100
+        : 0,
+      stars,
+    }))
+
   return (
     <section className="bg-[#FCFAF6] border-t border-gray-200 text-gray-800">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -72,19 +116,13 @@ export default function ProductReviewsSection({
           </div>
 
           <div className="flex flex-col gap-2 md:border-r border-gray-300 md:pr-14">
-            {[
-              { stars: 5, count: 160, percent: '59%' },
-              { stars: 4, count: 80, percent: '29%' },
-              { stars: 3, count: 25, percent: '9%' },
-              { stars: 2, count: 5, percent: '2%' },
-              { stars: 1, count: 2, percent: '1%' },
-            ].map((row, idx) => (
-              <div key={idx} className="flex items-center gap-3">
+            {rows.map((row) => (
+              <div key={row.stars} className="flex items-center gap-3">
                 <StarRating rating={row.stars} />
                 <div className="w-24 md:w-32 h-[8px] bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gray-800 rounded-full"
-                    style={{ width: row.percent }}
+                    style={{ width: `${row.percent}%` }}
                   />
                 </div>
                 <span className="w-6 text-sm text-gray-800 font-medium">
@@ -100,7 +138,7 @@ export default function ProductReviewsSection({
               type="button"
               onClick={onClickWriteReview}
             >
-              Write a review
+              {writeReviewLabel}
             </button>
           </div>
         </div>
@@ -227,17 +265,19 @@ export default function ProductReviewsSection({
                           ? new Date(comment.createdAt).toLocaleDateString()
                           : ''}
                       </span>
-                      {currentUserId && comment.user?.id === currentUserId && (
-                        <button
-                          className="text-xs font-semibold text-brand-mint hover:underline"
-                          type="button"
-                          onClick={() =>
-                            onStartEdit(comment.id, comment.content)
-                          }
-                        >
-                          Sửa
-                        </button>
-                      )}
+                      {currentUserId &&
+                        comment.user?.id === currentUserId &&
+                        canEditComment(comment) && (
+                          <button
+                            className="text-xs font-semibold text-brand-mint hover:underline"
+                            type="button"
+                            onClick={() =>
+                              onStartEdit(comment.id, comment.content)
+                            }
+                          >
+                            Sửa
+                          </button>
+                        )}
                     </div>
                   </div>
 
@@ -258,7 +298,7 @@ export default function ProductReviewsSection({
                       />
                       <div className="flex justify-end gap-3">
                         <button
-                          className="px-4 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="hidden px-4 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
                           disabled={deletingCommentId === comment.id}
                           type="button"
                           onClick={async () => onDelete(comment.id)}
@@ -284,9 +324,39 @@ export default function ProductReviewsSection({
                       </div>
                     </form>
                   ) : (
-                    <p className="text-sm text-gray-800 mt-2">
-                      {comment.content}
-                    </p>
+                    <>
+                      <p className="text-sm text-gray-800 mt-2">
+                        {comment.content}
+                      </p>
+                      {comment.editedAt && (
+                        <p className="mt-2 text-xs text-gray-400">
+                          ÄÃ£ chá»‰nh sá»­a
+                        </p>
+                      )}
+                      {comment.updates && comment.updates.length > 0 && (
+                        <div className="mt-5 space-y-4 border-l-2 border-brand-beige pl-4">
+                          {comment.updates.map((update) => (
+                            <div key={update.id}>
+                              <div className="flex items-center justify-between gap-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-brand-mint">
+                                  ÄÃ¡nh giÃ¡ bá»• sung
+                                </p>
+                                <span className="text-xs text-gray-400">
+                                  {update.createdAt
+                                    ? new Date(
+                                        update.createdAt,
+                                      ).toLocaleDateString()
+                                    : ''}
+                                </span>
+                              </div>
+                              <p className="mt-2 text-sm text-gray-800">
+                                {update.content}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               ))}

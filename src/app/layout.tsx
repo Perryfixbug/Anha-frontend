@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
 import ContextWrapper from '@/context/wrapper'
+import { AiAdvisorChat } from '@/components/AiAdvisorChat'
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
@@ -29,6 +30,7 @@ export default function RootLayout({
       >
         <ContextWrapper>
           {children}
+          <AiAdvisorChat />
         </ContextWrapper>
       </body>
     </html>

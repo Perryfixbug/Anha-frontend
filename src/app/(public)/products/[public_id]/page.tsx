@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { Product } from '@/types'
+import { Product, Rate } from '@/types'
 import client from '@/services/request/client'
 import { productModel } from '@/services/models/productModel'
 import { useAuthContext } from '@/context/auth'
@@ -14,13 +14,81 @@ import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSe
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
 import { ROUTES } from '@/constants/routes'
+import { saveRecentlyViewedProduct } from '@/libs/helpers/recentlyViewedProductsStorage'
 
+type ReviewComment = {
+  id: string
+  content: string
+  createdAt?: string
+  editedAt?: string | null
+  type?: string
+  user?: { id?: string; name?: string; avatar_url?: string }
+  rate?: { value?: number }
+  updates?: ReviewComment[]
+}
+
+function attachRatesToComments(comments: ReviewComment[], rates: Rate[]) {
+  return comments.map((comment) => {
+    const rate = rates.find((item) => item.user?.id === comment.user?.id)
+
+    return {
+      ...comment,
+      rate: rate ? { value: rate.value } : comment.rate,
+    }
+  })
+}
+
+function getAverageRating(rates: Rate[], fallback?: number) {
+  if (!rates.length) return Number(fallback) || 0
+
+  const total = rates.reduce((sum, rate) => sum + Number(rate.value || 0), 0)
+  return total / rates.length
+}
+
+function getRatingBreakdown(rates: Rate[]) {
+  return [5, 4, 3, 2, 1].map((stars) => {
+    const count = rates.filter(
+      (rate) => Math.round(Number(rate.value || 0)) === stars,
+    ).length
+
+    return {
+      count,
+      percent: rates.length ? (count / rates.length) * 100 : 0,
+      stars,
+    }
+  })
+}
+
+function canAddFollowUp(comment?: ReviewComment) {
+  if (!comment) return false
+
+  const updates = comment.updates || []
+  if (updates.length >= 3) return false
+  if (!updates.length) return true
+
+  const latestUpdate = [...updates].sort(
+    (first, second) =>
+      new Date(second.createdAt || 0).getTime() -
+      new Date(first.createdAt || 0).getTime(),
+  )[0]
+
+  return (
+    Date.now() - new Date(latestUpdate.createdAt || 0).getTime() >=
+    30 * 24 * 60 * 60 * 1000
+  )
+}
+
+function getWriteReviewLabel(currentUserReview?: ReviewComment) {
+  if (!currentUserReview) return 'Write a review'
+  return canAddFollowUp(currentUserReview)
+    ? 'Add follow-up'
+    : 'Follow-up locked'
+}
 
 function getGalleryImages(product?: Product | null): string[] {
   if (!product) return []
   if (product.images?.length) {
-    return [...product.images]
-      .map((img) => img.image_url)
+    return [...product.images].map((img) => img.image_url)
   }
   return product.image_url ? [product.image_url] : []
 }
@@ -33,7 +101,8 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState<Product | null>(null)
   const [similar, setSimilar] = useState<Product[]>([])
-  const [comments, setComments] = useState<any[]>([])
+  const [comments, setComments] = useState<ReviewComment[]>([])
+  const [rates, setRates] = useState<Rate[]>([])
   const [isWritingReview, setIsWritingReview] = useState(false)
   const [reviewText, setReviewText] = useState('')
   const [reviewRating, setReviewRating] = useState(5)
@@ -41,7 +110,9 @@ export default function ProductDetailPage() {
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null)
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(
+    null,
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
@@ -49,6 +120,12 @@ export default function ProductDetailPage() {
   const [weightOpen, setWeightOpen] = useState(false)
   const [shippingOpen, setShippingOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
+
+  useEffect(() => {
+    if (!isLogin || !public_id) return
+
+    saveRecentlyViewedProduct(public_id)
+  }, [isLogin, public_id])
 
   useEffect(() => {
     if (!public_id) return
@@ -95,21 +172,34 @@ export default function ProductDetailPage() {
     const fetchComments = async () => {
       if (!product || !isLogin) {
         setComments([])
+        setRates([])
         return
       }
 
       try {
-        const [commentData] = await client.get('/comments', {
-          type: 'product',
-          refId: String(product.id),
-        })
-        if (Array.isArray(commentData)) {
-          setComments(commentData)
+        const [[commentData], [rateData]] = await Promise.all([
+          client.get('/comments', {
+            type: 'product',
+            refId: String(product.id),
+          }),
+          client.get('/rates', {
+            productId: String(product.id),
+          }),
+        ])
+        const nextRates = Array.isArray(rateData) ? (rateData as Rate[]) : []
+        const nextComments = Array.isArray(commentData)
+          ? (commentData as ReviewComment[])
+          : []
+
+        setRates(nextRates)
+        if (nextComments.length > 0) {
+          setComments(attachRatesToComments(nextComments, nextRates))
         } else {
           setComments([])
         }
       } catch {
         setComments([])
+        setRates([])
       }
     }
 
@@ -117,6 +207,16 @@ export default function ProductDetailPage() {
   }, [product, isLogin])
 
   const galleryImages = useMemo(() => getGalleryImages(product), [product])
+  const averageRating = useMemo(
+    () => getAverageRating(rates, product?.rate),
+    [product?.rate, rates],
+  )
+  const ratingBreakdown = useMemo(() => getRatingBreakdown(rates), [rates])
+  const currentUserReview = useMemo(
+    () => comments.find((comment) => comment.user?.id === user?.id),
+    [comments, user?.id],
+  )
+  const isWritingFollowUp = Boolean(currentUserReview)
 
   useEffect(() => {
     if (galleryImages.length > 0) {
@@ -290,19 +390,53 @@ export default function ProductDetailPage() {
       <SimilarProductsSection products={similar} />
 
       <WriteReviewForm
+        hideRating={isWritingFollowUp}
         isLogin={isLogin}
         open={isWritingReview}
         rating={reviewRating}
         submitting={submittingReview}
         text={reviewText}
+        title={
+          isWritingFollowUp
+            ? 'ThÃªm Ä‘Ã¡nh giÃ¡ bá»• sung'
+            : 'Viáº¿t review cho sáº£n pháº©m nÃ y'
+        }
         onChangeRating={setReviewRating}
         onChangeText={setReviewText}
         onClose={() => setIsWritingReview(false)}
         onSubmit={async () => {
           if (!product || !user) return
+          if (currentUserReview && !canAddFollowUp(currentUserReview)) return
           setSubmittingReview(true)
           try {
-            await client.post('/rates', {
+            if (currentUserReview) {
+              const [created] = await client.post('/comments', {
+                content: reviewText,
+                parentId: currentUserReview.id,
+                type: 'product_update',
+              })
+
+              if (created) {
+                setComments((prev) =>
+                  prev.map((comment) =>
+                    comment.id === currentUserReview.id
+                      ? {
+                          ...comment,
+                          updates: [
+                            ...(comment.updates || []),
+                            created as ReviewComment,
+                          ],
+                        }
+                      : comment,
+                  ),
+                )
+                setReviewText('')
+                setIsWritingReview(false)
+              }
+              return
+            }
+
+            const [rate] = await client.post('/rates', {
               productId: product.id,
               value: reviewRating,
             })
@@ -314,7 +448,34 @@ export default function ProductDetailPage() {
               product: product.id,
             })
             if (created) {
-              setComments((prev) => [created, ...prev])
+              const nextRate = rate as Rate | undefined
+              const nextRates = nextRate
+                ? [
+                    nextRate,
+                    ...rates.filter(
+                      (item) => item.user?.id !== nextRate.user?.id,
+                    ),
+                  ]
+                : rates
+
+              setRates(nextRates)
+              setComments((prev) => {
+                const nextComment = attachRatesToComments(
+                  [created],
+                  nextRates,
+                )[0]
+                const existingIndex = prev.findIndex(
+                  (comment) => comment.id === nextComment.id,
+                )
+
+                if (existingIndex >= 0) {
+                  return prev.map((comment, index) =>
+                    index === existingIndex ? nextComment : comment,
+                  )
+                }
+
+                return [nextComment, ...prev]
+              })
               setReviewText('')
               setReviewRating(5)
               setIsWritingReview(false)
@@ -334,14 +495,19 @@ export default function ProductDetailPage() {
         editingCommentId={editingCommentId}
         isLogin={isLogin}
         mockReviewPhotos={[]}
-        productRate={product.rate}
+        productRate={averageRating}
+        ratingBreakdown={ratingBreakdown}
         savingEdit={savingEdit}
+        writeReviewLabel={getWriteReviewLabel(currentUserReview)}
         onCancelEdit={() => {
           setEditingCommentId(null)
           setEditText('')
         }}
         onChangeEditText={setEditText}
-        onClickWriteReview={() => setIsWritingReview(true)}
+        onClickWriteReview={() => {
+          if (currentUserReview && !canAddFollowUp(currentUserReview)) return
+          setIsWritingReview(true)
+        }}
         onDelete={async (commentId) => {
           const ok = window.confirm('Bạn có chắc muốn xóa review này không?')
           if (!ok) return
@@ -349,7 +515,11 @@ export default function ProductDetailPage() {
           try {
             const [res] = await client.delete(`/comments/${commentId}`)
             if (res) {
+              await client.delete(`/rates/product/${product.id}`)
               setComments((prev) => prev.filter((c) => c.id !== commentId))
+              setRates((prev) =>
+                prev.filter((rate) => rate.user?.id !== user?.id),
+              )
               setEditingCommentId(null)
               setEditText('')
             }

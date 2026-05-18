@@ -13,6 +13,8 @@ export default function WriteReviewForm({
   onChangeText,
   onSubmit,
   submitting,
+  hideRating = false,
+  title,
 }: {
   open: boolean
   isLogin: boolean
@@ -23,6 +25,8 @@ export default function WriteReviewForm({
   onChangeText: (value: string) => void
   onSubmit: () => Promise<void>
   submitting: boolean
+  hideRating?: boolean
+  title?: string
 }) {
   if (!open) return null
 
@@ -47,6 +51,7 @@ export default function WriteReviewForm({
               await onSubmit()
             }}
           >
+            {title && <p className="sr-only">{title}</p>}
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold text-gray-900">
@@ -65,7 +70,7 @@ export default function WriteReviewForm({
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className={hideRating ? 'hidden' : 'flex items-center gap-3'}>
               <StarRating rating={rating} />
               <select
                 className="border border-gray-300 rounded px-2 py-1 text-sm"

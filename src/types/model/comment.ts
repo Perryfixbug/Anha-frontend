@@ -8,6 +8,8 @@ export interface Comment {
   type: string
   refId: string | null
   product?: Product | null
+  updates?: Comment[]
+  editedAt?: string | null
   createdAt: string
   updatedAt: string
 }
