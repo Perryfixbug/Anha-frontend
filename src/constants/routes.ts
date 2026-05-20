@@ -19,6 +19,7 @@ export const ROUTES = {
   ADMIN_PRODUCTS: '/admin/products',
   ADMIN_USERS: '/admin/users',
   ADMIN_ROOMS: '/admin/rooms',
+  ADMIN_BANNERS: '/admin/banners',
   CART: '/cart',
   CHECKOUT: '/checkout',
   MY_ORDERS: '/account?tab=orders',

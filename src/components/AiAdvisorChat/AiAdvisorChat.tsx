@@ -48,6 +48,25 @@ type ChatMessage = {
   response?: AdvisorResponse
 }
 
+function getAdvisorErrorMessage(message?: string) {
+  if (!message) {
+    return 'Mình chưa thể tư vấn lúc này. Bạn thử lại sau ít phút nhé.'
+  }
+
+  const normalizedMessage = message.toLowerCase()
+
+  if (
+    normalizedMessage.includes('429') ||
+    normalizedMessage.includes('quota') ||
+    normalizedMessage.includes('rate-limit') ||
+    normalizedMessage.includes('rate limit')
+  ) {
+    return 'Dịch vụ AI đang tạm quá tải hoặc hết hạn mức. Bạn thử lại sau ít phút nhé.'
+  }
+
+  return message
+}
+
 const starterMessage: ChatMessage = {
   id: 'starter',
   role: 'assistant',
@@ -179,9 +198,7 @@ export default function AiAdvisorChat() {
         {
           id: `assistant-error-${Date.now()}`,
           role: 'assistant',
-          text:
-            error?.message ||
-            'Mình chưa thể tư vấn lúc này. Bạn thử lại sau ít phút nhé.',
+          text: getAdvisorErrorMessage(error?.message),
         },
       ])
       return
@@ -228,7 +245,7 @@ export default function AiAdvisorChat() {
 
   const handleAddToCart = async (product: AdvisorProduct) => {
     await addToCart(
-      product as any,
+      product.id,
       1,
       product.type === 'roomset' ? CartItemType.ROOMSET : CartItemType.PRODUCT,
     )

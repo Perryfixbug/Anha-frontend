@@ -33,17 +33,17 @@ type OrderStatus = 'pending' | 'confirm' | 'shipping' | 'done' | 'failed'
 type StatusFilter = 'all' | OrderStatus
 
 const ORDER_STATUSES: { label: string; value: OrderStatus }[] = [
-  { label: 'Pending', value: 'pending' },
-  { label: 'Confirmed', value: 'confirm' },
-  { label: 'Shipping', value: 'shipping' },
-  { label: 'Completed', value: 'done' },
-  { label: 'Failed', value: 'failed' },
+  { label: 'Chờ xử lý', value: 'pending' },
+  { label: 'Đã xác nhận', value: 'confirm' },
+  { label: 'Đang giao', value: 'shipping' },
+  { label: 'Hoàn tất', value: 'done' },
+  { label: 'Thất bại', value: 'failed' },
 ]
 
 const formatDate = (value?: Date | string | null) => {
-  if (!value) return 'Not updated'
+  if (!value) return 'Chưa cập nhật'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Not updated'
+  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật'
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     hour: '2-digit',
@@ -56,18 +56,18 @@ const formatDate = (value?: Date | string | null) => {
 const getStatusLabel = (status?: string) =>
   ORDER_STATUSES.find((item) => item.value === status)?.label ||
   status ||
-  'Unknown'
+  'Không rõ'
 
 const getCustomerText = (order: Order) =>
-  order.user?.name || order.user?.email || 'Unknown customer'
+  order.user?.name || order.user?.email || 'Khách hàng không rõ'
 
 const getOrderItemsText = (order: Order) => {
   const items = order.items || []
-  if (!items.length) return 'No items'
+  if (!items.length) return 'Không có sản phẩm'
   return items
     .map(
       (item) =>
-        `${item.product?.name || item.roomset?.name || 'Item'} x${
+        `${item.product?.name || item.roomset?.name || 'Sản phẩm'} x${
           item.quantity
         }`,
     )
@@ -84,6 +84,13 @@ export default function AdminOrdersPage() {
   const { user } = useAuthContext()
   const canDelete = user?.role === ROLE.ADMIN
   const [orders, setOrders] = useState<Order[]>([])
+  const [totalItems, setTotalItems] = useState(0)
+  const [stats, setStats] = useState({
+    completed: 0,
+    revenue: 0,
+    shipping: 0,
+    total: 0,
+  })
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -95,14 +102,34 @@ export default function AdminOrdersPage() {
 
   const loadOrders = useCallback(async () => {
     setLoading(true)
-    const [data, error] = await orderModel.getAllNoPaginate()
+    const [data, error] = await orderModel.getAll({
+      limit: PAGE_SIZE,
+      page,
+      search: searchTerm || undefined,
+      sortBy: 'createdAt',
+      order: 'DESC',
+      status: statusFilter === 'all' ? undefined : statusFilter,
+    })
     if (error) {
-      toast.error(error.message || 'Could not load orders')
+      toast.error(error.message || 'Không thể tải đơn hàng')
       setOrders([])
     } else {
-      setOrders(data || [])
+      setOrders((data as any)?.data || [])
+      setTotalItems((data as any)?.meta?.total || 0)
     }
     setLoading(false)
+  }, [page, searchTerm, statusFilter])
+
+  const loadStats = useCallback(async () => {
+    const [data] = await orderModel.getStats()
+    if (data) {
+      setStats({
+        completed: data.completed || 0,
+        revenue: data.revenue || 0,
+        shipping: data.shipping || 0,
+        total: data.total || 0,
+      })
+    }
   }, [])
 
   useEffect(() => {
@@ -110,55 +137,14 @@ export default function AdminOrdersPage() {
   }, [loadOrders])
 
   useEffect(() => {
+    loadStats()
+  }, [loadStats])
+
+  useEffect(() => {
     setPage(1)
   }, [searchTerm, statusFilter])
 
-  const filteredOrders = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase()
-    return orders.filter((order) => {
-      const matchesStatus =
-        statusFilter === 'all' || order.status === statusFilter
-      const searchable = [
-        order.code,
-        order.public_id,
-        order.user?.name,
-        order.user?.email,
-        order.user?.phone,
-        getOrderItemsText(order),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-
-      return (
-        matchesStatus &&
-        (!normalizedSearch || searchable.includes(normalizedSearch))
-      )
-    })
-  }, [orders, searchTerm, statusFilter])
-
-  const paginatedOrders = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filteredOrders.slice(start, start + PAGE_SIZE)
-  }, [filteredOrders, page])
-
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE)),
-    [filteredOrders.length],
-  )
-
-  const stats = useMemo(() => {
-    return orders.reduce(
-      (result, order) => {
-        result.total += 1
-        result.revenue += Number(order.totalAmount || 0)
-        if (order.status === 'shipping') result.shipping += 1
-        if (order.status === 'done') result.completed += 1
-        return result
-      },
-      { completed: 0, revenue: 0, shipping: 0, total: 0 },
-    )
-  }, [orders])
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
 
   const openOrderDetail = useCallback((order: Order) => {
     setSelectedOrder(order)
@@ -172,16 +158,11 @@ export default function AdminOrdersPage() {
         order.public_id,
       )
       if (error) {
-        toast.error(error.message || 'Could not update order')
+        toast.error(error.message || 'Không thể cập nhật đơn hàng')
       } else {
-        toast.success('Order status updated')
-        setOrders((current) =>
-          current.map((item) =>
-            item.public_id === order.public_id
-              ? updatedOrder || { ...item, status }
-              : item,
-          ),
-        )
+        toast.success('Đã cập nhật trạng thái đơn hàng')
+        loadOrders()
+        loadStats()
         setSelectedOrder((current) =>
           current?.public_id === order.public_id
             ? updatedOrder || { ...current, status }
@@ -190,38 +171,37 @@ export default function AdminOrdersPage() {
       }
       setSubmittingOrderId(null)
     },
-    [],
+    [loadOrders, loadStats],
   )
 
   const handleDeleteOrder = useCallback(
     async (order: Order) => {
       if (!canDelete) {
-        toast.error('Only admin can delete orders')
+        toast.error('Chỉ quản trị viên được xóa đơn hàng')
         return
       }
-      if (!window.confirm(`Delete order ${order.code || order.public_id}?`))
+      if (!window.confirm(`Xóa đơn hàng ${order.code || order.public_id}?`))
         return
 
       setSubmittingOrderId(order.public_id)
       const [, error] = await orderModel.delete(order.public_id)
       if (error) {
-        toast.error(error.message || 'Could not delete order')
+        toast.error(error.message || 'Không thể xóa đơn hàng')
       } else {
-        toast.success('Order deleted')
-        setOrders((current) =>
-          current.filter((item) => item.public_id !== order.public_id),
-        )
+        toast.success('Đã xóa đơn hàng')
+        loadOrders()
+        loadStats()
         setSelectedOrder(null)
       }
       setSubmittingOrderId(null)
     },
-    [canDelete],
+    [canDelete, loadOrders, loadStats],
   )
 
   const columns = useMemo(
     () => [
       {
-        name: 'Order',
+        name: 'Đơn hàng',
         render: (order: Order) => (
           <div className="min-w-[150px] text-left">
             <p className="font-bold text-slate-900">
@@ -234,19 +214,19 @@ export default function AdminOrdersPage() {
         ),
       },
       {
-        name: 'Customer',
+        name: 'Khách hàng',
         render: (order: Order) => (
           <div className="min-w-[170px] text-left">
             <p className="font-bold text-slate-900">{getCustomerText(order)}</p>
             <p className="mt-1 truncate text-[11px] text-slate-500">
-              {order.user?.email || order.user?.phone || 'No contact'}
+              {order.user?.email || order.user?.phone || 'Chưa có liên hệ'}
             </p>
           </div>
         ),
       },
       {
         className: 'max-w-[240px]',
-        name: 'Items',
+        name: 'Sản phẩm',
         render: (order: Order) => (
           <p className="max-w-[240px] truncate text-sm font-medium text-slate-600">
             {getOrderItemsText(order)}
@@ -254,7 +234,7 @@ export default function AdminOrdersPage() {
         ),
       },
       {
-        name: 'Total',
+        name: 'Tổng tiền',
         render: (order: Order) => (
           <p className="font-bold text-slate-900">
             {formatPrice(order.totalAmount || 0)}
@@ -262,7 +242,7 @@ export default function AdminOrdersPage() {
         ),
       },
       {
-        name: 'Status',
+        name: 'Trạng thái',
         render: (order: Order) => (
           <select
             className="w-[150px] rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
@@ -287,14 +267,14 @@ export default function AdminOrdersPage() {
         ),
       },
       {
-        name: 'Payment / Actions',
+        name: 'Thanh toán / Thao tác',
         render: (order: Order) => (
           <div className="flex min-w-[150px] items-center gap-2">
             <Badge
               className="px-2 py-0.5 text-[10px] font-bold"
               type={order.payment_status === 'paid' ? 'success' : 'warning'}
             >
-              {order.payment_status || order.payment_method || 'Payment'}
+              {order.payment_status || order.payment_method || 'Thanh toán'}
             </Badge>
             <button
               className="p-2 text-slate-400 transition-colors hover:text-brand-mint"
@@ -330,26 +310,26 @@ export default function AdminOrdersPage() {
     <div className="mx-auto max-w-[1200px] space-y-6">
       <AdminPageHeader
         actionIcon={<RefreshCw className="h-5 w-5 stroke-[2.5px]" />}
-        actionLabel={loading ? 'DANG TAI...' : 'LAM MOI'}
-        description="Theo doi don hang, trang thai thanh toan va van chuyen."
-        title="QUAN LY DON HANG"
+        actionLabel={loading ? 'ĐANG TẢI...' : 'LÀM MỚI'}
+        description="Theo dõi đơn hàng, trạng thái thanh toán và vận chuyển."
+        title="QUẢN LÝ ĐƠN HÀNG"
         onAction={loadOrders}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminMetricCard
           icon={<ShoppingBag className="h-5 w-5" />}
-          label="Tong don"
+          label="Tổng đơn"
           value={stats.total}
         />
         <AdminMetricCard
           icon={<PackageCheck className="h-5 w-5" />}
-          label="Hoan tat"
+          label="Hoàn tất"
           value={stats.completed}
         />
         <AdminMetricCard
           icon={<Truck className="h-5 w-5" />}
-          label="Dang giao"
+          label="Đang giao"
           value={stats.shipping}
         />
         <AdminMetricCard label="Doanh thu" value={formatPrice(stats.revenue)} />
@@ -358,11 +338,11 @@ export default function AdminOrdersPage() {
       <AdminSearchToolbar
         filters={[
           {
-            ariaLabel: 'Loc theo trang thai',
+            ariaLabel: 'Lọc theo trạng thái',
             id: 'status-filter',
             value: statusFilter,
             onChange: (value) => setStatusFilter(value as StatusFilter),
-            allLabel: 'Tat ca trang thai',
+            allLabel: 'Tất cả trạng thái',
             allValue: 'all',
             options: ORDER_STATUSES.map((status) => ({
               label: status.label,
@@ -371,10 +351,10 @@ export default function AdminOrdersPage() {
             widthClassName: 'sm:w-72',
           },
         ]}
-        resultCount={filteredOrders.length}
-        resultLabel="don hang"
-        searchAriaLabel="Tim kiem don hang"
-        searchPlaceholder="Tim theo ma don, khach hang, email, san pham..."
+        resultCount={totalItems}
+        resultLabel="đơn hàng"
+        searchAriaLabel="Tìm kiếm đơn hàng"
+        searchPlaceholder="Tìm theo mã đơn, khách hàng, email, sản phẩm..."
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
       />
@@ -384,14 +364,10 @@ export default function AdminOrdersPage() {
         totalPages={totalPages}
         onPageChange={setPage}
       >
-        <Table
-          columns={columns}
-          data={paginatedOrders}
-          isFirstLoading={loading}
-        />
-        {!loading && filteredOrders.length === 0 && (
+        <Table columns={columns} data={orders} isFirstLoading={loading} />
+        {!loading && orders.length === 0 && (
           <div className="border-t border-slate-100 p-8 text-center text-sm font-medium text-slate-500">
-            Khong tim thay don hang phu hop.
+            Không tìm thấy đơn hàng phù hợp.
           </div>
         )}
       </AdminTableSection>
@@ -467,23 +443,23 @@ function OrderDetailContent({
 
       <div className="space-y-5 p-8">
         <section className="grid gap-3 md:grid-cols-4">
-          <InfoTile label="Khach hang" value={getCustomerText(order)} />
+          <InfoTile label="Khách hàng" value={getCustomerText(order)} />
           <InfoTile
-            label="Tong tien"
+            label="Tổng tiền"
             value={formatPrice(order.totalAmount || 0)}
           />
           <InfoTile
-            label="Thanh toan"
-            value={order.payment_status || order.payment_method || 'Payment'}
+            label="Thanh toán"
+            value={order.payment_status || order.payment_method || 'Thanh toán'}
           />
-          <InfoTile label="Ngay tao" value={formatDate(order.createdAt)} />
+          <InfoTile label="Ngày tạo" value={formatDate(order.createdAt)} />
         </section>
 
         <section className="rounded-md border border-slate-200 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wide text-slate-900">
-                Trang thai xu ly
+                Trạng thái xử lý
               </h3>
               <div className="mt-2">
                 <Badge
@@ -518,11 +494,12 @@ function OrderDetailContent({
 
         <section className="rounded-md border border-slate-200 p-4">
           <h3 className="text-sm font-black uppercase tracking-wide text-slate-900">
-            San pham
+            Sản phẩm
           </h3>
           <div className="mt-3 divide-y divide-slate-100">
             {(order.items || []).map((item) => {
-              const name = item.product?.name || item.roomset?.name || 'Item'
+              const name =
+                item.product?.name || item.roomset?.name || 'Sản phẩm'
               const image =
                 item.product?.image_url ||
                 item.product?.images?.[0]?.image_url ||
@@ -543,7 +520,7 @@ function OrderDetailContent({
                       {name}
                     </p>
                     <p className="mt-1 text-xs font-medium text-slate-500">
-                      So luong: {item.quantity}
+                      Số lượng: {item.quantity}
                     </p>
                   </div>
                   <p className="text-sm font-bold text-slate-900">
@@ -565,7 +542,7 @@ function OrderDetailContent({
               onClick={() => onDelete(order)}
             >
               <Trash2 className="h-4 w-4" />
-              Xoa don hang
+              Xóa đơn hàng
             </button>
           </div>
         )}

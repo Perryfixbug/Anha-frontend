@@ -4,7 +4,7 @@ import Model from '../request/model'
 import client from '../request/client'
 
 export class RoomModel extends Model<Room> {
-  protected readonly url = '/rooms'
+  protected readonly url = '/roomsets'
 
   findAll = (): Promise<[Room[] | undefined, RequestError | undefined]> => {
     return this.getAllNoPaginate()

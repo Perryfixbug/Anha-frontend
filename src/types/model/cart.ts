@@ -1,10 +1,18 @@
 import { Product } from './product'
+import { Room } from './room'
+
+export enum CartItemType {
+  PRODUCT = 'PRODUCT',
+  ROOMSET = 'ROOMSET',
+}
 
 export interface CartItem {
   id: string
   public_id: string
-  product: Product
+  product?: Product
+  roomset?: Room
   quantity: number
+  type: CartItemType
 }
 
 export interface Cart {

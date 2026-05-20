@@ -5,14 +5,21 @@ export enum ROLE {
 }
 
 export interface Address {
-  id: string;
-  name: string;
-  phone: string;
-  city: string;
-  ward: string;
-  street: string;
-  specific?: string;
-  is_default: boolean;
+  id: string
+  name: string
+  phone: string
+  city: string
+  district?: string
+  ward: string
+  street: string
+  specific?: string
+  is_default: boolean
+  province_id?: number | null
+  district_id?: number | null
+  ward_code?: string | null
+  lat?: number | null
+  lng?: number | null
+  distance_km?: number | null
 }
 
 export interface User {
@@ -32,7 +39,7 @@ export interface User {
   background_url: string | null
   createdAt: Date | string
   updatedAt: Date | string
-  
+
   // Optional/Computed fields used in UI (some might be from previous schema versions)
   avatar?: string
   title?: string

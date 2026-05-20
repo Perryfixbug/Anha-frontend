@@ -1,13 +1,59 @@
+import Link from 'next/link'
+
 import { categoryModel } from '@/services/models/categoryModel'
 import { prettyString } from '@/utils/string'
-import Link from 'next/link'
+
+type DropdownItem = {
+  name: string
+  slug?: string
+  thumbnail_url?: string | null
+}
+
+const renderCategoryList = (categories: DropdownItem[]) => {
+  if (!categories.length) {
+    return (
+      <div className="rounded-sm bg-[#F3E8DA] p-4 text-sm font-medium text-brand-gray">
+        No categories available yet
+      </div>
+    )
+  }
+
+  return (
+    <ul className="grid grid-cols-1 gap-3">
+      {categories.map((item) => (
+        <li key={item.name} className="transition-colors hover:text-brand-mint">
+          <Link
+            className="block"
+            href={`/categories/${encodeURIComponent(item.name)}`}
+          >
+            <div className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-[#F3E8DA]">
+              <div className="h-12 w-16 shrink-0 overflow-hidden rounded-sm bg-[#EFE5D7]">
+                {item.thumbnail_url ? (
+                  <img
+                    alt={prettyString(item.name)}
+                    className="h-full w-full object-cover"
+                    src={item.thumbnail_url}
+                  />
+                ) : null}
+              </div>
+              <span className="block text-[14px] font-medium text-brand-dark transition-all hover:font-bold">
+                {prettyString(item.name)}
+              </span>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default async function ProductDropdown() {
   const [dropdown, error] = await categoryModel.getDropdownCategories()
+
   if (error || !dropdown) {
     return (
-      <div className="absolute top-full left-0 hidden group-hover:block pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
-        <div className="flex bg-[#FDF4E8] shadow-lg border border-black/10 min-w-[500px] overflow-hidden rounded-sm p-6">
+      <div className="absolute left-0 top-full hidden pt-2 animate-in fade-in slide-in-from-top-1 duration-200 group-hover:block">
+        <div className="flex min-w-[500px] overflow-hidden rounded-sm border border-black/10 bg-[#FDF4E8] p-6 shadow-lg">
           <div className="w-full text-center text-red-500">
             Failed to load categories
           </div>
@@ -16,50 +62,34 @@ export default async function ProductDropdown() {
     )
   }
 
+  const defaultCategories =
+    Object.values(dropdown).find((categories) => categories.length > 0) || []
+
   return (
-    <div className="absolute top-full left-0 hidden group-hover:block pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
-      {/* Khung hình chữ nhật lớn kết hợp 2 vùng */}
-      <div className="flex bg-[#FDF4E8] shadow-lg border border-black/10 min-w-[500px] overflow-hidden rounded-sm">
-        {/* CỘT TRÁI: Danh mục chính */}
+    <div className="absolute left-0 top-full hidden pt-2 animate-in fade-in slide-in-from-top-1 duration-200 group-hover:block">
+      <div className="relative flex min-w-[625px] overflow-hidden rounded-sm border border-black/10 bg-[#FDF4E8] shadow-lg">
         <div className="w-1/3 border-r border-black/5 py-2">
           {Object.entries(dropdown).map(([roomType, categories]) => (
             <div
               key={roomType}
-              className="group/sub px-6 py-3 hover:bg-[#F3E8DA] cursor-pointer transition-colors"
+              className="group/sub cursor-pointer px-6 py-3 transition-colors hover:bg-[#F3E8DA]"
             >
-              <span className="text-[14px] font-medium text-brand-dark group-hover/sub:font-bold">
+              <Link
+                className="block text-[14px] font-medium text-brand-dark group-hover/sub:font-bold"
+                href={`/categories/${encodeURIComponent(roomType)}`}
+              >
                 {prettyString(roomType)}
-              </span>
+              </Link>
 
-              {/* VÙNG PHẢI: Hiển thị nội dung tương ứng khi hover cột trái */}
-              <div className="absolute top-0 right-0 w-2/3 h-full hidden group-hover/sub:block bg-[#FDF4E8] p-6 animate-in fade-in duration-150">
-                <ul className="space-y-4">
-                  {categories.map((item) => {
-                    const content = (
-                      <span className="text-[14px] text-brand-dark hover:font-bold cursor-pointer transition-all block">
-                        {prettyString(item.name)}
-                      </span>
-                    )
-                    return (
-                      <li key={item.name} className="hover:text-brand-mint transition-colors">
-                        <Link
-                          className="block"
-                          href={`/categories/${encodeURIComponent(item.name)}`}
-                        >
-                          {content}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
+              <div className="absolute right-0 top-0 z-10 hidden h-full w-2/3 bg-[#FDF4E8] p-6 animate-in fade-in duration-150 group-hover/sub:block">
+                {renderCategoryList(categories)}
               </div>
             </div>
           ))}
         </div>
 
-        {/* VÙNG TRỐNG MẶC ĐỊNH BÊN PHẢI (Khi chưa hover vào mục nào cụ thể) */}
-        <div className="w-2/3 p-6 text-gray-400 text-[13px] italic">
-          Select a category to view products
+        <div className="w-2/3 bg-[#FDF4E8] p-6">
+          {renderCategoryList(defaultCategories)}
         </div>
       </div>
     </div>

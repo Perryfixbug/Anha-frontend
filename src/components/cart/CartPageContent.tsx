@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useCart } from '@/context/cart'
 import { useRouter } from 'next/navigation'
 import { ROUTES } from '@/constants/routes'
@@ -12,14 +12,24 @@ import { ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddress } from '@/context/address-panel'
 import AddressPanel from '@/components/address/AddressPanel'
+import { paymentModel } from '@/services/models/paymentModel'
+import { orderModel } from '@/services/models/orderModel'
+import { CartItemType, CreateOrder } from '@/types'
+import client from '@/services/request/client'
 
 export default function CartPageContent() {
   const router = useRouter()
   const { cartItems } = useCart()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [isCheckingOut, setIsCheckingOut] = useState(false)
-  const deliveryFee = 0
+  const [deliveryFee, setDeliveryFee] = useState(0)
+  const [isLoadingDeliveryFee, setIsLoadingDeliveryFee] = useState(false)
   const { deliveryTo, isOpen } = useAddress()
+
+  const selectedCartItems = useMemo(
+    () => cartItems.filter((item) => selectedItems.has(item.id)),
+    [cartItems, selectedItems],
+  )
 
   // Calculate totals based on selected items
   const totals = useMemo(() => {
@@ -27,20 +37,73 @@ export default function CartPageContent() {
     let itemCount = 0
     let estimatedTax = 0
 
-    cartItems.forEach((item) => {
-      if (selectedItems.has(item.id)) {
-        subtotal += item.product.real_price * item.quantity
-        itemCount += item.quantity
-        estimatedTax += item.product.real_price * item.product.tax
-      }
+    selectedCartItems.forEach((item) => {
+      const price =
+        item.type === CartItemType.ROOMSET
+          ? item.roomset?.origin_price || 0
+          : item.product?.real_price || 0
+      const taxRate =
+        item.type === CartItemType.PRODUCT ? Number(item.product?.tax || 0) : 0
+
+      subtotal += price * item.quantity
+      itemCount += item.quantity
+      estimatedTax += price * item.quantity * (taxRate / 100)
     })
 
     return {
       subtotal,
       itemCount,
-      estimatedTax,
+      estimatedTax: Math.round(estimatedTax),
+      taxRate: subtotal > 0 ? (estimatedTax / subtotal) * 100 : 0,
     }
-  }, [cartItems, selectedItems])
+  }, [selectedCartItems])
+
+  useEffect(() => {
+    if (!deliveryTo || selectedCartItems.length === 0) {
+      setDeliveryFee(0)
+      setIsLoadingDeliveryFee(false)
+      return undefined
+    }
+
+    if (!deliveryTo.district_id || !deliveryTo.ward_code) {
+      setDeliveryFee(0)
+      setIsLoadingDeliveryFee(false)
+      return undefined
+    }
+
+    let mounted = true
+
+    const loadDeliveryFee = async () => {
+      setIsLoadingDeliveryFee(true)
+
+      const [fee, feeError] = await client.post('/shipping/ghn/fee', {
+        insurance_value: Math.round(totals.subtotal),
+        items: selectedCartItems.map((item) => ({
+          name:
+            item.type === CartItemType.ROOMSET
+              ? item.roomset?.name || 'Room set'
+              : item.product?.name || 'Product',
+          quantity: item.quantity,
+        })),
+        to_district_id: deliveryTo.district_id,
+        to_ward_code: String(deliveryTo.ward_code),
+      })
+
+      if (!mounted) return
+
+      if (feeError) {
+        toast.error(feeError.message || 'Could not calculate delivery fee')
+      }
+      setDeliveryFee(Number(fee || 0))
+      setIsLoadingDeliveryFee(false)
+    }
+
+    loadDeliveryFee()
+
+    return () => {
+      mounted = false
+    }
+  }, [deliveryTo, selectedCartItems, totals.subtotal])
 
   const handleSelectItem = (id: string, selected: boolean) => {
     const newSelected = new Set(selectedItems)
@@ -66,12 +129,22 @@ export default function CartPageContent() {
       return
     }
 
+    if (!deliveryTo) {
+      toast.error('Please select a delivery address before checkout')
+      return
+    }
+
+    if (isLoadingDeliveryFee) {
+      toast.error('Delivery fee is still loading. Please try again in a moment')
+      return
+    }
+
     setIsCheckingOut(true)
     const createOrder: CreateOrder = {
       deliveryFee,
       deliveryTo,
       items: [],
-      tax_rate: totals.taxRate,
+      tax_rate: Number(totals.taxRate.toFixed(2)),
     }
 
     selectedItems.forEach((id) => {
@@ -97,8 +170,8 @@ export default function CartPageContent() {
       return
     }
 
-    const [order, orderErr] = await orderModel.create(createOrder)
-    if (orderErr) {
+    const [order, orderErr] = await orderModel.createOrder(createOrder)
+    if (orderErr || !order) {
       toast.error('Something went wrong during checkout')
       setIsCheckingOut(false)
       return
@@ -165,8 +238,9 @@ export default function CartPageContent() {
 
             {/* Order Summary */}
             <OrderSummary
+              deliveryFee={deliveryFee}
               estimatedTax={totals.estimatedTax}
-              isLoading={isCheckingOut}
+              isLoading={isCheckingOut || isLoadingDeliveryFee}
               itemsCount={totals.itemCount}
               subtotal={totals.subtotal}
               onCheckout={handleCheckout}

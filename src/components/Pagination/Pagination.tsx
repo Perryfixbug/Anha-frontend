@@ -51,7 +51,7 @@ export function Pagination({
     <div className="mt-12 flex justify-center items-center gap-2">
       <button
         aria-label="Previous Page"
-        className="flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         disabled={currentPage === 1}
         onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
       >
@@ -70,7 +70,7 @@ export function Pagination({
           ) : (
             <button
               key={p}
-              className={`w-10 h-10 rounded-xl text-sm font-black transition-all ${
+              className={`w-10 h-10 rounded-md text-sm font-black transition-all ${
                 currentPage === p
                   ? 'bg-brand-mint text-white shadow-lg shadow-brand-mint/20'
                   : 'bg-white border border-slate-200 text-slate-500 hover:border-brand-mint hover:text-brand-mint'
@@ -85,7 +85,7 @@ export function Pagination({
 
       <button
         aria-label="Next Page"
-        className="flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         disabled={currentPage === totalPages}
         onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
       >

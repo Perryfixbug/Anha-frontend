@@ -761,6 +761,7 @@ const DeleteConfirmDialog = ({
 export default function AdminRoomPage() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [availableProducts, setAvailableProducts] = useState<Product[]>([])
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -776,7 +777,14 @@ export default function AdminRoomPage() {
     setLoading(true)
 
     const [roomsRes, productsRes] = await Promise.all([
-      roomModel.getAllNoPaginate(),
+      roomModel.getAll({
+        limit: PAGE_SIZE,
+        page,
+        room_type: roomTypeFilter || undefined,
+        search: searchTerm || undefined,
+        sortBy: 'id',
+        order: 'DESC',
+      }),
       productModel.getAll({ page: 1, limit: 500, sortBy: 'id', order: 'DESC' }),
     ])
 
@@ -786,7 +794,11 @@ export default function AdminRoomPage() {
     if (roomError) {
       toast.error(roomError.message || 'Lỗi tải danh sách room')
     } else if (roomData) {
-      setRooms(roomData)
+      const items = Array.isArray(roomData)
+        ? roomData
+        : (roomData as any)?.items || (roomData as any)?.data || []
+      setRooms(items)
+      setTotalItems((roomData as any)?.meta?.total || items.length)
     }
 
     if (productError) {
@@ -799,7 +811,7 @@ export default function AdminRoomPage() {
     }
 
     setLoading(false)
-  }, [])
+  }, [page, roomTypeFilter, searchTerm])
 
   useEffect(() => {
     loadRooms()
@@ -809,25 +821,7 @@ export default function AdminRoomPage() {
     setPage(1)
   }, [searchTerm, roomTypeFilter])
 
-  /* ---------- Filtering & Pagination ---------- */
-  const normalizedSearchTerm = String(searchTerm || '').toLowerCase()
-
-  const filteredRooms = rooms.filter((room) => {
-    const roomName = String(room?.name || '').toLowerCase()
-    const roomCode = String(room?.code || '').toLowerCase()
-
-    const matchSearch =
-      roomName.includes(normalizedSearchTerm) ||
-      roomCode.includes(normalizedSearchTerm)
-    const matchType = roomTypeFilter ? room.room_type === roomTypeFilter : true
-    return matchSearch && matchType
-  })
-
-  const paginatedRooms = filteredRooms.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
-  )
-  const totalPages = Math.ceil(filteredRooms.length / PAGE_SIZE)
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
 
   /* ---------- Actions ---------- */
   const handleAddRoom = () => {
@@ -857,7 +851,7 @@ export default function AdminRoomPage() {
       setIsDeleteOpen(false)
 
       // Giữ UX nhất quán với trang product: nếu xóa item cuối của trang thì lùi trang.
-      if (paginatedRooms.length === 1 && page > 1) {
+      if (rooms.length === 1 && page > 1) {
         setPage((prev) => prev - 1)
       } else {
         loadRooms()
@@ -889,7 +883,7 @@ export default function AdminRoomPage() {
             })),
           },
         ]}
-        resultCount={filteredRooms.length}
+        resultCount={totalItems}
         resultLabel="bộ phòng"
         searchAriaLabel="Tìm kiếm bộ phòng"
         searchPlaceholder="Tìm kiếm bộ phòng..."
@@ -903,7 +897,7 @@ export default function AdminRoomPage() {
       >
         <RoomTable
           loading={loading}
-          rooms={paginatedRooms}
+          rooms={rooms}
           onDelete={handleDeleteRoom}
           onEdit={handleEditRoom}
         />

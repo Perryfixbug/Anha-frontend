@@ -7,6 +7,7 @@ import { Product, Rate } from '@/types'
 import client from '@/services/request/client'
 import { productModel } from '@/services/models/productModel'
 import { useAuthContext } from '@/context/auth'
+import { orderModel } from '@/services/models/orderModel'
 import ProductDetailBreadcrumb from '@/components/ProductDetail/ProductDetailBreadcrumb'
 import ProductGallery from '@/components/ProductDetail/ProductGallery'
 import ProductInfoPanel from '@/components/ProductDetail/ProductInfoPanel'
@@ -120,6 +121,7 @@ export default function ProductDetailPage() {
   const [weightOpen, setWeightOpen] = useState(false)
   const [shippingOpen, setShippingOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
+  const [canReviewProduct, setCanReviewProduct] = useState(false)
 
   useEffect(() => {
     if (!isLogin || !public_id) return
@@ -206,6 +208,42 @@ export default function ProductDetailPage() {
     fetchComments()
   }, [product, isLogin])
 
+  useEffect(() => {
+    if (!product || !isLogin) {
+      setCanReviewProduct(false)
+      return
+    }
+
+    let mounted = true
+
+    const checkReviewEligibility = async () => {
+      const [orders] = await orderModel.getMyOrders()
+      if (!mounted) return
+
+      const hasCompletedPurchase = (orders || []).some((order) => {
+        if (String(order.status || '').toLowerCase() !== 'done') return false
+
+        return (order.items || []).some((item) => {
+          if (item.product?.id === product.id) return true
+
+          return (item.roomset?.products || []).some(
+            (roomProduct) =>
+              roomProduct.product?.id === product.id ||
+              roomProduct.product_id === product.id,
+          )
+        })
+      })
+
+      setCanReviewProduct(hasCompletedPurchase)
+    }
+
+    checkReviewEligibility()
+
+    return () => {
+      mounted = false
+    }
+  }, [product, isLogin])
+
   const galleryImages = useMemo(() => getGalleryImages(product), [product])
   const averageRating = useMemo(
     () => getAverageRating(rates, product?.rate),
@@ -217,6 +255,20 @@ export default function ProductDetailPage() {
     [comments, user?.id],
   )
   const isWritingFollowUp = Boolean(currentUserReview)
+
+  useEffect(() => {
+    if (!comments.length || typeof window === 'undefined') return
+
+    const targetId = window.location.hash.replace('#', '')
+    if (!targetId) return
+
+    window.requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    })
+  }, [comments])
 
   useEffect(() => {
     if (galleryImages.length > 0) {
@@ -487,6 +539,7 @@ export default function ProductDetailPage() {
       />
 
       <ProductReviewsSection
+        canWriteReview={Boolean(currentUserReview) || canReviewProduct}
         commentCount={comments.length}
         comments={comments}
         currentUserId={user?.id}
@@ -505,6 +558,7 @@ export default function ProductDetailPage() {
         }}
         onChangeEditText={setEditText}
         onClickWriteReview={() => {
+          if (!currentUserReview && !canReviewProduct) return
           if (currentUserReview && !canAddFollowUp(currentUserReview)) return
           setIsWritingReview(true)
         }}

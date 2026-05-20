@@ -14,8 +14,16 @@ class CategoryModel extends Model<Category> {
     return client.get(`${this.url}/all`, params)
   }
 
-  getDropdownCategories = (): Promise<[DropdownCategory | undefined, RequestError | undefined]> => {
+  getDropdownCategories = (): Promise<
+    [DropdownCategory | undefined, RequestError | undefined]
+  > => {
     return client.get(`${this.url}/dropdown`)
+  }
+
+  getOne = (
+    slug: string,
+  ): Promise<[Category | undefined, RequestError | undefined]> => {
+    return client.get(`${this.url}/${slug}`)
   }
 }
 

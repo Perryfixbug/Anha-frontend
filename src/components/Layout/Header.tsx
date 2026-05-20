@@ -1,14 +1,9 @@
 import Link from 'next/link'
-import {
-  Search,
-  Bell,
-  ChevronDown,
-} from 'lucide-react'
+import { Search, Bell, ChevronDown } from 'lucide-react'
 import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
 import ProfileSection from './ProfileSection'
 import CartButton from '../cart/CartButton'
-
 
 export default function Header() {
   return (
@@ -25,24 +20,24 @@ export default function Header() {
 
           <nav className="hidden xl:flex items-center gap-8 text-[16px] font-medium text-brand-dark">
             <div className="group relative py-2">
-              <Link
+              <button
                 className="hover:font-bold transition-all flex items-center gap-1"
-                href="/products"
+                type="button"
               >
                 Products{' '}
                 <ChevronDown className="w-4 h-4 opacity-50 group-hover:rotate-180 transition-transform" />
-              </Link>
+              </button>
               <ProductDropdown />
             </div>
 
             <div className="group relative py-2">
-              <Link
+              <button
                 className="hover:font-bold transition-all flex items-center gap-1"
-                href="/rooms"
+                type="button"
               >
                 Rooms{' '}
                 <ChevronDown className="w-4 h-4 opacity-50 group-hover:rotate-180 transition-transform" />
-              </Link>
+              </button>
               <RoomMegaMenu />
             </div>
 

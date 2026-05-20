@@ -1,14 +1,14 @@
-"use client"
+'use client'
 
-import { CartItem } from "@/types"
-import { formatPrice } from "@/utils/format-price"
-import { Checkbox } from "@/components/Checkbox"
-import { Text } from "@/components/Text"
-import { Heart } from "lucide-react"
-import Image from "next/image"
-import StarRating from "../StarRating/StarRating"
-import UpdateQuantitySection from "./UpdateQuantitySection"
-import { RemoveFromCartButton } from "./RemoveFromCartButton"
+import { CartItem } from '@/types'
+import { formatPrice } from '@/utils/format-price'
+import { Checkbox } from '@/components/Checkbox'
+import { Text } from '@/components/Text'
+import { Heart } from 'lucide-react'
+import Image from 'next/image'
+import StarRating from '../StarRating/StarRating'
+import UpdateQuantitySection from './UpdateQuantitySection'
+import { RemoveFromCartButton } from './RemoveFromCartButton'
 
 interface CartItemCardProps {
   item: CartItem
@@ -23,8 +23,14 @@ export const CartItemCard = ({
   onSelect,
   onSaveForLater,
 }: CartItemCardProps) => {
-  const { product, public_id, quantity } = item
-  const discountedPrice = product.origin_price * (1 - (product.sales || 0) / 100)
+  const { product, public_id, quantity, roomset } = item
+  const name = product?.name || roomset?.name || 'Cart item'
+  const description = product?.description || roomset?.description || ''
+  const images = product?.images || roomset?.images || []
+  const originalPrice = product?.origin_price || roomset?.origin_price || 0
+  const discount = product?.sales || roomset?.room_discount || 0
+  const discountedPrice = originalPrice * (1 - discount / 100)
+  const rating = Number(product?.rate || roomset?.rate) || 4.5
 
   return (
     <div className="p-4 mb-4 bg-white">
@@ -39,11 +45,11 @@ export const CartItemCard = ({
 
         {/* Product Image */}
         <div className="relative size-40 flex-shrink-0 rounded-lg overflow-hidden">
-          {product.images && product.images.length > 0 ? (
+          {images.length > 0 ? (
             <Image
-              alt={product.name}
+              alt={name}
               className="object-cover"
-              src={product.images?.[0].image_url || "/placeholder.jpg"}
+              src={images?.[0]?.image_url || '/placeholder.jpg'}
               fill
             />
           ) : (
@@ -57,12 +63,8 @@ export const CartItemCard = ({
         <div className="flex-1">
           {/* Info */}
           <div className="mb-6">
-            <h3 className="font-semibold text-gray-900">
-              {product.name}
-            </h3>
-            <h1 className="text-gray-500 text-sm">
-              {product.description}
-            </h1>
+            <h3 className="font-semibold text-gray-900">{name}</h3>
+            <h1 className="text-gray-500 text-sm">{description}</h1>
           </div>
 
           {/* Price */}
@@ -70,31 +72,32 @@ export const CartItemCard = ({
             <Text className="text-lg font-bold text-brand-mint">
               {formatPrice(discountedPrice)}
             </Text>
-            {product.sales > 0 && (
+            {discount > 0 && (
               <Text className="text-sm text-gray-500 line-through">
-                {formatPrice(product.origin_price)}
+                {formatPrice(originalPrice)}
               </Text>
             )}
           </div>
 
           {/* Star rating */}
           <div className="flex items-center gap-2">
-            <StarRating rating={Number(product.rate) || 4.5} />
+            <StarRating rating={rating} />
             <span className="text-gray-500 text-xs font-light">
-              ({product.reviews || 120})
+              ({product?.reviews || 120})
             </span>
           </div>
 
           <div className="flex gap-2 mt-1">
             <h1 className="font-bold text-sm">Delivery fee:</h1>
-            <span className="text-sm text-gray-500">
-              {formatPrice(50000)}
-            </span>
+            <span className="text-sm text-gray-500">{formatPrice(50000)}</span>
           </div>
 
           {/* Quantity and Actions */}
           <div className="flex items-center gap-4 mt-3">
-            <UpdateQuantitySection publicItemId={public_id} quantity={quantity} />
+            <UpdateQuantitySection
+              publicItemId={public_id}
+              quantity={quantity}
+            />
 
             {/* Save for Later */}
             {onSaveForLater && (

@@ -1825,6 +1825,19 @@ function ProfileReviewsList({ reviews }: { reviews: ProfileReview[] }) {
                 <p className="mt-3 text-sm leading-6 text-[#704635]">
                   {review.content}
                 </p>
+
+                {product && (
+                  <div className="mt-4">
+                    <Link
+                      className="inline-flex h-9 items-center rounded-md border border-brand-mint px-4 text-xs font-semibold text-brand-mint transition hover:bg-brand-mint hover:text-white"
+                      href={`${ROUTES.productDetail(
+                        product.public_id,
+                      )}#review-${review.id}`}
+                    >
+                      To review
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           </article>

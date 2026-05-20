@@ -48,6 +48,7 @@ const isUserBlocked = (user?: User | null) => {
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([])
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -65,14 +66,22 @@ export default function AdminUsersPage() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
-    const [data, requestError] = await userModel.getAll({ limit: 100 })
+    const [data, requestError] = await userModel.getAll({
+      limit: PAGE_SIZE,
+      page,
+      role: roleFilter === 'all' ? undefined : roleFilter,
+      search: searchTerm || undefined,
+      sortBy: 'createdAt',
+      order: 'DESC',
+    })
     if (requestError) {
       toast.error(requestError.message || 'Lỗi tải dữ liệu')
     } else if (data) {
       setUsers(extractUsers(data))
+      setTotalItems((data as any)?.meta?.total || 0)
     }
     setLoading(false)
-  }, [])
+  }, [page, roleFilter, searchTerm])
 
   useEffect(() => {
     loadUsers()
@@ -161,25 +170,7 @@ export default function AdminUsersPage() {
     setIsSubmitting(false)
   }
 
-  const filteredUsers = useMemo(() => {
-    return users.filter((u) => {
-      const matchSearch =
-        u.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchRole = roleFilter === 'all' || u.role === roleFilter
-      return matchSearch && matchRole
-    })
-  }, [users, searchTerm, roleFilter])
-
-  const paginatedUsers = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filteredUsers.slice(start, start + PAGE_SIZE)
-  }, [filteredUsers, page])
-
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE)),
-    [filteredUsers.length],
-  )
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
 
   const columns = useMemo(
     () => [
@@ -366,9 +357,9 @@ export default function AdminUsersPage() {
               defaultValue: selectedUser?.role || ROLE.USER,
             },
             options: [
-              { value: ROLE.USER, label: 'User' },
-              { value: ROLE.MANAGER, label: 'Manager' },
-              { value: ROLE.ADMIN, label: 'Admin' },
+              { value: ROLE.USER, label: 'Người dùng' },
+              { value: ROLE.MANAGER, label: 'Quản lý' },
+              { value: ROLE.ADMIN, label: 'Quản trị viên' },
             ],
           },
         ],
@@ -406,7 +397,7 @@ export default function AdminUsersPage() {
             widthClassName: 'sm:w-72',
           },
         ]}
-        resultCount={filteredUsers.length}
+        resultCount={totalItems}
         resultLabel="thành viên"
         searchAriaLabel="Tìm kiếm thành viên"
         searchPlaceholder="Tìm theo tên hoặc email..."
@@ -419,11 +410,7 @@ export default function AdminUsersPage() {
         totalPages={totalPages}
         onPageChange={setPage}
       >
-        <Table
-          columns={columns}
-          data={paginatedUsers}
-          isFirstLoading={loading}
-        />
+        <Table columns={columns} data={users} isFirstLoading={loading} />
       </AdminTableSection>
 
       {/* MODAL CHI TIẾT */}

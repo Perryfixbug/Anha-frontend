@@ -1,7 +1,6 @@
+import { redirect } from 'next/navigation'
+import { ROUTES } from '@/constants/routes'
+
 export default function CheckoutPage() {
-  return (
-    <div>
-      <h1>Checkout</h1>
-    </div>
-  );
+  redirect(ROUTES.CART)
 }

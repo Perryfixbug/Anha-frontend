@@ -55,13 +55,13 @@ export default function PaymentReturnPage() {
       return (
         item.product.image_url ||
         item.product.images?.[0].image_url ||
-        '/place_holder.jpg'
+        '/placeholder.jpg'
       )
     }
     if (item.type === OrderProductType.ROOMSET && item.roomset) {
-      return item.roomset.images?.[0].image_url || '/place_holder.jpg'
+      return item.roomset.images?.[0].image_url || '/placeholder.jpg'
     }
-    return '/place_holder.jpg'
+    return '/placeholder.jpg'
   }
 
   const getItemName = (item: any) => {
@@ -180,15 +180,11 @@ export default function PaymentReturnPage() {
             <div className="mt-4 text-sm space-y-2">
               <div className="flex justify-between">
                 <span>Item Subtotal</span>
-                <span>{formatPrice(order?.totalAmount || 0)}</span>
+                <span>{formatPrice(itemSubtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Delivery fee</span>
-                <span>
-                  {order?.shipping?.fee
-                    ? formatPrice(order.shipping.fee)
-                    : 'Pending'}
-                </span>
+                <span>{formatPrice(order?.shipping?.fee ?? 0)}</span>
               </div>
               {tax > 0 && (
                 <div className="flex justify-between">

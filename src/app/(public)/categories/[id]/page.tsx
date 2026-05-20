@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { Product } from '@/types'
 import { productModel } from '@/services/models/productModel'
+import { categoryModel } from '@/services/models/categoryModel'
 import { CategoryHero } from '@/components/Category/CategoryHero'
 import { CategoryToolbar } from '@/components/Category/CategoryToolbar'
 import { CategoryFilter } from '@/components/Category/CategoryFilter'
@@ -13,9 +14,100 @@ import {
   CategoryExplore,
   CategoryExploreItem,
 } from '@/components/CategoryExplore/CategoryExplore'
+import { Pagination } from '@/components/Pagination/Pagination'
 
 const PAGE_SIZE = 8
 const MAX_FILTER_PRICE = 100_000_000
+
+const ROOM_TYPE_LABELS: Record<string, string> = {
+  living_room: 'Living Room',
+  bedroom: 'Bedroom',
+  dining_room: 'Dining Room',
+  home_office: 'Home Office',
+}
+
+const normalizeRoomType = (value: string) => {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[-\s]+/g, '_')
+  return ROOM_TYPE_LABELS[normalized] ? normalized : null
+}
+
+const roomTypePath = (roomType: string) =>
+  `/categories/${encodeURIComponent(roomType)}`
+
+const STATIC_CATEGORY_THUMBNAILS: Record<string, string> = {
+  sofa: 'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/sofa.jpg',
+  'coffee table':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/coffee-table.jpg',
+  'coffee-table':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/coffee-table.jpg',
+  'tv stand':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/tv-stand.jpg',
+  'tv-stand':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/tv-stand.jpg',
+  armchair:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/armchair.jpg',
+  bookshelf:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/bookshelf.jpg',
+  bed: 'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/bed.jpg',
+  wardrobe:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/wardrobe.jpg',
+  nightstand:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/nightstand.jpg',
+  dresser:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dresser.jpg',
+  mattress:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/mattress.jpg',
+  'dining table':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dining-table.jpg',
+  'dining-table':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dining-table.jpg',
+  'dining chair':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dining-chair.jpg',
+  'dining-chair':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dining-chair.jpg',
+  sideboard:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/sideboard.jpg',
+  'bar stool':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/bar-stool.jpg',
+  'bar-stool':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/bar-stool.jpg',
+  'dinnerware cabinet':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dinnerware-cabinet.jpg',
+  'dinnerware-cabinet':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dinnerware-cabinet.jpg',
+  desk: 'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/desk.jpg',
+  'office chair':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/office-chair.jpg',
+  'office-chair':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/office-chair.jpg',
+  'storage cabinet':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/storage-cabinet.jpg',
+  'storage-cabinet':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/storage-cabinet.jpg',
+  'office bookshelf':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/office-bookshelf.jpg',
+  'office-bookshelf':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/office-bookshelf.jpg',
+  'desk lamp':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/desk-lamp.jpg',
+  'desk-lamp':
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/desk-lamp.jpg',
+  living_room:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/sofa.jpg',
+  bedroom:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/bed.jpg',
+  dining_room:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/dining-table.jpg',
+  home_office:
+    'https://res.cloudinary.com/djzmxvnvw/image/upload/w_960,c_fill,g_auto,f_auto,q_auto/v1779203739/desk.jpg',
+}
+
+function getStaticCategoryThumbnail(value: string): string | null {
+  return STATIC_CATEGORY_THUMBNAILS[value.trim().toLowerCase()] || null
+}
 
 function getFirstImageUrl(product: Product): string | null {
   if (product.images?.length) {
@@ -30,9 +122,12 @@ function getFirstImageUrl(product: Product): string | null {
 export default function CategoryListPage() {
   const params = useParams()
   const id = decodeURIComponent(params?.id as string)
+  const roomType = normalizeRoomType(id)
+  const pageTitle = roomType ? ROOM_TYPE_LABELS[roomType] : id
 
   const [productsRaw, setProductsRaw] = useState<Product[]>([])
   const [allProducts, setAllProducts] = useState<Product[]>([])
+  const [categoryData, setCategoryData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -110,6 +205,7 @@ export default function CategoryListPage() {
     () => products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     [products, page],
   )
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE))
 
   useEffect(() => {
     if (!id) return
@@ -119,10 +215,18 @@ export default function CategoryListPage() {
         setLoading(true)
         setError(null)
 
-        // 1. Sản phẩm theo category hiện tại
+        if (roomType) {
+          setCategoryData(null)
+        } else {
+          const [catInfo] = await categoryModel.getOne(id)
+          setCategoryData(catInfo)
+        }
+
+        // 1. Sản phẩm theo category hiện tại hoặc room type cha
         const [catData, catErr] = await productModel.getAll({
           limit: 100,
-          category: id,
+          category: roomType ? undefined : id,
+          room_type: roomType || undefined,
           sortBy: 'id',
           order: 'DESC',
         } as any)
@@ -168,14 +272,19 @@ export default function CategoryListPage() {
     }
 
     load()
-  }, [id])
+  }, [id, roomType])
 
   useEffect(() => {
     setPage(1)
-  }, [sortBy, inStockOnly, outOfStockOnly, minPrice, maxPrice])
+  }, [productsRaw, sortBy, inStockOnly, outOfStockOnly, minPrice, maxPrice])
 
   const firstProduct = productsRaw[0] || null
-  const bannerImage = firstProduct ? getFirstImageUrl(firstProduct) : null
+  const bannerImage =
+    categoryData?.thumbnail_url ||
+    (roomType ? getStaticCategoryThumbnail(roomType) : null) ||
+    getStaticCategoryThumbnail(id) ||
+    firstProduct?.category?.thumbnail_url ||
+    (firstProduct ? getFirstImageUrl(firstProduct) : null)
   const bannerImageSrc = bannerImage || '/placeholder.jpg'
 
   // Logic cho Explore Other Categories (giữ ở trang chính)
@@ -184,9 +293,11 @@ export default function CategoryListPage() {
 
     // Current category
     items.push({
-      name: id,
+      name: pageTitle,
       image: bannerImageSrc,
-      href: `/categories/${encodeURIComponent(id)}`,
+      href: roomType
+        ? roomTypePath(roomType)
+        : `/categories/${encodeURIComponent(id)}`,
       isCurrent: true,
     })
 
@@ -203,7 +314,8 @@ export default function CategoryListPage() {
 
     others.forEach((p) => {
       const catName = p.category!.name
-      const img = getFirstImageUrl(p) || bannerImageSrc
+      const img =
+        p.category?.thumbnail_url || getFirstImageUrl(p) || bannerImageSrc
       items.push({
         name: catName,
         image: img,
@@ -213,15 +325,7 @@ export default function CategoryListPage() {
     })
 
     return items
-  }, [allProducts, bannerImageSrc, id])
-
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <p className="text-brand-dark font-medium">Loading...</p>
-      </div>
-    )
-  }
+  }, [allProducts, bannerImageSrc, id, pageTitle, roomType])
 
   if (error) {
     return (
@@ -243,7 +347,7 @@ export default function CategoryListPage() {
 
   return (
     <div className="bg-[#FCF8F3] min-h-screen">
-      <CategoryHero bannerImageSrc={bannerImageSrc} id={id} />
+      <CategoryHero bannerImageSrc={bannerImageSrc} id={pageTitle} />
 
       <CategoryToolbar
         showFilter={showFilter}
@@ -285,10 +389,25 @@ export default function CategoryListPage() {
           />
 
           <div className="flex-1">
-            <CategoryGrid
-              products={paginatedProducts}
-              showFilter={showFilter}
-            />
+            {loading ? (
+              <div className="min-h-[24rem] flex items-center justify-center rounded-sm bg-white/60 border border-black/5">
+                <p className="text-brand-dark font-medium">
+                  Loading products...
+                </p>
+              </div>
+            ) : (
+              <>
+                <CategoryGrid
+                  products={paginatedProducts}
+                  showFilter={showFilter}
+                />
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                />
+              </>
+            )}
           </div>
         </div>
       </section>

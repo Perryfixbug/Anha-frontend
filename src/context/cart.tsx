@@ -3,7 +3,7 @@
 'use client'
 
 import { cartModel } from '@/services/models/cartModel'
-import { CartItem } from '@/types'
+import { CartItem, CartItemType } from '@/types'
 import {
   useContext,
   createContext,
@@ -20,7 +20,11 @@ import { useAuthContext } from './auth'
 
 export interface CartContextType {
   cartItems: CartItem[]
-  addToCart: (productId: string, quantity: number) => Promise<void>
+  addToCart: (
+    itemId: string,
+    quantity: number,
+    type?: CartItemType,
+  ) => Promise<void>
   updateCart: (publicItemId: string, quantity: number) => Promise<void>
   removeFromCart: (publicItemId: string) => Promise<void>
   removeManyFromCart: (ids: string[]) => Promise<void>
@@ -74,8 +78,17 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
   const debounceSync = useDebouncedCallback(syncServer, 500)
 
   const addToCart = useCallback(
-    async (productId: string, quantity: number) => {
-      const [cartItem, error] = await cartModel.addItem({ productId, quantity })
+    async (
+      itemId: string,
+      quantity: number,
+      type: CartItemType = CartItemType.PRODUCT,
+    ) => {
+      const [cartItem, error] = await cartModel.addItem({
+        quantity,
+        ...(type === CartItemType.ROOMSET
+          ? { roomsetId: itemId }
+          : { productId: itemId }),
+      })
 
       if (error) {
         return

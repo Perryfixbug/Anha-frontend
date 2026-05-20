@@ -1,6 +1,6 @@
 import { User, Address } from './user'
 import { Product } from './product'
-import { RoomSet } from './roomset'
+import { Room as RoomSet } from './room'
 
 export enum OrderProductType {
   PRODUCT = 'PRODUCT',
@@ -10,7 +10,12 @@ export enum OrderProductType {
 export interface OrderProduct {
   id: string
   product?: Product
-  roomset?: RoomSet
+  roomset?: RoomSet & {
+    products?: {
+      product?: Product
+      product_id?: string
+    }[]
+  }
   quantity: number
   origin_price: number
   sales: number
