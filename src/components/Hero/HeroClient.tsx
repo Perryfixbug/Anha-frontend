@@ -12,6 +12,12 @@ import { useRouter } from 'next/navigation'
 
 const AUTO_SCROLL_INTERVAL = 4000
 
+const getHeroImage = (item?: Hero | null) =>
+  item?.image_url ||
+  item?.product?.images?.[0]?.image_url ||
+  item?.product?.image_url ||
+  '/placeholder.webp'
+
 export default function HeroClient({
   carousel,
   adData,
@@ -122,11 +128,7 @@ export default function HeroClient({
                 alt={item.product?.name || ''}
                 className="object-cover"
                 priority={index === currentSlideIndex}
-                src={
-                  item.image_url ||
-                  item.product?.images?.[0].image_url ||
-                  '/placeholder.webp'
-                }
+                src={getHeroImage(item)}
                 fill
               />
 
@@ -171,7 +173,7 @@ export default function HeroClient({
 
       {isAdVisible && adData && (
         <div className="absolute left-[20%] top-14 flex items-center justify-center pointer-events-none z-40">
-          <div className="bg-[#f5efe6]/95 backdrop-blur-xl p-6 rounded-sm w-full max-w-md border border-gray-300 pointer-events-auto animate-in fade-in zoom-in shadow-2xl relative">
+          <div className="bg-white/75 backdrop-blur-xl p-6 rounded-sm w-full max-w-md border border-white/80 pointer-events-auto animate-in fade-in zoom-in shadow-2xl relative">
             <button
               className="absolute top-3 right-3 text-gray-500 hover:text-red-500"
               onClick={() => setIsAdVisible(false)}
@@ -184,7 +186,7 @@ export default function HeroClient({
                 <Image
                   alt={adData.product?.name || ''}
                   className="object-cover"
-                  src={adData.image_url || '/placeholder.webp'}
+                  src={getHeroImage(adData)}
                   fill
                 />
               </div>

@@ -31,10 +31,15 @@ import { Table } from '@/components/Table'
 import { heroModel } from '@/services/models/heroModel'
 import { imageModel } from '@/services/models/imageModel'
 import { productModel } from '@/services/models/productModel'
+import {
+  ADMIN_PAGE_SIZE,
+  extractAdminItems,
+  getAdminTotalPages,
+} from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
 import { Hero, HeroType, ImageType, Product } from '@/types'
 
-const PAGE_SIZE = 8
+const PAGE_SIZE = ADMIN_PAGE_SIZE
 
 interface BannerFormState {
   product_id: string
@@ -48,17 +53,6 @@ const initialFormState: BannerFormState = {
   type: HeroType.CAROUSEL,
   display: true,
   image_url: '',
-}
-
-const extractItems = <T,>(payload: unknown): T[] => {
-  if (Array.isArray(payload)) return payload as T[]
-  if (!payload || typeof payload !== 'object') return []
-
-  const candidate = payload as { data?: T[]; items?: T[] }
-  if (Array.isArray(candidate.data)) return candidate.data
-  if (Array.isArray(candidate.items)) return candidate.items
-
-  return []
 }
 
 const getProductImage = (product?: Product | null) => {
@@ -370,7 +364,7 @@ export default function AdminBannersPage() {
       return
     }
 
-    setProducts(extractItems<Product>(payload))
+    setProducts(extractAdminItems<Product>(payload))
   }, [])
 
   const loadBanners = useCallback(async () => {
@@ -397,8 +391,8 @@ export default function AdminBannersPage() {
       }
 
       const merged = [
-        ...extractItems<Hero>(carouselData),
-        ...extractItems<Hero>(adData),
+        ...extractAdminItems<Hero>(carouselData),
+        ...extractAdminItems<Hero>(adData),
       ].sort((a, b) => {
         if (a.type !== b.type) return a.type.localeCompare(b.type)
         return Number(a.order || 0) - Number(b.order || 0)
@@ -431,7 +425,7 @@ export default function AdminBannersPage() {
     })
   }, [activeTab, banners, searchTerm])
 
-  const totalPages = Math.max(1, Math.ceil(filteredBanners.length / PAGE_SIZE))
+  const totalPages = getAdminTotalPages(filteredBanners.length, PAGE_SIZE)
   const paginatedBanners = filteredBanners.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE,

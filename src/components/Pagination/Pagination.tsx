@@ -16,10 +16,14 @@ export function Pagination({
   onPageChange,
   scrollToTop = true,
 }: PaginationProps) {
-  if (totalPages <= 1) return null
+  const pageCount = Math.max(1, Number(totalPages) || 1)
+  const activePage = Math.min(Math.max(1, Number(currentPage) || 1), pageCount)
+
+  if (pageCount <= 1) return null
 
   const handlePageChange = (page: number) => {
-    onPageChange(page)
+    const nextPage = Math.min(Math.max(1, page), pageCount)
+    onPageChange(nextPage)
     if (scrollToTop) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
@@ -30,17 +34,14 @@ export function Pagination({
     const pages: (number | string)[] = []
     const range = 2 // Số trang hiển thị xung quanh trang hiện tại
 
-    for (let i = 1; i <= totalPages; i++) {
+    for (let i = 1; i <= pageCount; i++) {
       if (
         i === 1 ||
-        i === totalPages ||
-        (i >= currentPage - range && i <= currentPage + range)
+        i === pageCount ||
+        (i >= activePage - range && i <= activePage + range)
       ) {
         pages.push(i)
-      } else if (
-        i === currentPage - range - 1 ||
-        i === currentPage + range + 1
-      ) {
+      } else if (i === activePage - range - 1 || i === activePage + range + 1) {
         pages.push('...')
       }
     }
@@ -52,8 +53,8 @@ export function Pagination({
       <button
         aria-label="Previous Page"
         className="flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        disabled={currentPage === 1}
-        onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+        disabled={activePage === 1}
+        onClick={() => handlePageChange(activePage - 1)}
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -71,7 +72,7 @@ export function Pagination({
             <button
               key={p}
               className={`w-10 h-10 rounded-md text-sm font-black transition-all ${
-                currentPage === p
+                activePage === p
                   ? 'bg-brand-mint text-white shadow-lg shadow-brand-mint/20'
                   : 'bg-white border border-slate-200 text-slate-500 hover:border-brand-mint hover:text-brand-mint'
               }`}
@@ -86,8 +87,8 @@ export function Pagination({
       <button
         aria-label="Next Page"
         className="flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-brand-mint hover:text-brand-mint disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        disabled={currentPage === totalPages}
-        onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+        disabled={activePage === pageCount}
+        onClick={() => handlePageChange(activePage + 1)}
       >
         <ChevronRight className="h-5 w-5" />
       </button>

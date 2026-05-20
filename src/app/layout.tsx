@@ -30,7 +30,11 @@ export default function RootLayout({
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
         <ContextWrapper>
-          <Toaster position="bottom-right" reverseOrder={false} />
+          <Toaster
+            containerStyle={{ top: 18, zIndex: 999999 }}
+            position="top-center"
+            reverseOrder={false}
+          />
           {children}
           <AiAdvisorChat />
         </ContextWrapper>

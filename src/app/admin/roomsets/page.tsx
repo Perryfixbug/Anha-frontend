@@ -33,8 +33,14 @@ import {
   AdminDynamicForm,
   AdminDynamicFormSectionConfig,
 } from '@/components/Admin/AdminDynamicForm'
+import {
+  ADMIN_PAGE_SIZE,
+  extractAdminItems,
+  normalizeAdminPagination,
+  NormalizedAdminPagination,
+} from '@/utils/admin-pagination'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = ADMIN_PAGE_SIZE
 const MAX_IMAGES = 10
 
 const ROOM_TYPE_LABELS: Record<RoomType, string> = {
@@ -105,12 +111,7 @@ const extractRoomProducts = (room?: RoomSet | null): RoomProductFormItem[] => {
 const PRODUCT_CATALOG_PAGE_SIZE = 100
 
 const extractProductsFromListResponse = (data: unknown): Product[] => {
-  if (!data) return []
-  if (Array.isArray(data)) return data as Product[]
-  const obj = data as { data?: unknown; items?: unknown }
-  if (Array.isArray(obj.data)) return obj.data as Product[]
-  if (Array.isArray(obj.items)) return obj.items as Product[]
-  return []
+  return extractAdminItems<Product>(data)
 }
 
 interface RoomTableProps {
@@ -864,7 +865,8 @@ const DeleteConfirmDialog = ({
 
 // --- MAIN PAGE ---
 export default function AdminRoomPage() {
-  const [paginatedRooms, setPaginatedRooms] = useState<any>(null)
+  const [paginatedRooms, setPaginatedRooms] =
+    useState<NormalizedAdminPagination<RoomSet> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
 
@@ -895,7 +897,7 @@ export default function AdminRoomPage() {
       setError(pErr.message || 'Không tải được bộ phòng')
       setPaginatedRooms(null)
     } else if (pData) {
-      setPaginatedRooms(pData)
+      setPaginatedRooms(normalizeAdminPagination<RoomSet>(pData, PAGE_SIZE))
     }
 
     setLoading(false)
@@ -937,7 +939,7 @@ export default function AdminRoomPage() {
       setIsDeleteOpen(false)
 
       // Giữ UX nhất quán: nếu xóa item cuối của trang thì lùi trang
-      if (paginatedRooms?.data?.length === 1 && page > 1) {
+      if (paginatedRooms?.items?.length === 1 && page > 1) {
         setPage((prev) => prev - 1)
       } else {
         loadRooms()
@@ -972,7 +974,7 @@ export default function AdminRoomPage() {
             })),
           },
         ]}
-        resultCount={paginatedRooms?.meta?.total || 0}
+        resultCount={paginatedRooms?.totalItems || 0}
         resultLabel="bộ phòng"
         searchAriaLabel="Tìm kiếm bộ phòng"
         searchPlaceholder="Tìm kiếm bộ phòng..."
@@ -984,7 +986,7 @@ export default function AdminRoomPage() {
       />
       <AdminTableSection
         currentPage={page}
-        totalPages={paginatedRooms?.meta?.totalPages || 1}
+        totalPages={paginatedRooms?.totalPages || 1}
         onPageChange={setPage}
       >
         {error ? (
@@ -998,7 +1000,7 @@ export default function AdminRoomPage() {
               THỬ LẠI
             </button>
           </div>
-        ) : !loading && !paginatedRooms?.data?.length ? (
+        ) : !loading && !paginatedRooms?.items?.length ? (
           <div className="p-20 text-center flex flex-col items-center justify-center h-full">
             <Home className="h-12 w-12 text-slate-200 mb-4" />
             <h3 className="text-xl font-black text-slate-900 mb-2 uppercase">
@@ -1014,7 +1016,7 @@ export default function AdminRoomPage() {
         ) : (
           <RoomTable
             loading={loading}
-            rooms={paginatedRooms?.data || []}
+            rooms={paginatedRooms?.items || []}
             onDelete={handleDeleteRoom}
             onEdit={handleEditRoom}
           />

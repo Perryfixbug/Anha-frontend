@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/routes'
 import { RoomSet, RoomType } from '@/types/model/roomset'
 import { CartItemType, PaginationData } from '@/types'
 import AddToCartButton from '@/components/ProductCard/AddToCartButton'
+import { normalizePaginationData } from '@/utils/pagination-response'
 
 const PAGE_SIZE = 3
 type RoomTypeFilter = RoomType | 'all'
@@ -217,7 +218,12 @@ export default function RoomListPage() {
         setError(requestError.message || 'Failed to load room sets')
         setPaginatedRooms(undefined)
       } else if (data) {
-        setPaginatedRooms(data)
+        setPaginatedRooms(
+          normalizePaginationData<RoomSet>(data, {
+            page,
+            limit: PAGE_SIZE,
+          }),
+        )
       }
 
       setLoading(false)

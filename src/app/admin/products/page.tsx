@@ -28,9 +28,15 @@ import {
   AdminDynamicForm,
   AdminDynamicFormSectionConfig,
 } from '@/components/Admin/AdminDynamicForm'
+import {
+  ADMIN_PAGE_SIZE,
+  extractAdminItems,
+  getAdminTotalPages,
+  normalizeAdminPagination,
+} from '@/utils/admin-pagination'
 
 const MAX_IMAGES = 10
-const PAGE_SIZE = 10
+const PAGE_SIZE = ADMIN_PAGE_SIZE
 
 // --- UTILS & STATIC CONFIG ---
 const isProductNew = (product: any) => {
@@ -627,13 +633,7 @@ export default function AdminProductsPage() {
     })
 
     if (!cErr && cData) {
-      const categoryItems = (
-        Array.isArray(cData)
-          ? cData
-          : (cData as any).items || (cData as any).data || []
-      ) as Category[]
-
-      setCategories(Array.isArray(categoryItems) ? categoryItems : [])
+      setCategories(extractAdminItems<Category>(cData))
       hasLoadedCategoriesRef.current = true
     }
   }, [])
@@ -653,17 +653,12 @@ export default function AdminProductsPage() {
 
     if (pErr) {
       setError(pErr.message || 'Không tải được sản phẩm')
+      setProducts([])
+      setTotalItems(0)
     } else if (pData) {
-      const items = Array.isArray(pData)
-        ? pData
-        : (pData as any).items || (pData as any).data || []
-      setProducts(items)
-
-      const total =
-        (pData as any).meta?.totalItems ||
-        (pData as any).meta?.total ||
-        items.length
-      setTotalItems(total)
+      const pagination = normalizeAdminPagination<Product>(pData, PAGE_SIZE)
+      setProducts(pagination.items)
+      setTotalItems(pagination.totalItems)
       setError('')
     }
 
@@ -794,7 +789,7 @@ export default function AdminProductsPage() {
       <AdminTableSection
         containerClassName="rounded-md border border-slate-200 bg-white shadow-sm overflow-hidden min-h-[400px]"
         currentPage={page}
-        totalPages={Math.ceil(totalItems / PAGE_SIZE)}
+        totalPages={getAdminTotalPages(totalItems, PAGE_SIZE)}
         onPageChange={setPage}
       >
         {productsContent}

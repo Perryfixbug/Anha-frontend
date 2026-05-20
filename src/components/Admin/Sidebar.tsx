@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   Package2,
+  Boxes,
   Images,
   ShoppingBag,
   Truck,

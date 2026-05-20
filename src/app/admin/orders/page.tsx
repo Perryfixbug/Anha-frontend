@@ -25,9 +25,14 @@ import { Table } from '@/components/Table'
 import { useAuthContext } from '@/context/auth'
 import { orderModel } from '@/services/models/orderModel'
 import { Order, ROLE } from '@/types'
+import {
+  ADMIN_PAGE_SIZE,
+  getAdminTotalPages,
+  normalizeAdminPagination,
+} from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = ADMIN_PAGE_SIZE
 
 type OrderStatus = 'pending' | 'confirm' | 'shipping' | 'done' | 'failed'
 type StatusFilter = 'all' | OrderStatus
@@ -113,9 +118,11 @@ export default function AdminOrdersPage() {
     if (error) {
       toast.error(error.message || 'Không thể tải đơn hàng')
       setOrders([])
+      setTotalItems(0)
     } else {
-      setOrders((data as any)?.data || [])
-      setTotalItems((data as any)?.meta?.total || 0)
+      const pagination = normalizeAdminPagination<Order>(data, PAGE_SIZE)
+      setOrders(pagination.items)
+      setTotalItems(pagination.totalItems)
     }
     setLoading(false)
   }, [page, searchTerm, statusFilter])
@@ -144,7 +151,7 @@ export default function AdminOrdersPage() {
     setPage(1)
   }, [searchTerm, statusFilter])
 
-  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
+  const totalPages = getAdminTotalPages(totalItems, PAGE_SIZE)
 
   const openOrderDetail = useCallback((order: Order) => {
     setSelectedOrder(order)

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useAuthContext } from '@/context/auth'
-import { addressToString } from '@/libs/helpers/addressToString'
+import { addressToString } from '@/utils/address-to-string'
 import { getRecentlyViewedProducts } from '@/libs/helpers/recentlyViewedProductsStorage'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'

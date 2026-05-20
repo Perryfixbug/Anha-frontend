@@ -32,15 +32,13 @@ import {
   AdminDynamicForm,
   AdminDynamicFormSectionConfig,
 } from '@/components/Admin/AdminDynamicForm'
+import {
+  ADMIN_PAGE_SIZE,
+  getAdminTotalPages,
+  normalizeAdminPagination,
+} from '@/utils/admin-pagination'
 
-const PAGE_SIZE = 10
-
-const extractUsers = (data: any): User[] => {
-  if (Array.isArray(data)) return data as User[]
-  const items =
-    (data as any)?.data || (data as any)?.items || (data as any)?.results || []
-  return Array.isArray(items) ? (items as User[]) : []
-}
+const PAGE_SIZE = ADMIN_PAGE_SIZE
 
 const isUserBlocked = (user?: User | null) => {
   return !!user?.block_until && dayjs(user.block_until).isAfter(dayjs())
@@ -77,8 +75,9 @@ export default function AdminUsersPage() {
     if (requestError) {
       toast.error(requestError.message || 'Lỗi tải dữ liệu')
     } else if (data) {
-      setUsers(extractUsers(data))
-      setTotalItems((data as any)?.meta?.total || 0)
+      const pagination = normalizeAdminPagination<User>(data, PAGE_SIZE)
+      setUsers(pagination.items)
+      setTotalItems(pagination.totalItems)
     }
     setLoading(false)
   }, [page, roleFilter, searchTerm])
@@ -174,7 +173,7 @@ export default function AdminUsersPage() {
     setIsSubmitting(false)
   }
 
-  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
+  const totalPages = getAdminTotalPages(totalItems, PAGE_SIZE)
 
   const columns = useMemo(
     () => [

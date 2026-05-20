@@ -15,7 +15,7 @@ const collections: Record<
     title: 'BED ROOM',
   },
   livingroom: {
-    href: ROUTES.categoryDetail('living_room'),
+    href: ROUTES.categoryDetail('living-room'),
     image:
       'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540960/5-east-chestnut-hill-living-room-overall-best-philadelphia-decorator-for-the-main-line-glenna-stone-interior-design-640x452_hopiza.jpg',
     title: 'LIVING ROOM',
