@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { ROUTES } from '@/constants/routes'
-import { Room } from '@/types/model/room'
+import { RoomSet } from '@/types/model/roomset'
 
 function toSafeNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value)
@@ -14,7 +14,7 @@ function getProductCover(product: any): string {
   const sorted = [...(product?.images || [])].sort(
     (a, b) => toSafeNumber(a?.order) - toSafeNumber(b?.order),
   )
-  return sorted[0]?.image_url || product?.image_url || '/placeholder.jpg'
+  return sorted[0]?.image_url || product?.image_url || '/placeholder.webp'
 }
 
 function formatPrice(
@@ -32,7 +32,7 @@ export default function RoomInfoPanel({
   quantity,
   setQuantity,
 }: {
-  room: Room
+  room: RoomSet
   quantity: number
   setQuantity: (updater: (q: number) => number) => void
 }) {

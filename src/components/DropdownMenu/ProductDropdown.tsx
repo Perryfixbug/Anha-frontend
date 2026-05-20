@@ -9,6 +9,9 @@ type DropdownItem = {
   thumbnail_url?: string | null
 }
 
+const getCategoryHref = (item: DropdownItem) =>
+  `/categories/${encodeURIComponent(item.slug || item.name)}`
+
 const renderCategoryList = (categories: DropdownItem[]) => {
   if (!categories.length) {
     return (
@@ -22,10 +25,7 @@ const renderCategoryList = (categories: DropdownItem[]) => {
     <ul className="grid grid-cols-1 gap-3">
       {categories.map((item) => (
         <li key={item.name} className="transition-colors hover:text-brand-mint">
-          <Link
-            className="block"
-            href={`/categories/${encodeURIComponent(item.name)}`}
-          >
+          <Link className="block" href={getCategoryHref(item)}>
             <div className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-[#F3E8DA]">
               <div className="h-12 w-16 shrink-0 overflow-hidden rounded-sm bg-[#EFE5D7]">
                 {item.thumbnail_url ? (
@@ -54,7 +54,7 @@ export default async function ProductDropdown() {
     return (
       <div className="absolute left-0 top-full hidden pt-2 animate-in fade-in slide-in-from-top-1 duration-200 group-hover:block">
         <div className="flex min-w-[500px] overflow-hidden rounded-sm border border-black/10 bg-[#FDF4E8] p-6 shadow-lg">
-          <div className="w-full text-center text-red-500">
+          <div className="w-full text-center text-sm text-red-500">
             Failed to load categories
           </div>
         </div>

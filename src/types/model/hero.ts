@@ -1,4 +1,4 @@
-import { Product } from 'types'
+import { Product } from './product'
 
 export enum HeroType {
   CAROUSEL = 'carousel',

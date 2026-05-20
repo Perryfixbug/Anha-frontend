@@ -7,7 +7,7 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { Text } from '@/components/Text'
 import { useAddress } from '@/context/address-panel'
-import { addressToString } from '@/libs/helpers/addressToString'
+import { addressToString } from '@/utils/address-to-string'
 import { formatPrice } from '@/utils/format-price'
 
 interface OrderSummaryProps {
@@ -90,15 +90,17 @@ export const OrderSummary = ({
             )}
           </div>
 
-          <Text>{formatPrice(deliveryFee)}</Text>
+          <Text>{isLoading ? 'Calculating...' : formatPrice(deliveryFee)}</Text>
         </div>
 
-        <div className="flex justify-between">
-          <Text className="text-gray-600">Tax</Text>
-          <Text className="font-medium text-gray-900">
-            {formatPrice(estimatedTax)}
-          </Text>
-        </div>
+        {estimatedTax > 0 && (
+          <div className="flex justify-between">
+            <Text className="text-gray-600">Tax</Text>
+            <Text className="font-medium text-gray-900">
+              {formatPrice(estimatedTax)}
+            </Text>
+          </div>
+        )}
 
         {discountAmount > 0 && (
           <div className="flex justify-between">
@@ -154,8 +156,8 @@ export const OrderSummary = ({
       )}
 
       <Button
-        className="!bg-brand-mint/80 hover:bg-brand-mintHover !text-white !font-light !rounded-full"
-        loading={isLoading}
+        className="!bg-brand-mint hover:!bg-brand-mintHover !text-white !font-light !rounded-full"
+        disabled={isLoading}
         size="lg"
         fullWidth
         onClick={onCheckout}

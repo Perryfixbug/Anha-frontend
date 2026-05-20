@@ -1,7 +1,7 @@
 export const ROUTES = {
   HOME: '/',
   PRODUCTS: '/products',
-  ROOMS: '/rooms',
+  ROOMS: '/roomsets',
   CATEGORIES: '/categories',
   HEROES: '/heroes',
   CONTACT: '/contact',
@@ -18,7 +18,7 @@ export const ROUTES = {
   ADMIN_SHIPPING: '/admin/shipping',
   ADMIN_PRODUCTS: '/admin/products',
   ADMIN_USERS: '/admin/users',
-  ADMIN_ROOMS: '/admin/rooms',
+  ADMIN_ROOMS: '/admin/roomsets',
   ADMIN_BANNERS: '/admin/banners',
   CART: '/cart',
   CHECKOUT: '/checkout',
@@ -36,10 +36,12 @@ export const ROUTES = {
   roomType(type: string | null | undefined) {
     const normalized = String(type || '').trim()
     return normalized
-      ? `/rooms?type=${encodeURIComponent(normalized)}`
-      : '/rooms'
+      ? `/roomsets?type=${encodeURIComponent(normalized)}`
+      : '/roomsets'
   },
   roomDetail(publicId: string | null | undefined) {
-    return `/rooms/${encodeURIComponent(String(publicId || ''))}`
+    return `/roomsets/${encodeURIComponent(String(publicId || ''))}`
   },
+
+  NOT_FOUND: '/404',
 }

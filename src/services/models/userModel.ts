@@ -1,29 +1,25 @@
 import { User, ROLE } from '@/types'
 import { RequestError } from '@/types/request'
 import client from '../request/client'
+import Model from '../request/model'
 
-class UserModel {
+class UserModel extends Model<User> {
   protected readonly url = '/users'
 
-  getAll(params?: any): Promise<[any | undefined, RequestError | undefined]> {
-    return client.get(this.url, params)
+  getMyAddresses() {
+    return client.get(`${this.url}/me/addresses`)
   }
 
-  create(
-    data: Partial<User>,
-  ): Promise<[User | undefined, RequestError | undefined]> {
-    return client.post(this.url, data)
+  createMyAddress(payload: Record<string, unknown>) {
+    return client.post(`${this.url}/me/addresses`, payload)
   }
 
-  update(
-    data: Partial<User>,
-    id: string,
-  ): Promise<[User | undefined, RequestError | undefined]> {
-    return client.put(`${this.url}/${id}`, data)
+  updateMyAddress(addressId: string, payload: Record<string, unknown>) {
+    return client.put(`${this.url}/me/addresses/${addressId}`, payload)
   }
 
-  delete(id: string): Promise<[undefined, RequestError | undefined]> {
-    return client.delete(`${this.url}/${id}`)
+  deleteMyAddress(addressId: string) {
+    return client.delete(`${this.url}/me/addresses/${addressId}`)
   }
 
   // Khóa người dùng

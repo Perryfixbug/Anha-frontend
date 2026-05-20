@@ -52,7 +52,7 @@ const MENU_ITEMS = [
   {
     label: 'Bộ phòng',
     href: ROUTES.ADMIN_ROOMS,
-    icon: Users,
+    icon: Boxes,
   },
 ]
 

@@ -1,11 +1,8 @@
 import Link from 'next/link'
-import {
-  Search,
-  ChevronDown,
-  Lock,
-} from 'lucide-react'
+import { Search, ChevronDown, Lock } from 'lucide-react'
 import ProductDropdown from '@/components/DropdownMenu/ProductDropdown'
 import RoomMegaMenu from '@/components/DropdownMenu/RoomMegaMenu'
+import { ROUTES } from '@/constants/routes'
 
 export default function AuthHeader() {
   return (
@@ -24,7 +21,7 @@ export default function AuthHeader() {
             <div className="group relative py-2">
               <Link
                 className="hover:font-bold transition-all flex items-center gap-1"
-                href="/products"
+                href={ROUTES.PRODUCTS}
               >
                 Products{' '}
                 <ChevronDown className="w-4 h-4 opacity-50 group-hover:rotate-180 transition-transform" />
@@ -35,7 +32,7 @@ export default function AuthHeader() {
             <div className="group relative py-2">
               <Link
                 className="hover:font-bold transition-all flex items-center gap-1"
-                href="/rooms"
+                href={ROUTES.ROOMS}
               >
                 Rooms{' '}
                 <ChevronDown className="w-4 h-4 opacity-50 group-hover:rotate-180 transition-transform" />

@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { handleLogout } from '@/libs/helpers/auth'
-import { ROLE } from '@/types'
 import { ROUTES } from '@/constants/routes'
+import { ROLE } from '@/types'
 
 interface ProfileModalProps {
   isOpen: boolean
@@ -45,6 +45,13 @@ export default function ProfileModal({
         onClick={onClose}
       >
         My Orders
+      </Link>
+      <Link
+        className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
+        href={ROUTES.SETTINGS}
+        onClick={onClose}
+      >
+        Settings
       </Link>
       {canAccessAdmin && (
         <Link

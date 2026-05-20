@@ -2,28 +2,36 @@
 
 'use client'
 
-import { cartModel } from '@/services/models/cartModel'
-import { CartItem, CartItemType } from '@/types'
 import {
+  useCallback,
   useContext,
   createContext,
-  useState,
-  useMemo,
-  ReactNode,
   useEffect,
-  useCallback,
+  useMemo,
   useRef,
+  useState,
+  ReactNode,
 } from 'react'
-import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
 import { usePathname } from 'next/navigation'
+import toast from 'react-hot-toast'
+
+import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
+import {
+  clearGuestCart,
+  getGuestCart,
+  mergeGuestCartToServer,
+  saveGuestCart,
+} from '@/libs/helpers/cartStorage'
+import { cartModel } from '@/services/models/cartModel'
+import { CartItem, CartItemType, Product, RoomSet } from '@/types'
 import { useAuthContext } from './auth'
 
 export interface CartContextType {
   cartItems: CartItem[]
   addToCart: (
-    itemId: string,
+    item: Product | RoomSet,
     quantity: number,
-    type?: CartItemType,
+    type: CartItemType,
   ) => Promise<void>
   updateCart: (publicItemId: string, quantity: number) => Promise<void>
   removeFromCart: (publicItemId: string) => Promise<void>
@@ -38,6 +46,7 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname()
   const [cartItems, setCartItems] = useState<CartItem[]>([])
   const pendingUpdates = useRef<Record<string, number>>({})
+
   const isAdminRoute = pathname?.startsWith('/admin')
 
   useEffect(() => {
@@ -48,14 +57,18 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (!isLogin) {
-        setCartItems([])
+        setCartItems(getGuestCart() as CartItem[])
         return
       }
+
+      await mergeGuestCartToServer()
       const [cart, error] = await cartModel.getCart()
+
       if (error || !cart) {
         setCartItems([])
         return
       }
+
       setCartItems(cart.items || [])
     }
 
@@ -66,11 +79,9 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
     const updates = { ...pendingUpdates.current }
     pendingUpdates.current = {}
 
-    const entries = Object.entries(updates)
-
     await Promise.all(
-      entries.map(([publicItemId, quantity]) =>
-        cartModel.updateItem(publicItemId, quantity),
+      Object.entries(updates).map(([id, quantity]) =>
+        cartModel.updateItem(id, quantity),
       ),
     )
   }, [])
@@ -78,78 +89,142 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
   const debounceSync = useDebouncedCallback(syncServer, 500)
 
   const addToCart = useCallback(
-    async (
-      itemId: string,
-      quantity: number,
-      type: CartItemType = CartItemType.PRODUCT,
-    ) => {
-      const [cartItem, error] = await cartModel.addItem({
-        quantity,
-        ...(type === CartItemType.ROOMSET
-          ? { roomsetId: itemId }
-          : { productId: itemId }),
-      })
+    async (item: Product | RoomSet, quantity: number, type: CartItemType) => {
+      const isProduct = type === CartItemType.PRODUCT
+      const itemId = item.id
 
-      if (error) {
+      if (!isLogin) {
+        const cart = getGuestCart()
+        const existed = cart.find(
+          (cartItem) =>
+            (isProduct && cartItem.product?.id === itemId) ||
+            (!isProduct && cartItem.roomset?.id === itemId),
+        )
+
+        if (existed) {
+          existed.quantity += quantity
+        } else {
+          cart.push({
+            id: itemId,
+            ...(isProduct ? { product: item } : { roomset: item }),
+            quantity,
+            type,
+          } as CartItem)
+        }
+
+        saveGuestCart(cart)
+        setCartItems(cart as CartItem[])
+        toast.success('Đã thêm vào giỏ hàng')
         return
       }
-      const existingItem = cartItems.find((item) => item.id === cartItem.id)
-      if (existingItem) {
-        setCartItems((prev) =>
-          prev.map((item) => (item.id === cartItem.id ? cartItem : item)),
-        )
-      } else {
-        setCartItems((prev) => [...prev, cartItem])
+
+      const [cartItem, error] = await cartModel.addItem({
+        productId: isProduct ? itemId : undefined,
+        roomsetId: isProduct ? undefined : itemId,
+        quantity,
+      })
+
+      if (error || !cartItem) {
+        toast.error('Không thể thêm vào giỏ hàng')
+        return
       }
+
+      toast.success('Đã thêm vào giỏ hàng')
+      setCartItems((prev) => {
+        const exists = prev.some((current) => current.id === cartItem.id)
+        return exists
+          ? prev.map((current) =>
+              current.id === cartItem.id ? cartItem : current,
+            )
+          : [...prev, cartItem]
+      })
     },
-    [isLogin, user?.id],
+    [isLogin],
   )
 
   const updateCart = useCallback(
-    async (publicItemId: string, quantity: number) => {
-      setCartItems((prev) =>
-        prev.map((item) =>
-          item.public_id === publicItemId ? { ...item, quantity } : item,
-        ),
-      )
+    async (id: string, quantity: number) => {
+      if (!isLogin) {
+        const cart = getGuestCart()
+        const item = cart.find(
+          (cartItem) =>
+            cartItem.id === id ||
+            cartItem.product?.id === id ||
+            cartItem.roomset?.id === id,
+        )
 
-      pendingUpdates.current[publicItemId] = quantity
-
-      debounceSync()
-    },
-    [isLogin, user?.id],
-  )
-
-  const removeFromCart = useCallback(
-    async (publicItemId: string) => {
-      const [, error] = await cartModel.deleteItem(publicItemId)
-
-      if (error) {
+        if (item) item.quantity = quantity
+        saveGuestCart(cart)
+        setCartItems(cart as CartItem[])
         return
       }
 
       setCartItems((prev) =>
-        prev.filter((item) => item.public_id !== publicItemId),
+        prev.map((item) =>
+          item.public_id === id ? { ...item, quantity } : item,
+        ),
       )
+      pendingUpdates.current[id] = quantity
+      debounceSync()
     },
-    [isLogin, user?.id],
+    [isLogin],
   )
 
-  const removeManyFromCart = useCallback(async (ids: string[]) => {
-    const [, error] = await cartModel.deleteMany(ids)
+  const removeFromCart = useCallback(
+    async (id: string) => {
+      if (!isLogin) {
+        const cart = getGuestCart().filter(
+          (item) =>
+            item.id !== id &&
+            item.product?.id !== id &&
+            item.roomset?.id !== id,
+        )
+        saveGuestCart(cart)
+        setCartItems(cart as CartItem[])
+        return
+      }
 
-    if (error) return
+      const [, error] = await cartModel.deleteItem(id)
+      if (error) return
 
-    setCartItems((prev) => prev.filter((item) => !ids.includes(item.id)))
-  }, [])
+      setCartItems((prev) => prev.filter((item) => item.public_id !== id))
+    },
+    [isLogin],
+  )
+
+  const removeManyFromCart = useCallback(
+    async (ids: string[]) => {
+      if (!isLogin) {
+        const cart = getGuestCart().filter(
+          (item) =>
+            !ids.includes(item.id) &&
+            !ids.includes(item.product?.id || '') &&
+            !ids.includes(item.roomset?.id || ''),
+        )
+        saveGuestCart(cart)
+        setCartItems(cart as CartItem[])
+        return
+      }
+
+      const [, error] = await cartModel.deleteMany(ids)
+      if (error) return
+
+      setCartItems((prev) => prev.filter((item) => !ids.includes(item.id)))
+    },
+    [isLogin],
+  )
 
   const clearCart = useCallback(async () => {
-    const [, error] = await cartModel.clearCart()
-    if (error) {
+    if (!isLogin) {
+      clearGuestCart()
+      setCartItems([])
       return
     }
+
+    const [, error] = await cartModel.clearCart()
+    if (error) return
     setCartItems([])
-  }, [isLogin, user?.id])
+  }, [isLogin])
 
   const contextValue: CartContextType = useMemo(
     () => ({
@@ -160,7 +235,14 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       removeManyFromCart,
       clearCart,
     }),
-    [cartItems, addToCart, updateCart, removeFromCart, clearCart],
+    [
+      cartItems,
+      addToCart,
+      updateCart,
+      removeFromCart,
+      removeManyFromCart,
+      clearCart,
+    ],
   )
 
   return (

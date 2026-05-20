@@ -1,19 +1,13 @@
-import { Product } from './product'
-
 export interface Category {
   id: string
   name: string
-  slug?: string
+  slug: string
   display: boolean
-  thumbnail_url?: string | null
-  products?: Product[]
+  products?: any[]
   room_type?: string
+  thumbnail_url?: string
 }
 
 export interface DropdownCategory {
-  [key: string]: {
-    name: string
-    slug?: string
-    thumbnail_url?: string | null
-  }[]
+  [key: string]: { name: string; slug: string }[]
 }

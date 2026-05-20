@@ -3,7 +3,7 @@ dist
 build
 public
 storybook-static
-types
+/types
 
 # nextjs
 .next

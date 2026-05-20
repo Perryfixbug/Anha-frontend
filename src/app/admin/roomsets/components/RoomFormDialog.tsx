@@ -1,19 +1,14 @@
 'use client'
 
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { Plus, Edit, Trash2, Home, Loader2, AlertCircle } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
+import { Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-import { roomModel } from '@/services/models/roomModel'
+import { roomSetModel } from '@/services/models/roomsetModel'
 import { productModel } from '@/services/models/productModel'
-import { Product, Room } from '@/types'
-import { RoomType } from '@/types/model/room'
-import { Table } from '@/components/Table'
-import { Badge } from '@/components/Badge'
+import { Product, RoomSet } from '@/types'
+import { RoomType } from '@/types/model/roomset'
 import { Dialog, DialogContent, DialogTitle } from '@/components/Dialog'
-import { AdminSearchToolbar } from '@/components/Admin/AdminSearchToolbar'
-import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
-import { AdminTableSection } from '@/components/Admin/AdminTableSection'
 import { RoomImageGallerySection } from '@/components/Admin/RoomImageGallerySection'
 import {
   RoomProductSelector,
@@ -24,7 +19,6 @@ import {
   AdminDynamicFormSectionConfig,
 } from '@/components/Admin/AdminDynamicForm'
 
-const PAGE_SIZE = 10
 const MAX_IMAGES = 10
 
 const ROOM_TYPE_LABELS: Record<RoomType, string> = {
@@ -71,7 +65,7 @@ const isProductMatchedRoomType = (
   return keywords.some((keyword) => categoryName.includes(keyword))
 }
 
-const extractRoomProducts = (room?: Room | null): RoomProductFormItem[] => {
+const extractRoomProducts = (room?: RoomSet | null): RoomProductFormItem[] => {
   const rawProducts = room?.products
   if (!Array.isArray(rawProducts)) return []
 
@@ -91,151 +85,134 @@ const extractRoomProducts = (room?: Room | null): RoomProductFormItem[] => {
     .filter(Boolean) as RoomProductFormItem[]
 }
 
-interface RoomTableProps {
-  rooms: Room[]
-  loading: boolean
-  onEdit: (room: Room) => void
-  onDelete: (room: Room) => void
+const PRODUCT_CATALOG_PAGE_SIZE = 100
+
+const extractProductsFromListResponse = (data: unknown): Product[] => {
+  if (!data) return []
+  if (Array.isArray(data)) return data as Product[]
+  const obj = data as { data?: unknown; items?: unknown }
+  if (Array.isArray(obj.data)) return obj.data as Product[]
+  if (Array.isArray(obj.items)) return obj.items as Product[]
+  return []
 }
 
-const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
-  const columns = useMemo(
-    () => [
-      {
-        name: 'Bộ phòng',
-        render: (room: Room) => {
-          const imageUrl = (room.images || [])[0]?.image_url
-
-          return (
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 bg-slate-100 flex items-center justify-center border border-slate-200 overflow-hidden">
-                {imageUrl ? (
-                  <img
-                    alt={room.name}
-                    className="h-full w-full object-cover"
-                    src={imageUrl}
-                  />
-                ) : (
-                  <Home className="h-6 w-6 text-slate-400" />
-                )}
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">{room.name}</p>
-                <p className="text-xs text-slate-500 font-medium uppercase">
-                  Code: {room.code}
-                </p>
-              </div>
-            </div>
-          )
-        },
-      },
-      {
-        name: 'Loại phòng',
-        render: (room: Room) => (
-          <div className="flex items-center gap-1.5 font-semibold text-slate-600">
-            {ROOM_TYPE_LABELS[room.room_type] || 'Không xác định'}
-          </div>
-        ),
-      },
-      {
-        name: 'Giá tiêu chuẩn',
-        render: (room: Room) => (
-          <div className="space-y-0.5">
-            <p className="font-bold text-slate-900">
-              {Number(room.origin_price)?.toLocaleString('vi-VN')}{' '}
-              {room.currency}
-            </p>
-            {room.room_discount > 0 && (
-              <Badge className="text-[10px]" type="error">
-                -{room.room_discount}%
-              </Badge>
-            )}
-          </div>
-        ),
-      },
-      {
-        name: 'Tình trạng',
-        render: (room: Room) => (
-          <div className="space-y-1">
-            <Badge type={room.available ? 'success' : 'error'}>
-              {room.available ? 'Có sẵn' : 'Không khả dụng'}
-            </Badge>
-            <p className="text-[10px] text-slate-500 font-medium">
-              ⭐ {Number(room?.rate ?? 0).toFixed(1)}
-            </p>
-          </div>
-        ),
-      },
-      {
-        name: '',
-        className: 'text-right',
-        render: (room: Room) => (
-          <div className="flex items-center justify-end gap-2">
-            <button
-              aria-label="Sửa bộ phòng"
-              className="p-2 text-slate-400 hover:text-brand-mint transition-colors"
-              onClick={() => onEdit(room)}
-            >
-              <Edit className="h-4 w-4" />
-            </button>
-            <button
-              aria-label="Xóa bộ phòng"
-              className="p-2 text-slate-400 hover:text-rose-500 transition-colors"
-              onClick={() => onDelete(room)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-        ),
-      },
-    ],
-    [onEdit, onDelete],
-  )
-
-  return <Table columns={columns} data={rooms} isFirstLoading={loading} />
+interface RoomFormDialogProps {
+  isOpen: boolean
+  onOpenChange: (value: boolean) => void
+  selectedRoom: RoomSet | null
+  onSuccess: () => void
 }
 
-const RoomFormDialog = ({
+export default function RoomFormDialog({
   isOpen,
   onOpenChange,
   selectedRoom,
-  availableProducts,
   onSuccess,
-}: {
-  isOpen: boolean
-  onOpenChange: (value: boolean) => void
-  selectedRoom: Room | null
-  availableProducts: Product[]
-  onSuccess: () => Promise<void>
-}) => {
+}: RoomFormDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [productItems, setProductItems] = useState<RoomProductFormItem[]>([])
   const [roomTypeValue, setRoomTypeValue] = useState<RoomType | ''>('')
   const [previews, setPreviews] = useState<any[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [searchedProducts, setSearchedProducts] = useState<Product[]>([])
+  const [productSearchLoading, setProductSearchLoading] = useState(false)
 
   const isEditMode = Boolean(selectedRoom)
+
+  const loadProductsCatalog = useCallback(async () => {
+    setProductSearchLoading(true)
+    try {
+      const [data, err] = await productModel.getAll({
+        page: 1,
+        limit: PRODUCT_CATALOG_PAGE_SIZE,
+      })
+
+      if (err) {
+        console.error('Lỗi tải danh sách sản phẩm:', err)
+        setSearchedProducts([])
+      } else {
+        setSearchedProducts(extractProductsFromListResponse(data))
+      }
+    } catch (error) {
+      console.error('Lỗi khi tải danh sách sản phẩm:', error)
+      setSearchedProducts([])
+    } finally {
+      setProductSearchLoading(false)
+    }
+  }, [])
+
+  const handleSearchProducts = useCallback(
+    async (query: string) => {
+      if (!query.trim()) {
+        await loadProductsCatalog()
+        return
+      }
+
+      setProductSearchLoading(true)
+      try {
+        const [data, err] = await productModel.getAll({
+          search: query,
+          limit: 50,
+          page: 1,
+        })
+
+        if (err) {
+          console.error('Lỗi tìm kiếm sản phẩm:', err)
+          setSearchedProducts([])
+        } else {
+          setSearchedProducts(extractProductsFromListResponse(data))
+        }
+      } catch (error) {
+        console.error('Lỗi khi tìm kiếm sản phẩm:', error)
+        setSearchedProducts([])
+      } finally {
+        setProductSearchLoading(false)
+      }
+    },
+    [loadProductsCatalog],
+  )
+
+  const roomProductsFromSelection = useMemo(() => {
+    if (!isEditMode || !selectedRoom?.products) return [] as Product[]
+    return selectedRoom.products
+      .map((p) => p.product)
+      .filter(Boolean) as Product[]
+  }, [isEditMode, selectedRoom?.products])
+
+  const allAvailableProducts: Product[] = useMemo(() => {
+    const merged = new Map<string, Product>()
+    for (const p of roomProductsFromSelection) {
+      if (p?.public_id) merged.set(p.public_id, p)
+    }
+    for (const p of searchedProducts) {
+      if (p?.public_id) merged.set(p.public_id, p)
+    }
+    return Array.from(merged.values())
+  }, [searchedProducts, roomProductsFromSelection])
 
   const productStockMap = useMemo(
     () =>
       new Map(
-        availableProducts.map((product) => [
+        allAvailableProducts.map((product) => [
           product.public_id,
           Number(product.quantity) || 0,
         ]),
       ),
-    [availableProducts],
+    [allAvailableProducts],
   )
 
   const productsMatchedRoomType = useMemo(() => {
     if (!roomTypeValue) return []
-    return availableProducts.filter((product) =>
+    return allAvailableProducts.filter((product) =>
       isProductMatchedRoomType(product, roomTypeValue as RoomType),
     )
-  }, [availableProducts, roomTypeValue])
+  }, [allAvailableProducts, roomTypeValue])
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      setSearchedProducts([])
+      return
+    }
     setRoomTypeValue((selectedRoom?.room_type as RoomType | undefined) || '')
     setProductItems(extractRoomProducts(selectedRoom))
     setPreviews(
@@ -246,6 +223,11 @@ const RoomFormDialog = ({
       })),
     )
   }, [isOpen, selectedRoom])
+
+  useEffect(() => {
+    if (!isOpen || !roomTypeValue) return
+    loadProductsCatalog().catch(() => undefined)
+  }, [isOpen, roomTypeValue, loadProductsCatalog])
 
   useEffect(() => {
     return () => {
@@ -402,11 +384,10 @@ const RoomFormDialog = ({
       if (selectedRoom) {
         const updatePayload: any = {
           ...roomData,
-          // Update DTO reuses Create DTO transform logic; stringify keeps nested products stable.
           products: JSON.stringify(roomData.products || []),
         }
 
-        const [, err] = await roomModel.update(
+        const [, err] = await roomSetModel.update(
           updatePayload,
           String(selectedRoom.public_id),
         )
@@ -428,7 +409,7 @@ const RoomFormDialog = ({
           .filter(Boolean)
           .forEach((file) => payload.append('images', file))
 
-        const [, err] = await roomModel.createWithFiles(payload)
+        const [, err] = await roomSetModel.createWithFiles(payload)
         if (err) throw new Error(err.message || 'Thêm mới thất bại')
         toast.success('Thêm mới thành công!')
       }
@@ -525,6 +506,7 @@ const RoomFormDialog = ({
           label: 'Sản phẩm trong bộ phòng',
           render: () => (
             <RoomProductSelector
+              isSearchingProducts={productSearchLoading}
               productItems={productItems}
               productStockMap={productStockMap}
               productsMatchedRoomType={productsMatchedRoomType}
@@ -537,6 +519,7 @@ const RoomFormDialog = ({
               }
               onProductChange={handleProductChange}
               onRemoveProduct={handleRemoveProductRow}
+              onSearchProducts={handleSearchProducts}
             />
           ),
         },
@@ -702,222 +685,5 @@ const RoomFormDialog = ({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-const DeleteConfirmDialog = ({
-  isOpen,
-  onOpenChange,
-  selectedRoom,
-  onConfirm,
-  isDeleting,
-}: any) => (
-  <Dialog open={isOpen} onOpenChange={onOpenChange}>
-    <DialogContent
-      aria-describedby={undefined}
-      className="max-w-md border-none shadow-lg"
-    >
-      <DialogTitle className="sr-only">Xác nhận xóa bộ phòng</DialogTitle>
-      <div className="p-8">
-        <div className="flex gap-4 mb-6">
-          <div className="h-12 w-12 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
-            <AlertCircle className="h-6 w-6 text-rose-600" />
-          </div>
-          <div>
-            <h2 className="text-xl font-black text-slate-900">Xóa bộ phòng</h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Bạn có chắc muốn xóa "<strong>{selectedRoom?.name}</strong>"?
-            </p>
-          </div>
-        </div>
-
-        <p className="text-xs text-slate-500 bg-slate-50 p-4 border border-slate-200 mb-6">
-          Thao tác này không thể hoàn tác. Tất cả dữ liệu liên quan sẽ bị xóa.
-        </p>
-
-        <div className="flex items-center justify-end gap-3">
-          <button
-            className="px-6 py-3 border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 transition-all disabled:opacity-50"
-            disabled={isDeleting}
-            onClick={() => onOpenChange(false)}
-          >
-            Hủy bỏ
-          </button>
-          <button
-            className="px-6 py-3 bg-rose-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-rose-700 transition-all flex items-center gap-2"
-            disabled={isDeleting}
-            onClick={onConfirm}
-          >
-            {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
-            Xóa
-          </button>
-        </div>
-      </div>
-    </DialogContent>
-  </Dialog>
-)
-
-// --- MAIN PAGE ---
-export default function AdminRoomPage() {
-  const [rooms, setRooms] = useState<Room[]>([])
-  const [availableProducts, setAvailableProducts] = useState<Product[]>([])
-  const [totalItems, setTotalItems] = useState(0)
-  const [loading, setLoading] = useState(true)
-
-  const [searchTerm, setSearchTerm] = useState('')
-  const [roomTypeFilter, setRoomTypeFilter] = useState<string>('')
-  const [page, setPage] = useState(1)
-
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  const loadRooms = useCallback(async () => {
-    setLoading(true)
-
-    const [roomsRes, productsRes] = await Promise.all([
-      roomModel.getAll({
-        limit: PAGE_SIZE,
-        page,
-        room_type: roomTypeFilter || undefined,
-        search: searchTerm || undefined,
-        sortBy: 'id',
-        order: 'DESC',
-      }),
-      productModel.getAll({ page: 1, limit: 500, sortBy: 'id', order: 'DESC' }),
-    ])
-
-    const [roomData, roomError] = roomsRes
-    const [productData, productError] = productsRes
-
-    if (roomError) {
-      toast.error(roomError.message || 'Lỗi tải danh sách room')
-    } else if (roomData) {
-      const items = Array.isArray(roomData)
-        ? roomData
-        : (roomData as any)?.items || (roomData as any)?.data || []
-      setRooms(items)
-      setTotalItems((roomData as any)?.meta?.total || items.length)
-    }
-
-    if (productError) {
-      toast.error(productError.message || 'Lỗi tải danh sách sản phẩm')
-    } else {
-      const items = Array.isArray(productData)
-        ? productData
-        : (productData as any)?.items || (productData as any)?.data || []
-      setAvailableProducts(items)
-    }
-
-    setLoading(false)
-  }, [page, roomTypeFilter, searchTerm])
-
-  useEffect(() => {
-    loadRooms()
-  }, [loadRooms])
-
-  useEffect(() => {
-    setPage(1)
-  }, [searchTerm, roomTypeFilter])
-
-  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
-
-  /* ---------- Actions ---------- */
-  const handleAddRoom = () => {
-    setSelectedRoom(null)
-    setIsFormOpen(true)
-  }
-
-  const handleEditRoom = (room: Room) => {
-    setSelectedRoom(room)
-    setIsFormOpen(true)
-  }
-
-  const handleDeleteRoom = (room: Room) => {
-    setSelectedRoom(room)
-    setIsDeleteOpen(true)
-  }
-
-  const handleConfirmDelete = async () => {
-    if (!selectedRoom) return
-    setIsDeleting(true)
-
-    const [, err] = await roomModel.delete(String(selectedRoom.public_id))
-    if (err) {
-      toast.error(err.message || 'Xóa thất bại')
-    } else {
-      toast.success('Xóa thành công!')
-      setIsDeleteOpen(false)
-
-      // Giữ UX nhất quán với trang product: nếu xóa item cuối của trang thì lùi trang.
-      if (rooms.length === 1 && page > 1) {
-        setPage((prev) => prev - 1)
-      } else {
-        loadRooms()
-      }
-    }
-    setIsDeleting(false)
-  }
-
-  return (
-    <div className="space-y-6 pb-20">
-      <AdminPageHeader
-        actionIcon={<Plus className="h-5 w-5 stroke-[3px]" />}
-        actionLabel="THÊM MỚI"
-        description="Quản lý bộ sưu tập nội thất theo loại phòng."
-        title="KHO BỘ PHÒNG"
-        onAction={handleAddRoom}
-      />
-      <AdminSearchToolbar
-        filters={[
-          {
-            id: 'filterRoomType',
-            ariaLabel: 'Lọc theo loại phòng',
-            value: roomTypeFilter,
-            onChange: setRoomTypeFilter,
-            allLabel: 'Tất cả loại phòng',
-            options: Object.entries(ROOM_TYPE_LABELS).map(([type, label]) => ({
-              label,
-              value: type,
-            })),
-          },
-        ]}
-        resultCount={totalItems}
-        resultLabel="bộ phòng"
-        searchAriaLabel="Tìm kiếm bộ phòng"
-        searchPlaceholder="Tìm kiếm bộ phòng..."
-        searchValue={searchTerm}
-        onSearchChange={setSearchTerm}
-      />
-      <AdminTableSection
-        currentPage={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      >
-        <RoomTable
-          loading={loading}
-          rooms={rooms}
-          onDelete={handleDeleteRoom}
-          onEdit={handleEditRoom}
-        />
-      </AdminTableSection>
-
-      <RoomFormDialog
-        availableProducts={availableProducts}
-        isOpen={isFormOpen}
-        selectedRoom={selectedRoom}
-        onOpenChange={setIsFormOpen}
-        onSuccess={loadRooms}
-      />
-
-      <DeleteConfirmDialog
-        isDeleting={isDeleting}
-        isOpen={isDeleteOpen}
-        selectedRoom={selectedRoom}
-        onConfirm={handleConfirmDelete}
-        onOpenChange={setIsDeleteOpen}
-      />
-    </div>
   )
 }

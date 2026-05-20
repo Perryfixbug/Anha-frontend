@@ -268,7 +268,9 @@ const ProductFormDialog = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSubmitting(true)
-    const formData = new FormData(e.currentTarget)
+
+    const formElement = e.currentTarget
+    const formData = new FormData(formElement)
 
     try {
       const categoryName = String(formData.get('category') || '').trim()
@@ -279,26 +281,24 @@ const ProductFormDialog = ({
         return
       }
 
-      const targetId = selectedProduct?.public_id || selectedProduct?.id
-
       if (selectedProduct) {
-        const updateData: any = {
-          name: String(formData.get('name') || ''),
-          code: String(formData.get('code') || ''),
-          description: String(formData.get('description') || ''),
-          origin_price: Number(formData.get('origin_price')) || 0,
-          quantity: Number(formData.get('quantity')) || 0,
-          currency: String(formData.get('currency') || 'VNĐ'),
-          sales: Number(formData.get('sales')) || 0,
-          warranty: String(formData.get('warranty') || ''),
-          size: String(formData.get('size') || ''),
-          store: Number(formData.get('store')) || 1,
-          material: String(formData.get('material') || ''),
-          rate: Number(formData.get('rate')) || 5,
-          category: categoryName,
+        const targetPublicId = selectedProduct.public_id
+        if (!targetPublicId) {
+          toast.error('Thiếu public_id sản phẩm, không thể cập nhật.')
+          setIsSubmitting(false)
+          return
         }
 
-        const [, err] = await productModel.update(updateData, String(targetId))
+        const updateFd = new FormData(formElement)
+        const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
+        newFiles.forEach((file) => {
+          updateFd.append('images', file)
+        })
+
+        const [, err] = await productModel.updateWithFiles(
+          updateFd,
+          String(targetPublicId),
+        )
         if (err) throw new Error(err.message || 'Cập nhật thất bại')
         toast.success('Cập nhật thành công!')
       } else {
@@ -313,7 +313,7 @@ const ProductFormDialog = ({
       }
 
       onOpenChange(false)
-      onSuccess()
+      onSuccess() // Tải lại bảng
     } catch (err: any) {
       toast.error(err.message || 'Đã xảy ra lỗi')
     } finally {
@@ -595,6 +595,7 @@ export default function AdminProductsPage() {
 
   const [searchInput, setSearchInput] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+
   const [categoryFilter, setCategoryFilter] = useState('')
   const [page, setPage] = useState(1)
 
@@ -678,7 +679,10 @@ export default function AdminProductsPage() {
   }, [loadData])
 
   const confirmDelete = async () => {
-    if (!productToDelete?.id) return
+    // Gọi API xóa thông qua public_id
+    const targetId = productToDelete?.public_id || productToDelete?.id
+    if (!targetId) return
+
     setIsDeleting(true)
     try {
       const publicIds = productToDelete.images
@@ -686,12 +690,17 @@ export default function AdminProductsPage() {
         .filter(Boolean) as string[]
       if (publicIds?.length > 0) await imageModel.deleteCloudinary(publicIds)
 
-      const [, err] = await productModel.delete(productToDelete.id)
+      const [, err] = await productModel.delete(String(targetId))
       if (err) throw new Error(err.message || 'Xóa thất bại')
 
       toast.success('Đã xóa sản phẩm')
       setIsDeleteOpen(false)
-      loadData()
+
+      if (products.length === 1 && page > 1) {
+        setPage((prev) => prev - 1)
+      } else {
+        loadData()
+      }
     } catch (err: any) {
       toast.error(err.message || 'Xóa thất bại')
     } finally {

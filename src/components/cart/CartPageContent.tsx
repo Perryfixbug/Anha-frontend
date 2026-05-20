@@ -1,53 +1,86 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useCart } from '@/context/cart'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
+import toast from 'react-hot-toast'
+
 import { ROUTES } from '@/constants/routes'
+import { useAddress } from '@/context/address-panel'
+import { useCart } from '@/context/cart'
 import { CartItemsList } from '@/components/cart/CartItemsList'
 import { OrderSummary } from '@/components/cart/OrderSummary'
 import { Text } from '@/components/Text'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
-import toast from 'react-hot-toast'
-import { useAddress } from '@/context/address-panel'
-import AddressPanel from '@/components/address/AddressPanel'
-import { paymentModel } from '@/services/models/paymentModel'
 import { orderModel } from '@/services/models/orderModel'
-import { CartItemType, CreateOrder } from '@/types'
-import client from '@/services/request/client'
+import { paymentModel } from '@/services/models/paymentModel'
+import { shippingModel } from '@/services/models/shippingModel'
+import { CartItem, CartItemType, CreateOrder } from '@/types'
+
+const AddressPanel = dynamic(
+  () => import('@/components/address/AddressPanel'),
+  { ssr: false },
+)
+
+const getItemPrice = (item: CartItem) => {
+  if (item.type === CartItemType.PRODUCT && item.product) {
+    return item.product.real_price || item.product.origin_price
+  }
+
+  if (item.type === CartItemType.ROOMSET && item.roomset) {
+    return item.roomset.origin_price
+  }
+
+  return 0
+}
+
+const getItemTaxRate = (item: CartItem) => {
+  if (item.type === CartItemType.PRODUCT && item.product) {
+    return Number(item.product.tax || 0)
+  }
+
+  return 0
+}
+
+const getItemName = (item: CartItem) => {
+  if (item.type === CartItemType.PRODUCT && item.product) {
+    return item.product.name
+  }
+
+  if (item.type === CartItemType.ROOMSET && item.roomset) {
+    return item.roomset.name
+  }
+
+  return 'Item'
+}
 
 export default function CartPageContent() {
   const router = useRouter()
   const { cartItems } = useCart()
+  const { deliveryTo, isOpen } = useAddress()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [deliveryFee, setDeliveryFee] = useState(0)
   const [isLoadingDeliveryFee, setIsLoadingDeliveryFee] = useState(false)
-  const { deliveryTo, isOpen } = useAddress()
 
   const selectedCartItems = useMemo(
     () => cartItems.filter((item) => selectedItems.has(item.id)),
     [cartItems, selectedItems],
   )
 
-  // Calculate totals based on selected items
   const totals = useMemo(() => {
     let subtotal = 0
     let itemCount = 0
     let estimatedTax = 0
 
     selectedCartItems.forEach((item) => {
-      const price =
-        item.type === CartItemType.ROOMSET
-          ? item.roomset?.origin_price || 0
-          : item.product?.real_price || 0
-      const taxRate =
-        item.type === CartItemType.PRODUCT ? Number(item.product?.tax || 0) : 0
+      const price = getItemPrice(item)
+      const itemSubtotal = price * item.quantity
 
-      subtotal += price * item.quantity
+      subtotal += itemSubtotal
       itemCount += item.quantity
-      estimatedTax += price * item.quantity * (taxRate / 100)
+      estimatedTax += itemSubtotal * (getItemTaxRate(item) / 100)
     })
 
     return {
@@ -71,22 +104,25 @@ export default function CartPageContent() {
       return undefined
     }
 
+    const toDistrictId = deliveryTo.district_id
+    const toWardCode = String(deliveryTo.ward_code)
     let mounted = true
 
     const loadDeliveryFee = async () => {
       setIsLoadingDeliveryFee(true)
 
-      const [fee, feeError] = await client.post('/shipping/ghn/fee', {
+      const [fee, feeError] = await shippingModel.getFee({
         insurance_value: Math.round(totals.subtotal),
         items: selectedCartItems.map((item) => ({
-          name:
-            item.type === CartItemType.ROOMSET
-              ? item.roomset?.name || 'Room set'
-              : item.product?.name || 'Product',
+          name: getItemName(item),
           quantity: item.quantity,
+          height: 50,
+          length: 50,
+          weight: 50,
+          width: 50,
         })),
-        to_district_id: deliveryTo.district_id,
-        to_ward_code: String(deliveryTo.ward_code),
+        to_district_id: toDistrictId,
+        to_ward_code: toWardCode,
       })
 
       if (!mounted) return
@@ -94,6 +130,7 @@ export default function CartPageContent() {
       if (feeError) {
         toast.error(feeError.message || 'Could not calculate delivery fee')
       }
+
       setDeliveryFee(Number(fee || 0))
       setIsLoadingDeliveryFee(false)
     }
@@ -140,6 +177,7 @@ export default function CartPageContent() {
     }
 
     setIsCheckingOut(true)
+
     const createOrder: CreateOrder = {
       deliveryFee,
       deliveryTo,
@@ -147,20 +185,17 @@ export default function CartPageContent() {
       tax_rate: Number(totals.taxRate.toFixed(2)),
     }
 
-    selectedItems.forEach((id) => {
-      const item = cartItems.find((v) => v.id === id)
-      if (item) {
-        if (item.type === CartItemType.PRODUCT && item.product) {
-          createOrder.items.push({
-            product_id: item.product.id,
-            quantity: item.quantity,
-          })
-        } else if (item.type === CartItemType.ROOMSET && item.roomset) {
-          createOrder.items.push({
-            roomset_id: item.roomset.id,
-            quantity: item.quantity,
-          })
-        }
+    selectedCartItems.forEach((item) => {
+      if (item.type === CartItemType.PRODUCT && item.product) {
+        createOrder.items.push({
+          product_id: item.product.id,
+          quantity: item.quantity,
+        })
+      } else if (item.type === CartItemType.ROOMSET && item.roomset) {
+        createOrder.items.push({
+          roomset_id: item.roomset.id,
+          quantity: item.quantity,
+        })
       }
     })
 
@@ -178,20 +213,18 @@ export default function CartPageContent() {
     }
 
     const [paymentUrl, paymentErr] = await paymentModel.create(order.public_id)
-    if (paymentErr) {
+    if (paymentErr || !paymentUrl) {
       toast.error('Something went wrong during checkout')
       setIsCheckingOut(false)
       return
     }
 
-    if (paymentUrl) {
-      router.push(paymentUrl)
-    }
+    router.push(paymentUrl)
+    setIsCheckingOut(false)
   }
 
   return (
     <div className="min-h-screen bg-[#FCF8F3]">
-      {/* Header */}
       <div className="container mx-auto p-4">
         <Link
           className="text-brand-mint hover:text-brand-mintHover hover:underline underline-offset-1 flex items-center gap-1"
@@ -202,7 +235,6 @@ export default function CartPageContent() {
         </Link>
       </div>
 
-      {/* Main Content */}
       <div className="container mx-auto px-4">
         {cartItems.length === 0 ? (
           <div className="rounded-lg p-12 text-center">
@@ -217,9 +249,7 @@ export default function CartPageContent() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Cart Items */}
-
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             <div className="lg:col-span-2">
               {isOpen ? (
                 <AddressPanel />
@@ -227,16 +257,12 @@ export default function CartPageContent() {
                 <CartItemsList
                   items={cartItems}
                   selectedItems={selectedItems}
-                  onSaveForLater={() => {
-                    // TODO: Implement save for later
-                  }}
                   onSelectAll={handleSelectAll}
                   onSelectItem={handleSelectItem}
                 />
               )}
             </div>
 
-            {/* Order Summary */}
             <OrderSummary
               deliveryFee={deliveryFee}
               estimatedTax={totals.estimatedTax}

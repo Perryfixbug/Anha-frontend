@@ -10,8 +10,7 @@ export default function ProfileSection() {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const { isLogin, user } = useAuthContext()
 
-  return isLogin ? 
-  (
+  return isLogin && user ? (
     <div className="relative">
       <button
         className="w-9 h-9 rounded-full bg-brand-mint text-white border border-brand-mint/20 flex items-center justify-center transition-all hover:scale-105 shadow-sm"
@@ -27,7 +26,6 @@ export default function ProfileSection() {
         user={user}
         onClose={() => setIsProfileOpen(false)}
       />
-
     </div>
   ) : (
     <Link

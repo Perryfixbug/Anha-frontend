@@ -1,86 +1,86 @@
-import client from "@/services/request/client"
+import client from '@/services/request/client'
 import {
   CreateParams,
   FilterParams,
   PaginationData,
   RequestError,
   UpdateParams,
-} from "@/types/request/index"
+} from '@/types/request/index'
 
 export default abstract class Model<T, F = unknown> {
   protected abstract url: string
 
   create = (
-    data: CreateParams<T>
+    data: CreateParams<T>,
   ): Promise<[T | undefined, RequestError | undefined]> => {
-    return client.post(`${this.url}/create`, data)
+    return client.post(`${this.url}`, data)
   }
 
   createForm = (
-    data: CreateParams<T>
+    data: CreateParams<T>,
   ): Promise<[T | undefined, RequestError | undefined]> => {
     return client.post(this.url, data, {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
     })
   }
 
   getOne = (
     id?: string,
-    params?: FilterParams
+    params?: FilterParams,
   ): Promise<[T | undefined, RequestError | undefined]> => {
-    return client.get(`${this.url}${id ? `/${id}` : ""}`, params)
+    return client.get(`${this.url}/${id || ''}`, params)
   }
 
   getAll = (
-    params?: F
+    params?: F,
   ): Promise<[PaginationData<T> | undefined, RequestError | undefined]> => {
     return client.get(this.url, params)
   }
 
   getAllNoPaginate = (
-    params?: F
+    params?: F,
   ): Promise<[T[] | undefined, RequestError | undefined]> => {
     return client.get(`${this.url}/all`, params)
   }
 
   update = (
     data: UpdateParams<T>,
-    id?: string
+    id?: string,
   ): Promise<[T | undefined, RequestError | undefined]> => {
-    return client.put(`${this.url}${id ? `/edit/${id}` : ""}`, data)
+    return client.put(`${this.url}/${id || ''}`, data)
   }
 
   updateForm = (
     data: UpdateParams<T>,
-    id?: string
+    id?: string,
   ): Promise<[T | undefined, RequestError | undefined]> => {
-    return client.post(`${this.url}${id ? `/${id}` : ""}?_method=PUT`, data, {
+    return client.post(`${this.url}/${id || ''}?_method=PUT`, data, {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
     })
   }
 
   importCSV = (
-    data: FormData
+    data: FormData,
   ): Promise<[T | undefined, RequestError | undefined]> => {
     return client.post(`${this.url}/import`, data, {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
     })
   }
 
   exportCSV = (
-    params?: FilterParams
+    params?: FilterParams,
   ): Promise<[File | undefined, RequestError | undefined]> => {
     return client.get(`${this.url}/export`, params)
   }
 
   exportCSVTemplate = (
-    params?: FilterParams
+    params?: FilterParams,
   ): Promise<[File | undefined, RequestError | undefined]> => {
     return client.get(`${this.url}/example-import-template`, params)
   }
@@ -90,14 +90,14 @@ export default abstract class Model<T, F = unknown> {
   }
 
   deleteMany = (
-    ids: string[]
+    ids: string[],
   ): Promise<[undefined, RequestError | undefined]> => {
-    const query = ids.join(",")
+    const query = ids.join(',')
     return client.delete(`${this.url}?ids=${query}`)
   }
 
   deleteManyRecords = (
-    ids: string[]
+    ids: string[],
   ): Promise<[undefined, RequestError | undefined]> => {
     return client.delete(this.url, { params: { ids } })
   }

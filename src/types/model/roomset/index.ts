@@ -1,21 +1,17 @@
 import { Product } from '../product'
 import { Image } from '../image'
+import { RoomType } from './enum'
 
-export enum RoomType {
-  LIVING_ROOM = 'living_room',
-  BED_ROOM = 'bedroom',
-  DINING_ROOM = 'dining_room',
-  HOME_OFFICE = 'home_office',
-}
+export { RoomType } from './enum'
 
-export interface RoomProduct {
+export interface RoomSetProduct {
   room_id: string
   product_id: string
   quantity: number
   product: Product
 }
 
-export interface Room {
+export interface RoomSet {
   id: string
   code: string
   public_id: string
@@ -28,6 +24,10 @@ export interface Room {
   rate: number
   store: number
   available: boolean
-  products?: RoomProduct[]
+  products?: RoomSetProduct[]
   images?: Image[]
 }
+
+// Backward compatibility aliases
+export type Room = RoomSet
+export type RoomProduct = RoomSetProduct

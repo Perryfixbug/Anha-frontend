@@ -26,7 +26,9 @@ class AuthModel {
 
   checkEmail(
     email: string,
-  ): Promise<[{ exists: boolean } | undefined | null, RequestError | undefined]> {
+  ): Promise<
+    [{ exists: boolean } | undefined | null, RequestError | undefined]
+  > {
     return client.post(`${this.url}/check-email`, { email })
   }
 
@@ -38,6 +40,24 @@ class AuthModel {
 
   getProfile(): Promise<[User | undefined | null, RequestError | undefined]> {
     return client.get(`${this.url}/profile`)
+  }
+
+  forgotPassword(
+    email: string,
+  ): Promise<[undefined | null, RequestError | undefined]> {
+    return client.post(`${this.url}/forgot-password`, { email })
+  }
+
+  resetPassword(
+    token: string,
+    email: string,
+    new_password: string,
+  ): Promise<[undefined | null, RequestError | undefined]> {
+    return client.post(`${this.url}/reset-password`, {
+      token,
+      email,
+      new_password,
+    })
   }
 
   logout(): Promise<[undefined | null, RequestError | undefined]> {

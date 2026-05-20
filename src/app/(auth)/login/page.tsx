@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { authModel } from '@/services/models/authModel'
 import { ROUTES } from '@/constants/routes'
 
@@ -20,7 +21,7 @@ export default function LoginPage() {
   const handleCheckEmail = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) return
-    
+
     setIsLoading(true)
     setError('')
 
@@ -62,7 +63,7 @@ export default function LoginPage() {
   if (!mounted) return null
 
   return (
-    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">      
+    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">
       <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
         <div className="w-full max-w-[400px]">
           {error && (
@@ -149,6 +150,12 @@ export default function LoginPage() {
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
+                <Link
+                  className="text-brand-mint underline font-bold text-[13px] hover:opacity-80 transition-opacity inline-block mb-3"
+                  href="/forgot-password"
+                >
+                  Forgot Password?
+                </Link>
                 <button
                   className="w-full bg-brand-mint text-white py-3.5 font rounded-full mb-2 text-sm hover:scale-[1.01] transition-all disabled:bg-gray-400"
                   disabled={isLoading}

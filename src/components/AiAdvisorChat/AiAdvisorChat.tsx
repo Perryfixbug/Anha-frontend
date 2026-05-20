@@ -8,7 +8,7 @@ import { ROUTES } from '@/constants/routes'
 import { formatPrice } from '@/utils/format-price'
 import { useCart } from '@/context/cart'
 import { useAuthContext } from '@/context/auth'
-import { CartItemType, ROLE } from '@/types'
+import { CartItemType, Product, ROLE, RoomSet } from '@/types'
 
 type AdvisorProduct = {
   id: string
@@ -244,8 +244,21 @@ export default function AiAdvisorChat() {
   }
 
   const handleAddToCart = async (product: AdvisorProduct) => {
+    const cartItem =
+      product.type === 'roomset'
+        ? ({
+            id: product.id,
+            name: product.name,
+            origin_price: product.price,
+          } as RoomSet)
+        : ({
+            id: product.id,
+            name: product.name,
+            real_price: product.price,
+          } as Product)
+
     await addToCart(
-      product.id,
+      cartItem,
       1,
       product.type === 'roomset' ? CartItemType.ROOMSET : CartItemType.PRODUCT,
     )
