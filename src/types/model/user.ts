@@ -9,13 +9,17 @@ export interface Address {
   name: string
   phone: string
   city: string
+  district?: string
   ward: string
-  district: string
+  street: string
   specific?: string
   is_default: boolean
-  province_id?: number
-  district_id?: number
-  ward_code?: string
+  province_id?: number | null
+  district_id?: number | null
+  ward_code?: string | null
+  lat?: number | null
+  lng?: number | null
+  distance_km?: number | null
 }
 
 export interface User {

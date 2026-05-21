@@ -17,7 +17,7 @@ export function CategoryExplore({ items }: CategoryExploreProps) {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-      <h2 className="text-3xl sm:text-4xl leading-tight font-semibold font-serif text-brand-dark mb-8 sm:mb-10">
+      <h2 className="text-2xl sm:text-3xl leading-tight font-semibold font-serif text-brand-dark mb-8 sm:mb-10">
         Explore Other Categories
       </h2>
 
@@ -37,7 +37,7 @@ export function CategoryExplore({ items }: CategoryExploreProps) {
                 fill
               />
             </div>
-            <span className="mt-3 sm:mt-4 text-base sm:text-xl font-bold text-brand-dark capitalize">
+            <span className="mt-3 sm:mt-4 text-sm sm:text-base font-bold text-brand-dark capitalize">
               {item.name}
             </span>
           </Link>

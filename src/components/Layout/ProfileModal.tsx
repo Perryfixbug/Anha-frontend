@@ -8,7 +8,7 @@ import { ROLE } from '@/types'
 interface ProfileModalProps {
   isOpen: boolean
   onClose: () => void
-  user: { name: string; email: string; role: ROLE }
+  user?: { name?: string; email?: string; role?: ROLE | string } | null
 }
 
 export default function ProfileModal({
@@ -20,6 +20,8 @@ export default function ProfileModal({
 
   const displayName = user?.name?.trim() || user?.email || 'User'
   const showEmailBelow = user?.name?.trim() && user?.email
+  const canAccessAdmin =
+    user?.role === ROLE.ADMIN || user?.role === ROLE.MANAGER
 
   return (
     <div className="absolute right-0 top-12 w-48 bg-white border border-gray-100 shadow-lg rounded-md py-2 z-50 flex flex-col">
@@ -51,7 +53,7 @@ export default function ProfileModal({
       >
         Settings
       </Link>
-      {(user.role === ROLE.ADMIN || user.role === ROLE.MANAGER) && (
+      {canAccessAdmin && (
         <Link
           className="px-4 py-2 text-sm text-brand-dark hover:bg-brand-beige hover:text-brand-mint transition-colors"
           href={ROUTES.ADMIN_DASHBOARD}

@@ -14,14 +14,18 @@ export const ROUTES = {
   DATA_FETCHING: '/data-fetching',
   ADMIN_LOGIN: '/login',
   ADMIN_DASHBOARD: '/admin',
+  ADMIN_ORDERS: '/admin/orders',
+  ADMIN_SHIPPING: '/admin/shipping',
   ADMIN_PRODUCTS: '/admin/products',
   ADMIN_USERS: '/admin/users',
   ADMIN_ROOMS: '/admin/roomsets',
+  ADMIN_BANNERS: '/admin/banners',
   CART: '/cart',
   CHECKOUT: '/checkout',
-  MY_ORDERS: '/orders',
+  MY_ORDERS: '/account?tab=orders',
   SETTINGS: '/settings',
   ACCOUNT: '/account',
+  ACCOUNT_ADDRESS: '/account/address',
 
   productDetail(publicId: string | null | undefined) {
     return `/products/${encodeURIComponent(String(publicId || ''))}`

@@ -1,13 +1,10 @@
-import { RequestError } from '@/types'
-import Model from '../request/model'
-import client from '../request/client'
+import client from '@/services/request/client'
+import { RequestError } from '@/types/request'
 
-class PaymentModel extends Model<any> {
-  protected readonly url = '/payment'
-
-  create = (publicOrderId: any): Promise<[any, RequestError | undefined]> => {
-    return client.post(`${this.url}/${publicOrderId || ''}`)
-  }
+export const paymentModel = {
+  create(
+    orderPublicId: string,
+  ): Promise<[string | undefined, RequestError | undefined]> {
+    return client.post(`/payment/${orderPublicId}`)
+  },
 }
-
-export const paymentModel = new PaymentModel()

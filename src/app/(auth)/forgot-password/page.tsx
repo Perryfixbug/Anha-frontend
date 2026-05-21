@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
     const [data, error] = await authModel.forgotPassword(email)
     if (error) {
       if (error)
-      toast.error(error.message || 'Failed to send reset password email')
+        toast.error(error.message || 'Failed to send reset password email')
     } else {
       toast.success(String(data))
       setEmail('')
@@ -29,7 +29,8 @@ export default function ForgotPasswordPage() {
               Forgot Your Password?
             </h1>
             <p className="text-[14px] text-gray-600 mb-6">
-              Enter your email address and we'll send you a email to reset your password.
+              Enter your email address and we'll send you a email to reset your
+              password.
             </p>
 
             <div>
@@ -39,7 +40,7 @@ export default function ForgotPasswordPage() {
                 type="email"
                 value={email}
                 required
-                onChange={(e)=>setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value)}
               />
               <button
                 className="w-full bg-brand-mint text-white py-3.5 font-bold hover:bg-brand-mint/90 transition-all rounded-full mb-3 text-sm"

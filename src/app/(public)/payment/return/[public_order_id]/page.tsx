@@ -1,6 +1,5 @@
 'use client'
 
-import { addressToString } from '@/utils/address-to-string'
 import { orderModel } from '@/services/models/orderModel'
 import { Order, OrderProductType } from '@/types'
 import { formatPrice } from '@/utils/format-price'
@@ -9,6 +8,16 @@ import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 import { dateToString } from '@/utils/date-to-string'
+
+const shippingAddressToString = (order?: Order) =>
+  [
+    order?.shipping?.specific,
+    order?.shipping?.ward,
+    order?.shipping?.district,
+    order?.shipping?.city,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
 export default function PaymentReturnPage() {
   const { public_order_id } = useParams()
@@ -46,13 +55,13 @@ export default function PaymentReturnPage() {
       return (
         item.product.image_url ||
         item.product.images?.[0].image_url ||
-        '/place_holder.jpg'
+        '/placeholder.jpg'
       )
     }
     if (item.type === OrderProductType.ROOMSET && item.roomset) {
-      return item.roomset.images?.[0].image_url || '/place_holder.jpg'
+      return item.roomset.images?.[0].image_url || '/placeholder.jpg'
     }
-    return '/place_holder.jpg'
+    return '/placeholder.jpg'
   }
 
   const getItemName = (item: any) => {
@@ -109,8 +118,8 @@ export default function PaymentReturnPage() {
           <div>
             <p className="font-semibold">EDD:</p>
             <p>
-              {order?.estimate_ship_date
-                ? dateToString(order.estimate_ship_date)
+              {order?.shipping?.estimate_ship_date
+                ? dateToString(order.shipping.estimate_ship_date)
                 : 'Pending'}
             </p>
           </div>
@@ -171,15 +180,11 @@ export default function PaymentReturnPage() {
             <div className="mt-4 text-sm space-y-2">
               <div className="flex justify-between">
                 <span>Item Subtotal</span>
-                <span>{formatPrice(order?.totalAmount || 0)}</span>
+                <span>{formatPrice(itemSubtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Delivery fee</span>
-                <span>
-                  {order?.deliveryFee
-                    ? formatPrice(order?.deliveryFee)
-                    : 'Pending'}
-                </span>
+                <span>{formatPrice(order?.shipping?.fee ?? 0)}</span>
               </div>
               {tax > 0 && (
                 <div className="flex justify-between">
@@ -201,8 +206,8 @@ export default function PaymentReturnPage() {
               <p>{order?.user.name}</p>
               <p>Address details</p>
               <p>
-                {order?.deliveryTo
-                  ? addressToString(order?.deliveryTo)
+                {shippingAddressToString(order)
+                  ? shippingAddressToString(order)
                   : 'Pending'}
               </p>
             </div>

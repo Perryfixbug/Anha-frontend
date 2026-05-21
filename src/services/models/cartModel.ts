@@ -2,6 +2,12 @@ import { Cart, CartItem, RequestError } from '@/types'
 import Model from '../request/model'
 import client from '../request/client'
 
+type AddCartItemPayload = {
+  productId?: string
+  roomsetId?: string
+  quantity: number
+}
+
 export class CartModel extends Model<Cart> {
   protected readonly url = '/cart'
 
@@ -9,11 +15,9 @@ export class CartModel extends Model<Cart> {
     return client.get(this.url)
   }
 
-  addItem(data: {
-    productId?: string
-    roomsetId?: string
-    quantity: number
-  }): Promise<[CartItem, RequestError | undefined]> {
+  addItem(
+    data: AddCartItemPayload,
+  ): Promise<[CartItem, RequestError | undefined]> {
     return client.post(`${this.url}/items`, data)
   }
 

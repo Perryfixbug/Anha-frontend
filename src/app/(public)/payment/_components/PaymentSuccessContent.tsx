@@ -8,9 +8,18 @@ import { CalendarDays, MapPin, Package, ReceiptText, Truck } from 'lucide-react'
 import { orderModel } from '@/services/models/orderModel'
 import { Order, OrderProduct, OrderProductType } from '@/types'
 import { formatPrice } from '@/utils/format-price'
-import { dateToString } from '@/utils/date-to-string'
-import { addressToString } from '@/utils/address-to-string'
 import { ROUTES } from '@/constants/routes'
+import { dateToString } from '@/utils/date-to-string'
+
+const shippingAddressToString = (order?: Order) =>
+  [
+    order?.shipping?.specific,
+    order?.shipping?.ward,
+    order?.shipping?.district,
+    order?.shipping?.city,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
 const fallbackItems = [
   {
@@ -112,7 +121,7 @@ export default function PaymentSuccessContent() {
       )
     : 9000000
   const subtotal = itemSubtotal
-  const deliveryFee = order?.deliveryFee || 150000
+  const deliveryFee = order?.shipping?.fee || 150000
   const tax = useMemo(
     () => Math.round((itemSubtotal * (order?.tax_rate || 0)) / 100),
     [itemSubtotal, order?.tax_rate],
@@ -154,8 +163,8 @@ export default function PaymentSuccessContent() {
             <div>
               <p className="font-bold text-brand-dark">EDD:</p>
               <p>
-                {order?.estimate_ship_date
-                  ? dateToString(order.estimate_ship_date)
+                {order?.shipping?.estimate_ship_date
+                  ? dateToString(order.shipping.estimate_ship_date)
                   : 'Pending'}
               </p>
             </div>
@@ -247,8 +256,8 @@ export default function PaymentSuccessContent() {
                 <span>
                   Deliver to{' '}
                   <span className="text-brand-mint">
-                    {order?.deliveryTo
-                      ? addressToString(order.deliveryTo)
+                    {shippingAddressToString(order)
+                      ? shippingAddressToString(order)
                       : 'Shipping address'}
                   </span>
                 </span>
@@ -278,8 +287,8 @@ export default function PaymentSuccessContent() {
                   {order?.user?.name || 'Ho Va Ten'}
                 </p>
                 <p className="mt-1">
-                  {order?.deliveryTo
-                    ? addressToString(order.deliveryTo)
+                  {shippingAddressToString(order)
+                    ? shippingAddressToString(order)
                     : 'So nha, phuong, xa, Tinh'}
                 </p>
                 <p>0XXXXXXXXX</p>

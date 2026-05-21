@@ -1,50 +1,43 @@
 'use client'
 
-import { formatPrice } from '@/utils/format-price'
-import { Button } from '@/components/Button'
-import { Text } from '@/components/Text'
-import { Input } from '@/components/Input'
-import { useEffect, useState } from 'react'
-import { addressToString } from '@/utils/address-to-string'
-import { useAddress } from '@/context/address-panel'
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { shippingModel } from '@/services/models/shippingModel'
 
-interface ShippingSummaryItem {
-  name: string
-  quantity: number
-}
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+import { Text } from '@/components/Text'
+import { useAddress } from '@/context/address-panel'
+import { addressToString } from '@/utils/address-to-string'
+import { formatPrice } from '@/utils/format-price'
 
 interface OrderSummaryProps {
   itemsCount: number
   subtotal: number
+  deliveryFee?: number
   estimatedTax?: number
   discountAmount?: number
-  shippingItems?: ShippingSummaryItem[]
   onCheckout: () => void
-  onDeliveryFeeChange?: (deliveryFee: number) => void
   onPromoCodeApply?: (code: string) => void
   isLoading?: boolean
+  checkoutButtonText?: string
 }
 
 export const OrderSummary = ({
   itemsCount,
   subtotal,
+  deliveryFee = 0,
   estimatedTax = 0,
   discountAmount = 0,
-  shippingItems = [],
   onCheckout,
-  onDeliveryFeeChange,
   onPromoCodeApply,
   isLoading = false,
+  checkoutButtonText = 'Proceed To Checkout',
 }: OrderSummaryProps) => {
   const [promoCode, setPromoCode] = useState('')
-  const [deliveryFee, setDeliveryFee] = useState(0)
-  const [isCalculatingFee, setIsCalculatingFee] = useState(false)
   const [isApplyingPromo, setIsApplyingPromo] = useState(false)
   const { openSelect, openAdd, deliveryTo } = useAddress()
 
-  const total = subtotal + estimatedTax + deliveryFee - discountAmount
+  const total = subtotal + deliveryFee + estimatedTax - discountAmount
 
   const handlePromoApply = async () => {
     if (promoCode.trim() && onPromoCodeApply) {
@@ -57,69 +50,12 @@ export const OrderSummary = ({
     }
   }
 
-  // Tính delivery fee khi đổi address
-  useEffect(() => {
-    let mounted = true
-
-    const fetchDeliveryFee = async () => {
-      if (
-        !deliveryTo?.district_id ||
-        !deliveryTo?.ward_code ||
-        shippingItems.length === 0
-      ) {
-        setDeliveryFee(0)
-        onDeliveryFeeChange?.(0)
-        return
-      }
-
-      setIsCalculatingFee(true)
-      const [fee, err] = await shippingModel.getFee({
-        to_district_id: deliveryTo.district_id,
-        to_ward_code: deliveryTo.ward_code,
-        insurance_value: 0,
-        items: shippingItems.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          height: 50,
-          length: 50,
-          weight: 50,
-          width: 50,
-        })),
-      })
-
-      if (!mounted) return
-
-      if (err || typeof fee !== 'number') {
-        console.error('Cannot calculate shipping fee:', err)
-        setDeliveryFee(50000)
-        onDeliveryFeeChange?.(50000)
-      } else {
-        setDeliveryFee(fee)
-        onDeliveryFeeChange?.(fee)
-      }
-      setIsCalculatingFee(false)
-    }
-
-    fetchDeliveryFee()
-
-    return () => {
-      mounted = false
-    }
-  }, [
-    deliveryTo?.district_id,
-    deliveryTo?.ward_code,
-    onDeliveryFeeChange,
-    shippingItems,
-    subtotal,
-  ])
-
   return (
     <div className="p-6 sticky top-30 border bg-white">
       <h2 className="text-lg font-bold text-gray-900 mb-4">
         Order Summary ({itemsCount})
       </h2>
 
-      {/* Summary Details */}
       <div className="space-y-2 pb-4 border-b border-gray-200">
         <div className="flex justify-between">
           <Text className="text-gray-600">Item Subtotal ({itemsCount})</Text>
@@ -128,7 +64,6 @@ export const OrderSummary = ({
           </Text>
         </div>
 
-        {/* Delivery fee */}
         <div className="flex justify-between">
           <div className="flex gap-1 items-center">
             <Text className="text-gray-600">Deliver to:</Text>
@@ -136,6 +71,7 @@ export const OrderSummary = ({
             {deliveryTo ? (
               <button
                 className="text-brand-mint flex gap-1 items-center justify-start hover:underline"
+                type="button"
                 onClick={openSelect}
               >
                 <Text className="w-20 xl:w-36 truncate">
@@ -146,6 +82,7 @@ export const OrderSummary = ({
             ) : (
               <button
                 className="text-brand-mint hover:underline"
+                type="button"
                 onClick={openAdd}
               >
                 +Add delivery address
@@ -153,9 +90,7 @@ export const OrderSummary = ({
             )}
           </div>
 
-          <Text>
-            {isCalculatingFee ? 'Calculating...' : formatPrice(deliveryFee)}
-          </Text>
+          <Text>{isLoading ? 'Calculating...' : formatPrice(deliveryFee)}</Text>
         </div>
 
         {estimatedTax > 0 && (
@@ -184,7 +119,6 @@ export const OrderSummary = ({
         )}
       </div>
 
-      {/* Total */}
       <div className="flex justify-between py-4 border-b border-gray-200 mb-4">
         <Text className="text-lg font-bold text-gray-900">Total</Text>
         <Text className="text-xl font-bold text-gray-900">
@@ -192,7 +126,6 @@ export const OrderSummary = ({
         </Text>
       </div>
 
-      {/* Promo Code */}
       {onPromoCodeApply && (
         <div className="mb-4">
           <Text className="text-sm text-gray-600 mb-2">Add Promo Code</Text>
@@ -222,7 +155,6 @@ export const OrderSummary = ({
         </div>
       )}
 
-      {/* Checkout Button */}
       <Button
         className="!bg-brand-mint hover:!bg-brand-mintHover !text-white !font-light !rounded-full"
         disabled={isLoading}
@@ -230,7 +162,7 @@ export const OrderSummary = ({
         fullWidth
         onClick={onCheckout}
       >
-        Proccess To Checkout
+        {checkoutButtonText}
       </Button>
     </div>
   )

@@ -27,6 +27,7 @@ export function CategoryHero({ name, bannerImageSrc }: CategoryHeroProps) {
             sizes="(max-width: 768px) 100vw, 45vw"
             src={bannerImageSrc}
             fill
+            priority
           />
         </div>
       </div>

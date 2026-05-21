@@ -39,10 +39,16 @@ export default function RegisterPage() {
       const name = submitEmail.split('@')[0]
 
       // 1. Gọi API Đăng ký thông qua authModel
-      const [, registerErr] = await authModel.register(name, submitEmail, password)
+      const [, registerErr] = await authModel.register(
+        name,
+        submitEmail,
+        password,
+      )
 
       if (registerErr) {
-        setError(registerErr.message || 'Tạo tài khoản thất bại. Vui lòng thử lại.')
+        setError(
+          registerErr.message || 'Tạo tài khoản thất bại. Vui lòng thử lại.',
+        )
         setIsLoading(false)
         return
       }
@@ -57,7 +63,7 @@ export default function RegisterPage() {
         window.location.href = ROUTES.HOME
       } else {
         // Đăng ký thành công nhưng đăng nhập tự động lỗi -> vẫn về trang chủ kèm flag báo đăng ký thành công
-        window.location.href =  `${ROUTES.HOME}?registered=true`
+        window.location.href = `${ROUTES.HOME}?registered=true`
       }
     },
     [email, emailFromUrl, password],
@@ -66,10 +72,10 @@ export default function RegisterPage() {
   if (!mounted) return null
 
   const displayEmail = emailFromUrl || email
-  
+
   if (!displayEmail) {
     return (
-      <div className="w-full bg-[#FCF8F3] flex items-center justify-center">        
+      <div className="w-full bg-[#FCF8F3] flex items-center justify-center">
         <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
           <div className="w-full max-w-[400px]">
             <p className="text-[14px] text-gray-600 mb-4">

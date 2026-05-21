@@ -35,6 +35,25 @@ export interface Order {
   deliveryTo: Address
   deliveryFee: number
   estimate_ship_date: Date
+  shipping?: Shipping | null
+}
+
+export interface Shipping {
+  id: string
+  fee: number
+  distance_km?: number | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  specific?: string | null
+  province_id?: number | null
+  district_id?: number | null
+  ward_code?: string | null
+  estimate_ship_date?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export interface CreateOrder {
@@ -46,4 +65,25 @@ export interface CreateOrder {
   note?: string
   tax_rate?: number
   deliveryFee?: number
+  deliveryTo?: Address
+  deliveryDistanceKm?: number
+}
+
+export type OrderWebhookEventStatus = 'done' | 'active' | 'upcoming' | 'failed'
+
+export interface OrderWebhookEvent {
+  key: string
+  label: string
+  description: string
+  status: OrderWebhookEventStatus
+  occurredAt: Date | string | null
+}
+
+export interface OrderWebhook {
+  order_public_id: string
+  order_code: string
+  current_status: string
+  payment_status: string
+  estimated_delivery_at: Date | string | null
+  events: OrderWebhookEvent[]
 }

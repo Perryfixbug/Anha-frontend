@@ -23,6 +23,32 @@ class UserModel extends Model<User> {
   }
 
   // Khóa người dùng
+  updateMyAvatar(
+    file: File,
+  ): Promise<[User | undefined, RequestError | undefined]> {
+    const formData = new FormData()
+    formData.append('image', file)
+
+    return client.put(`${this.url}/me/avatar`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+  }
+
+  updateMyBackground(
+    file: File,
+  ): Promise<[User | undefined, RequestError | undefined]> {
+    const formData = new FormData()
+    formData.append('image', file)
+
+    return client.put(`${this.url}/me/background`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+  }
+
   ban(id: string): Promise<[User | undefined, RequestError | undefined]> {
     return client.put(`${this.url}/${id}/ban`)
   }

@@ -16,6 +16,7 @@ import { Product } from '@/types'
 import { RoomSet, RoomType } from '@/types/model/roomset'
 import RoomDetailBreadcrumb from '@/components/RoomDetail/RoomDetailBreadcrumb'
 import RoomInfoPanel from '@/components/RoomDetail/RoomInfoPanel'
+import { extractPaginationItems } from '@/utils/pagination-response'
 
 const ROOM_TYPE_BY_SLUG: Record<string, RoomType> = {
   'living-room': RoomType.LIVING_ROOM,
@@ -93,9 +94,7 @@ export default function RoomDetailPage() {
         order: 'DESC',
       })
 
-      const allProducts: Product[] = Array.isArray(productList?.data)
-        ? (productList?.data as Product[])
-        : []
+      const allProducts = extractPaginationItems<Product>(productList)
 
       if (allProducts.length === 0) {
         setSimilarProducts([])

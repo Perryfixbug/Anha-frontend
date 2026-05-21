@@ -20,7 +20,7 @@ export default function AdminDashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 lg:text-3xl">
-            Chào mừng trở lại, Admin! 👋
+            Chào mừng trở lại, quản trị viên! 👋
           </h1>
           <p className="mt-1 text-slate-500">
             Dưới đây là tổng quan về hoạt động của hệ thống Anhà hôm nay.

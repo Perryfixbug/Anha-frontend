@@ -167,7 +167,7 @@ export const RoomProductSelector = ({
                 aria-label="Tìm kiếm sản phẩm"
                 className="w-full bg-white border border-slate-200 rounded px-3 py-2 pl-9 text-sm font-medium focus:border-brand-mint focus:outline-none transition-all"
                 id="product-search"
-                placeholder="Tim theo tên hoặc mã sản phẩm..."
+                placeholder="Tìm theo tên hoặc mã sản phẩm..."
                 type="text"
                 value={productSearchQuery}
                 onChange={(e) => setProductSearchQuery(e.target.value)}

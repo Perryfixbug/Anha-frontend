@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
 import ContextWrapper from '@/context/wrapper'
+import { AiAdvisorChat } from '@/components/AiAdvisorChat'
 import { Toaster } from 'react-hot-toast'
 
 const inter = Inter({
@@ -29,8 +30,13 @@ export default function RootLayout({
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
         <ContextWrapper>
-          <Toaster position="bottom-right" reverseOrder={false} />
+          <Toaster
+            containerStyle={{ top: 18, zIndex: 999999 }}
+            position="top-center"
+            reverseOrder={false}
+          />
           {children}
+          <AiAdvisorChat />
         </ContextWrapper>
       </body>
     </html>

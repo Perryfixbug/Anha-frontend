@@ -14,7 +14,6 @@ interface CartItemsListProps {
   selectedItems: Set<string>
   onSelectItem: (id: string, selected: boolean) => void
   onSelectAll: (selected: boolean) => void
-  onSaveForLater?: (id: string) => void
 }
 
 export const CartItemsList = ({
@@ -22,7 +21,6 @@ export const CartItemsList = ({
   selectedItems,
   onSelectItem,
   onSelectAll,
-  onSaveForLater,
 }: CartItemsListProps) => {
   const { removeManyFromCart } = useCart()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
@@ -84,7 +82,6 @@ export const CartItemsList = ({
             key={item.id}
             isSelected={selectedItems.has(item.id)}
             item={item}
-            onSaveForLater={onSaveForLater}
             onSelect={onSelectItem}
           />
         ))}

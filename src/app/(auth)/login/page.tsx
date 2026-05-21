@@ -21,7 +21,7 @@ export default function LoginPage() {
   const handleCheckEmail = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email) return
-    
+
     setIsLoading(true)
     setError('')
 
@@ -63,7 +63,7 @@ export default function LoginPage() {
   if (!mounted) return null
 
   return (
-    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">      
+    <div className="w-full bg-[#FCF8F3] flex items-center justify-center">
       <main className="flex-grow flex items-center justify-center px-4 pb-20 text-center">
         <div className="w-full max-w-[400px]">
           {error && (

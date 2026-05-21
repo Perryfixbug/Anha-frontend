@@ -20,6 +20,12 @@ export const AdminTableSection = ({
   scrollToTop = false,
   containerClassName,
 }: AdminTableSectionProps) => {
+  const safeTotalPages = Math.max(1, Number(totalPages) || 1)
+  const safeCurrentPage = Math.min(
+    Math.max(1, Number(currentPage) || 1),
+    safeTotalPages,
+  )
+
   return (
     <>
       <div
@@ -32,9 +38,9 @@ export const AdminTableSection = ({
       </div>
 
       <Pagination
-        currentPage={currentPage}
+        currentPage={safeCurrentPage}
         scrollToTop={scrollToTop}
-        totalPages={totalPages}
+        totalPages={safeTotalPages}
         onPageChange={onPageChange}
       />
     </>

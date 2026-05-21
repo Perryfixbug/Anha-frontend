@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import StarRating from '@/components/StarRating/StarRating'
 import { Pagination } from '@/components/Pagination'
@@ -9,8 +10,40 @@ type Comment = {
   id: string
   content: string
   createdAt?: string
+  editedAt?: string | null
+  type?: string
   user?: CommentUser
   rate?: { value?: number; score?: number }
+  updates?: Comment[]
+}
+
+type RatingBreakdownRow = {
+  stars: number
+  count: number
+  percent: number
+}
+
+type ReviewDateSort = 'newest' | 'oldest'
+type ReviewRatingFilter = 'all' | '5' | '4' | '3' | '2' | '1'
+
+function canEditComment(comment: Comment) {
+  if (!comment.createdAt) return false
+
+  const editWindowMs =
+    comment.type === 'product_update' ? 15 * 60 * 1000 : 60 * 60 * 1000
+
+  return Date.now() - new Date(comment.createdAt).getTime() <= editWindowMs
+}
+
+function getCommentRating(comment: Comment) {
+  return Math.round(Number(comment.rate?.value ?? comment.rate?.score ?? 0))
+}
+
+function getCommentCreatedTime(comment: Comment) {
+  const createdAt = comment.createdAt
+    ? new Date(comment.createdAt).getTime()
+    : 0
+  return Number.isFinite(createdAt) ? createdAt : 0
 }
 
 export default function ProductReviewsSection({
@@ -30,8 +63,11 @@ export default function ProductReviewsSection({
   onDelete,
   savingEdit,
   deletingCommentId,
-  currentPage,
-  totalPages,
+  ratingBreakdown,
+  writeReviewLabel = 'Write a review',
+  canWriteReview = true,
+  currentPage = 1,
+  totalPages = 1,
   onPageChange,
 }: {
   isLogin: boolean
@@ -50,13 +86,59 @@ export default function ProductReviewsSection({
   onDelete: (id: string) => Promise<void>
   savingEdit: boolean
   deletingCommentId: string | null
-  currentPage: number
-  totalPages: number
-  onPageChange: (page: number) => void
+  ratingBreakdown?: RatingBreakdownRow[]
+  writeReviewLabel?: string
+  canWriteReview?: boolean
+  currentPage?: number
+  totalPages?: number
+  onPageChange?: (page: number) => void
 }) {
+  const [ratingFilter, setRatingFilter] = useState<ReviewRatingFilter>('all')
+  const [dateSort, setDateSort] = useState<ReviewDateSort>('newest')
+
+  const rows =
+    ratingBreakdown ||
+    [5, 4, 3, 2, 1].map((stars) => ({
+      count: comments.filter(
+        (comment) =>
+          Math.round(
+            Number(comment.rate?.value ?? comment.rate?.score ?? 0),
+          ) === stars,
+      ).length,
+      percent: commentCount
+        ? (comments.filter(
+            (comment) =>
+              Math.round(
+                Number(comment.rate?.value ?? comment.rate?.score ?? 0),
+              ) === stars,
+          ).length /
+            commentCount) *
+          100
+        : 0,
+      stars,
+    }))
+
+  const filteredComments = useMemo(() => {
+    const nextComments = comments.filter((comment) => {
+      if (ratingFilter === 'all') return true
+      return getCommentRating(comment) === Number(ratingFilter)
+    })
+
+    return [...nextComments].sort((first, second) => {
+      const firstTime = getCommentCreatedTime(first)
+      const secondTime = getCommentCreatedTime(second)
+      return dateSort === 'newest'
+        ? secondTime - firstTime
+        : firstTime - secondTime
+    })
+  }, [comments, dateSort, ratingFilter])
+
   return (
-    <section className="bg-[#FCFAF6] border-t border-gray-200 text-gray-800">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <section
+      className="bg-[#FCFAF6] border-t border-gray-200 text-gray-800"
+      id="reviews"
+    >
+      <div className="max-w-7xl mx-auto px-10 py-16">
         <h2 className="text-3xl md:text-4xl text-center font-serif text-gray-900 mb-12">
           Customer Reviews
         </h2>
@@ -79,19 +161,13 @@ export default function ProductReviewsSection({
           </div>
 
           <div className="flex flex-col gap-2 md:border-r border-gray-300 md:pr-14">
-            {[
-              { stars: 5, count: 160, percent: '59%' },
-              { stars: 4, count: 80, percent: '29%' },
-              { stars: 3, count: 25, percent: '9%' },
-              { stars: 2, count: 5, percent: '2%' },
-              { stars: 1, count: 2, percent: '1%' },
-            ].map((row, idx) => (
-              <div key={idx} className="flex items-center gap-3">
+            {rows.map((row) => (
+              <div key={row.stars} className="flex items-center gap-3">
                 <StarRating rating={row.stars} />
                 <div className="w-24 md:w-32 h-[8px] bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gray-800 rounded-full"
-                    style={{ width: row.percent }}
+                    style={{ width: `${row.percent}%` }}
                   />
                 </div>
                 <span className="w-6 text-sm text-gray-800 font-medium">
@@ -103,12 +179,18 @@ export default function ProductReviewsSection({
 
           <div className="flex items-center">
             <button
-              className="bg-brand-mint text-white text-base font-semibold px-8 py-3 rounded-sm hover:bg-brand-mint/90 transition shadow-sm"
+              className="bg-brand-mint text-white text-base font-semibold px-8 py-3 rounded-sm hover:bg-brand-mint/90 transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canWriteReview}
               type="button"
               onClick={onClickWriteReview}
             >
-              Write a review
+              {writeReviewLabel}
             </button>
+            {!canWriteReview && (
+              <p className="mt-2 max-w-[220px] text-center text-xs text-gray-500">
+                Complete a purchase to review this product.
+              </p>
+            )}
           </div>
         </div>
 
@@ -162,23 +244,38 @@ export default function ProductReviewsSection({
         </div>
 
         <div className="border-t border-gray-200 pt-6">
-          <div className="mb-8">
-            <button className="flex items-center gap-1 text-sm font-medium text-gray-800 hover:text-brand-mint">
-              Most recent
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-semibold text-gray-800">
+              {filteredComments.length} review(s)
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <select
+                aria-label="Filter reviews by rating"
+                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-mint"
+                value={ratingFilter}
+                onChange={(event) =>
+                  setRatingFilter(event.target.value as ReviewRatingFilter)
+                }
               >
-                <path
-                  d="M19 9l-7 7-7-7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              </svg>
-            </button>
+                <option value="all">All ratings</option>
+                <option value="5">5 stars</option>
+                <option value="4">4 stars</option>
+                <option value="3">3 stars</option>
+                <option value="2">2 stars</option>
+                <option value="1">1 star</option>
+              </select>
+              <select
+                aria-label="Sort reviews by date"
+                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 outline-none transition focus:border-brand-mint"
+                value={dateSort}
+                onChange={(event) =>
+                  setDateSort(event.target.value as ReviewDateSort)
+                }
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+            </div>
           </div>
 
           {!isLogin ? (
@@ -193,12 +290,19 @@ export default function ProductReviewsSection({
             </div>
           ) : (
             <div className="space-y-8">
-              {comments.map((comment) => (
+              {filteredComments.length === 0 && (
+                <div className="rounded-md border border-gray-200 bg-white p-5 text-sm text-gray-600">
+                  No reviews match the selected filters.
+                </div>
+              )}
+
+              {filteredComments.map((comment) => (
                 <div
                   key={comment.id}
-                  className="border-b border-gray-200 pb-8 last:border-0"
+                  className="rounded-md border border-[#E7D6C4] bg-white p-5 shadow-sm"
+                  id={`review-${comment.id}`}
                 >
-                  <div className="flex justify-between items-start mb-4">
+                  <div className="flex justify-between items-start gap-4 border-b border-[#F0E1D2] pb-4">
                     <div>
                       <div className="flex gap-0.5 mb-3">
                         <StarRating
@@ -208,7 +312,7 @@ export default function ProductReviewsSection({
                         />
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-200 overflow-hidden relative flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-[#F4DFC6] overflow-hidden relative flex-shrink-0 ring-1 ring-[#E7D6C4]">
                           {comment.user?.avatar_url ? (
                             <img
                               alt={comment.user.name || 'Avatar'}
@@ -228,23 +332,25 @@ export default function ProductReviewsSection({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-400 font-medium">
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="rounded-full bg-[#FFFCF8] px-3 py-1 text-xs font-semibold text-[#8A6A58]">
                         {comment.createdAt
                           ? new Date(comment.createdAt).toLocaleDateString()
                           : ''}
                       </span>
-                      {currentUserId && comment.user?.id === currentUserId && (
-                        <button
-                          className="text-xs font-semibold text-brand-mint hover:underline"
-                          type="button"
-                          onClick={() =>
-                            onStartEdit(comment.id, comment.content)
-                          }
-                        >
-                          Sửa
-                        </button>
-                      )}
+                      {currentUserId &&
+                        comment.user?.id === currentUserId &&
+                        canEditComment(comment) && (
+                          <button
+                            className="text-xs font-semibold text-brand-mint hover:underline"
+                            type="button"
+                            onClick={() =>
+                              onStartEdit(comment.id, comment.content)
+                            }
+                          >
+                            Sửa
+                          </button>
+                        )}
                     </div>
                   </div>
 
@@ -265,7 +371,7 @@ export default function ProductReviewsSection({
                       />
                       <div className="flex justify-end gap-3">
                         <button
-                          className="px-4 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="hidden px-4 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
                           disabled={deletingCommentId === comment.id}
                           type="button"
                           onClick={async () => onDelete(comment.id)}
@@ -291,9 +397,39 @@ export default function ProductReviewsSection({
                       </div>
                     </form>
                   ) : (
-                    <p className="text-sm text-gray-800 mt-2">
-                      {comment.content}
-                    </p>
+                    <>
+                      <p className="mt-4 text-sm leading-6 text-gray-800">
+                        {comment.content}
+                      </p>
+                      {comment.editedAt && (
+                        <p className="mt-2 text-xs text-gray-400">
+                          ÄÃ£ chá»‰nh sá»­a
+                        </p>
+                      )}
+                      {comment.updates && comment.updates.length > 0 && (
+                        <div className="mt-5 space-y-4 rounded-md border border-[#F0E1D2] bg-[#FFFCF8] p-4">
+                          {comment.updates.map((update) => (
+                            <div key={update.id}>
+                              <div className="flex items-center justify-between gap-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-brand-mint">
+                                  ÄÃ¡nh giÃ¡ bá»• sung
+                                </p>
+                                <span className="text-xs text-gray-400">
+                                  {update.createdAt
+                                    ? new Date(
+                                        update.createdAt,
+                                      ).toLocaleDateString()
+                                    : ''}
+                                </span>
+                              </div>
+                              <p className="mt-2 text-sm text-gray-800">
+                                {update.content}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               ))}
@@ -306,7 +442,7 @@ export default function ProductReviewsSection({
                 currentPage={currentPage}
                 scrollToTop={false}
                 totalPages={totalPages}
-                onPageChange={onPageChange}
+                onPageChange={onPageChange || (() => {})}
               />
             </div>
           )}

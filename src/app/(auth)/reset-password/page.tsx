@@ -53,14 +53,19 @@ export default function ResetPasswordPage() {
   }, [tokenFromUrl, emailFromUrl])
 
   const passwordValidation = validatePassword(newPassword)
-  const isFormValid = isPasswordValid(passwordValidation) && newPassword === confirmPassword && newPassword.length > 0
+  const isFormValid =
+    isPasswordValid(passwordValidation) &&
+    newPassword === confirmPassword &&
+    newPassword.length > 0
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault()
 
       if (!token || !email) {
-        setError('Token hoặc email không hợp lệ. Vui lòng kiểm tra link reset password.')
+        setError(
+          'Token hoặc email không hợp lệ. Vui lòng kiểm tra link reset password.',
+        )
         return
       }
 
@@ -145,7 +150,9 @@ export default function ResetPasswordPage() {
               Create New Password
             </h1>
             <div className="flex flex-col items-center mb-6 gap-1">
-              <span className="text-[14px] text-gray-600 font-bold">{email}</span>
+              <span className="text-[14px] text-gray-600 font-bold">
+                {email}
+              </span>
               <Link
                 className="text-brand-mint underline font-bold text-[13px] hover:opacity-80 transition-opacity"
                 href={ROUTES.LOGIN}
@@ -189,28 +196,58 @@ export default function ResetPasswordPage() {
               </div>
 
               {/* Password Requirements */}
-              <div className={`mb-4 p-3 border rounded text-left transition-colors ${
-                isPasswordValid(passwordValidation)
-                  ? 'bg-green-50 border-green-200'
-                  : 'bg-gray-50 border-gray-200'
-              }`}>
-                <p className="text-[12px] font-bold text-gray-700 mb-2">Password requirements:</p>
+              <div
+                className={`mb-4 p-3 border rounded text-left transition-colors ${
+                  isPasswordValid(passwordValidation)
+                    ? 'bg-green-50 border-green-200'
+                    : 'bg-gray-50 border-gray-200'
+                }`}
+              >
+                <p className="text-[12px] font-bold text-gray-700 mb-2">
+                  Password requirements:
+                </p>
                 <ul className="text-[11px] text-gray-600 space-y-1">
-                  <li className={passwordValidation.minLength ? 'text-green-600' : ''}>
-                    {passwordValidation.minLength ? '✓' : '○'} At least 8 characters
+                  <li
+                    className={
+                      passwordValidation.minLength ? 'text-green-600' : ''
+                    }
+                  >
+                    {passwordValidation.minLength ? '✓' : '○'} At least 8
+                    characters
                   </li>
-                  <li className={passwordValidation.hasUppercase ? 'text-green-600' : ''}>
-                    {passwordValidation.hasUppercase ? '✓' : '○'} One uppercase letter
+                  <li
+                    className={
+                      passwordValidation.hasUppercase ? 'text-green-600' : ''
+                    }
+                  >
+                    {passwordValidation.hasUppercase ? '✓' : '○'} One uppercase
+                    letter
                   </li>
-                  <li className={passwordValidation.hasLowercase ? 'text-green-600' : ''}>
-                    {passwordValidation.hasLowercase ? '✓' : '○'} One lowercase letter
+                  <li
+                    className={
+                      passwordValidation.hasLowercase ? 'text-green-600' : ''
+                    }
+                  >
+                    {passwordValidation.hasLowercase ? '✓' : '○'} One lowercase
+                    letter
                   </li>
-                  <li className={passwordValidation.hasNumber ? 'text-green-600' : ''}>
+                  <li
+                    className={
+                      passwordValidation.hasNumber ? 'text-green-600' : ''
+                    }
+                  >
                     {passwordValidation.hasNumber ? '✓' : '○'} One number
                   </li>
                   {newPassword && confirmPassword && (
-                    <li className={newPassword === confirmPassword ? 'text-green-600' : 'text-red-600'}>
-                      {newPassword === confirmPassword ? '✓' : '✗'} Passwords match
+                    <li
+                      className={
+                        newPassword === confirmPassword
+                          ? 'text-green-600'
+                          : 'text-red-600'
+                      }
+                    >
+                      {newPassword === confirmPassword ? '✓' : '✗'} Passwords
+                      match
                     </li>
                   )}
                 </ul>

@@ -6,8 +6,8 @@ export enum HeroType {
 }
 
 export interface Hero {
-  id: number
-  product_id: number
+  id: string
+  product_id: string
   product?: Product
   order: number
   display: boolean

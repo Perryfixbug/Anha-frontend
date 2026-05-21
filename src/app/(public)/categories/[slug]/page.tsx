@@ -12,10 +12,58 @@ import { CategoryGrid } from '@/components/Category/CategoryGrid'
 import { Pagination } from '@/components/Pagination'
 import { toast } from 'react-hot-toast'
 import { formatPrice } from '@/utils/format-price'
+import { normalizePaginationData } from '@/utils/pagination-response'
 
 const PAGE_SIZE_SHOW_FILTER = 9
 const PAGE_SIZE_NO_FILTER = 12
 const MAX_FILTER_PRICE = 100_000_000
+
+const ROOM_CATEGORY_BY_SLUG: Record<
+  string,
+  Pick<Category, 'name' | 'room_type' | 'slug' | 'thumbnail_url'>
+> = {
+  bedroom: {
+    name: 'Bedroom',
+    room_type: 'bedroom',
+    slug: 'bedroom',
+    thumbnail_url:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540786/bedroom_qiowzy.png',
+  },
+  'living-room': {
+    name: 'Living Room',
+    room_type: 'living_room',
+    slug: 'living-room',
+    thumbnail_url:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540960/5-east-chestnut-hill-living-room-overall-best-philadelphia-decorator-for-the-main-line-glenna-stone-interior-design-640x452_hopiza.jpg',
+  },
+  living_room: {
+    name: 'Living Room',
+    room_type: 'living_room',
+    slug: 'living_room',
+    thumbnail_url:
+      'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773540960/5-east-chestnut-hill-living-room-overall-best-philadelphia-decorator-for-the-main-line-glenna-stone-interior-design-640x452_hopiza.jpg',
+  },
+  'dining-room': {
+    name: 'Dining Room',
+    room_type: 'dining_room',
+    slug: 'dining-room',
+  },
+  dining_room: {
+    name: 'Dining Room',
+    room_type: 'dining_room',
+    slug: 'dining_room',
+  },
+  'home-office': {
+    name: 'Home Office',
+    room_type: 'home_office',
+    slug: 'home-office',
+  },
+  home_office: {
+    name: 'Home Office',
+    room_type: 'home_office',
+    slug: 'home_office',
+  },
+}
 
 export default function CategoryListPage() {
   const params = useParams()
@@ -46,6 +94,16 @@ export default function CategoryListPage() {
 
   useEffect(() => {
     if (!slug) return
+    const roomCategory = ROOM_CATEGORY_BY_SLUG[slug]
+
+    if (roomCategory) {
+      setCategory({
+        display: true,
+        id: roomCategory.slug,
+        ...roomCategory,
+      })
+      return
+    }
 
     categoryModel.getOne(slug).then(([cat]) => {
       setCategory(cat)
@@ -60,7 +118,8 @@ export default function CategoryListPage() {
       const [res, err] = await productModel.getAll({
         page,
         limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
-        category: category?.name,
+        category: ROOM_CATEGORY_BY_SLUG[slug] ? undefined : category?.name,
+        room_type: ROOM_CATEGORY_BY_SLUG[slug]?.room_type,
         sortBy,
         order: orderBy,
         minPrice,
@@ -70,8 +129,19 @@ export default function CategoryListPage() {
 
       if (err) {
         toast.error('Failed to fetch products')
+        setPaginatedProducts(
+          normalizePaginationData<Product>([], {
+            page,
+            limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+          }),
+        )
       } else {
-        setPaginatedProducts(res)
+        setPaginatedProducts(
+          normalizePaginationData<Product>(res, {
+            page,
+            limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+          }),
+        )
       }
 
       setLoading(false)
@@ -79,6 +149,7 @@ export default function CategoryListPage() {
     fetchProductsByCategory()
   }, [
     category,
+    slug,
     page,
     sortBy,
     orderBy,
