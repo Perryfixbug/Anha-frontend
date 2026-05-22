@@ -216,6 +216,7 @@ export default function CategoryListPage() {
               <CategoryGrid
                 products={paginatedProducts?.data || []}
                 showFilter={showFilter}
+                viewMode={viewMode}
               />
             </div>
 

@@ -23,6 +23,7 @@ import {
 import toast from 'react-hot-toast'
 
 import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
+import { ProductPickerDialog } from '@/components/Admin/ProductPickerDialog'
 import { AdminSearchToolbar } from '@/components/Admin/AdminSearchToolbar'
 import { AdminTableSection } from '@/components/Admin/AdminTableSection'
 import { Badge } from '@/components/Badge'
@@ -91,6 +92,7 @@ const BannerFormDialog = ({
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isProductPickerOpen, setIsProductPickerOpen] = useState(false)
 
   useEffect(() => {
     if (!isOpen) return
@@ -147,6 +149,11 @@ const BannerFormDialog = ({
     }
 
     setImageFile(file)
+  }
+
+  const handleProductSelect = (product: Product) => {
+    handleChange('product_id', product.id)
+    setIsProductPickerOpen(false)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -227,26 +234,25 @@ const BannerFormDialog = ({
             className="space-y-5 overflow-y-auto bg-white p-6 md:col-span-3"
             onSubmit={handleSubmit}
           >
-            <label className="block" htmlFor="banner-product">
+            <div>
               <span className="mb-2 block text-xs font-black uppercase tracking-wide text-slate-500">
                 Sản phẩm
               </span>
-              <select
-                className="w-full rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-brand-mint"
-                id="banner-product"
-                value={form.product_id}
-                onChange={(event) =>
-                  handleChange('product_id', event.target.value)
-                }
+              <button
+                className="flex w-full items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-left text-sm font-semibold text-slate-800 transition hover:border-brand-mint hover:bg-white"
+                type="button"
+                onClick={() => setIsProductPickerOpen(true)}
               >
-                <option value="">Chọn sản phẩm</option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {getProductLabel(product)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <span className="line-clamp-1">
+                  {selectedProduct
+                    ? getProductLabel(selectedProduct)
+                    : 'Chọn sản phẩm'}
+                </span>
+                <span className="shrink-0 text-xs font-black uppercase text-brand-mint">
+                  Chọn
+                </span>
+              </button>
+            </div>
 
             <div className="grid grid-cols-1 gap-4">
               <label className="block" htmlFor="banner-type">
@@ -325,6 +331,14 @@ const BannerFormDialog = ({
           </form>
         </div>
       </DialogContent>
+      <ProductPickerDialog
+        isOpen={isProductPickerOpen}
+        products={products}
+        selectedProductIds={form.product_id ? [form.product_id] : []}
+        title="Chọn sản phẩm cho banner"
+        onOpenChange={setIsProductPickerOpen}
+        onSelectProduct={handleProductSelect}
+      />
     </Dialog>
   )
 }

@@ -34,6 +34,7 @@ import { formatPrice } from '@/utils/format-price'
 import { Address, Comment, Order, OrderWebhook, Product, Rate } from '@/types'
 import client from '@/services/request/client'
 import StarRating from '@/components/StarRating/StarRating'
+import { ProductListItem } from '@/components/ProductCard'
 
 type ProfileTab = 'overview' | 'orders' | 'reviews'
 type ProfileImageType = 'avatar' | 'background'
@@ -1726,38 +1727,13 @@ function OrderInfoTile({ label, value }: { label: string; value: string }) {
 
 function RecentProductsList({ products }: { products: Product[] }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {products.map((product) => {
-        const productImage =
-          product.image_url ||
-          product.images?.[0]?.image_url ||
-          '/placeholder.webp'
-
-        return (
-          <Link
-            key={product.public_id}
-            className="flex gap-3 rounded-md border border-[#E7D6C4] bg-white p-3 transition hover:border-brand-mint"
-            href={ROUTES.productDetail(product.public_id)}
-          >
-            <img
-              alt={product.name}
-              className="h-20 w-20 shrink-0 rounded-md object-cover"
-              src={productImage}
-            />
-            <div className="min-w-0 py-1">
-              <p className="truncate text-sm font-bold text-[#704635]">
-                {product.name}
-              </p>
-              <p className="mt-1 truncate text-xs text-brand-gray">
-                {product.material || 'Minimalist Design'}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-[#704635]">
-                {formatPrice(product.real_price || 0)}
-              </p>
-            </div>
-          </Link>
-        )
-      })}
+    <div className="space-y-3">
+      {products.map((product) => (
+        <ProductListItem
+          key={product.public_id || product.id}
+          product={product}
+        />
+      ))}
     </div>
   )
 }

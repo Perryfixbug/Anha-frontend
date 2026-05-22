@@ -4,6 +4,8 @@ export const ROUTES = {
   ROOMS: '/roomsets',
   CATEGORIES: '/categories',
   HEROES: '/heroes',
+  INSPIRATION: '/inspiration',
+  TIPS: '/tips',
   CONTACT: '/contact',
   LOGIN: '/login',
   register(email?: string) {
@@ -20,6 +22,7 @@ export const ROUTES = {
   ADMIN_USERS: '/admin/users',
   ADMIN_ROOMS: '/admin/roomsets',
   ADMIN_BANNERS: '/admin/banners',
+  ADMIN_ARTICLES: '/admin/articles',
   CART: '/cart',
   CHECKOUT: '/checkout',
   MY_ORDERS: '/account?tab=orders',
@@ -41,6 +44,13 @@ export const ROUTES = {
   },
   roomDetail(publicId: string | null | undefined) {
     return `/roomsets/${encodeURIComponent(String(publicId || ''))}`
+  },
+  articleDetail(
+    type: string | null | undefined,
+    slug: string | null | undefined,
+  ) {
+    const prefix = type === 'tip' ? '/tips' : '/inspiration'
+    return `${prefix}/${encodeURIComponent(String(slug || ''))}`
   },
 
   NOT_FOUND: '/404',

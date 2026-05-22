@@ -1,42 +1,26 @@
 'use client'
 
-import { useState } from 'react'
-import Image from 'next/image'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-
-// Dữ liệu mock cho các phòng
-const slidesData = [
-  {
-    id: '01',
-    room: 'Bed Room',
-    title: 'Inner Peace',
-    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541094/Room1_d0upyr.jpg', // Trung nhớ thay link ảnh thật vào nhé
-  },
-  {
-    id: '02',
-    room: 'Living Room',
-    title: 'Minimalist Vibe',
-    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541103/Room2_pibiyz.jpg',
-  },
-  {
-    id: '03',
-    room: 'Dining Room',
-    title: 'Family Time',
-    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541094/Room1_d0upyr.jpg',
-  },
-  {
-    id: '04',
-    room: 'Work Space',
-    title: 'Creative Corner',
-    img: 'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541103/Room2_pibiyz.jpg',
-  },
-]
+import { ROUTES } from '@/constants/routes'
+import { articleModel } from '@/services/models/articleModel'
+import { Article, ArticleType } from '@/types'
 
 export default function RoomInspiration() {
+  const [articles, setArticles] = useState<Article[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
 
+  useEffect(() => {
+    articleModel
+      .getAllNoPaginate({ type: ArticleType.INSPIRATION, limit: 6 } as any)
+      .then(([payload]) => setArticles(payload || []))
+  }, [])
+
+  if (articles.length === 0) return null
+
   const nextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % slidesData.length)
+    setActiveIndex((prev) => (prev + 1) % articles.length)
   }
 
   const goToSlide = (index: number) => {
@@ -44,67 +28,64 @@ export default function RoomInspiration() {
   }
 
   return (
-    <section className="w-full bg-[#FDF4E8] py-12 md:py-20 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-10 lg:gap-8">
-        {/* 1. CỘT TRÁI: TEXT & NÚT */}
-        <div className="w-full lg:w-[40%] text-center lg:text-left z-10">
-          <h2 className="text-3xl md:text-4xl font-serif text-brand-dark leading-none">
+    <section className="w-full overflow-hidden bg-[#FDF4E8] py-12 md:py-20">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-10 px-4 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
+        <div className="z-10 w-full text-center lg:w-[40%] lg:text-left">
+          <h2 className="font-serif text-3xl leading-none text-brand-dark md:text-4xl">
             50+ Beautiful rooms inspiration
           </h2>
-          <p className="text-[#666666] text-sm md:text-base mb-8 pr-0 lg:pr-10">
-            Our designer already made a lot of beautiful prototipe of rooms that
-            inspire you
+          <p className="mb-8 pr-0 text-sm text-[#666666] md:text-base lg:pr-10">
+            Our designer already made a lot of beautiful rooms that inspire you
           </p>
-          <button className="bg-brand-mint text-white px-8 py-3 hover:bg-brand-mint/90 transition-all shadow-sm">
+          <Link
+            className="inline-flex bg-brand-mint px-8 py-3 text-white shadow-sm transition-all hover:bg-brand-mint/90"
+            href={ROUTES.INSPIRATION}
+          >
             Explore More
-          </button>
+          </Link>
         </div>
 
-        {/* 2. CỘT PHẢI: CAROUSEL SLIDER */}
-        <div className="w-full lg:w-[60%] relative">
-          {/* Track chứa các slide */}
-          {/* Dùng translateX để trượt slider. 424px = chiều rộng slide (400px) + gap (24px) */}
+        <div className="relative w-full lg:w-[60%]">
           <div
             className="flex gap-6 transition-transform duration-700 ease-in-out"
             style={{ transform: `translateX(-${activeIndex * (400 + 24)}px)` }}
           >
-            {slidesData.map((slide, index) => {
+            {articles.map((article, index) => {
               const isActive = index === activeIndex
 
               return (
                 <div
-                  key={index}
+                  key={article.id}
                   className={`relative flex-shrink-0 transition-all duration-700 ease-in-out ${
                     isActive
-                      ? 'w-[300px] md:w-[400px] h-[450px] md:h-[582px]'
-                      : 'w-[280px] md:w-[372px] h-[400px] md:h-[486px] mt-0 md:mt-12 opacity-80'
+                      ? 'h-[450px] w-[300px] md:h-[582px] md:w-[400px]'
+                      : 'mt-0 h-[400px] w-[280px] opacity-80 md:mt-12 md:h-[486px] md:w-[372px]'
                   }`}
                 >
-                  <Image
-                    alt={slide.title}
-                    className="object-cover rounded-sm"
-                    src={slide.img}
-                    fill
+                  <img
+                    alt={article.title}
+                    className="h-full w-full rounded-sm object-cover"
+                    src={article.cover_image || '/placeholder.webp'}
                   />
 
-                  {/* OVERLAY: Chỉ hiện trên slide đang active */}
                   {isActive && (
-                    <div className="absolute bottom-6 left-6 flex items-end animate-in fade-in slide-in-from-bottom-4 duration-500 z-20">
-                      {/* Box trắng */}
-                      <div className="bg-white/90 backdrop-blur-sm p-6 flex flex-col justify-center min-w-[200px]">
-                        <div className="flex items-center gap-2 text-[#666666] text-sm font-medium mb-2">
-                          <span>{slide.id}</span>
-                          <span className="w-4 h-[1px] bg-[#666666]" />
-                          <span>{slide.room}</span>
+                    <div className="animate-in fade-in slide-in-from-bottom-4 absolute bottom-6 left-6 z-20 flex items-end duration-500">
+                      <div className="flex min-w-[200px] flex-col justify-center bg-white/90 p-6 backdrop-blur-sm">
+                        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[#666666]">
+                          <span>{String(index + 1).padStart(2, '0')}</span>
+                          <span className="h-[1px] w-4 bg-[#666666]" />
+                          <span>Inspiration</span>
                         </div>
                         <h3 className="text-2xl font-bold text-[#333333]">
-                          {slide.title}
+                          {article.title}
                         </h3>
                       </div>
-                      {/* Nút mũi tên cạnh box trắng */}
-                      <button className="bg-brand-mint text-white w-12 h-12 flex items-center justify-center hover:bg-brand-mint/90 transition-colors">
-                        <ArrowRight className="w-5 h-5" />
-                      </button>
+                      <Link
+                        className="flex h-12 w-12 items-center justify-center bg-brand-mint text-white transition-colors hover:bg-brand-mint/90"
+                        href={ROUTES.articleDetail(article.type, article.slug)}
+                      >
+                        <ArrowRight className="h-5 w-5" />
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -112,28 +93,26 @@ export default function RoomInspiration() {
             })}
           </div>
 
-          {/* NÚT NEXT SLIDE MÀU TRẮNG (Chỉ hiện trên desktop hoặc absolute đẹp mắt) */}
           <button
-            className="hidden md:flex absolute top-1/2 -translate-y-1/2 right-4 w-12 h-12 bg-white rounded-full items-center justify-center text-brand-mint shadow-lg z-30 hover:scale-110 transition-transform"
+            className="absolute right-4 top-1/2 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mint shadow-lg transition-transform hover:scale-110 md:flex"
             onClick={nextSlide}
           >
-            <ChevronRight className="w-6 h-6" />
+            <ChevronRight className="h-6 w-6" />
           </button>
 
-          {/* DOTS PAGINATION */}
-          <div className="absolute -bottom-10 left-0 md:left-[424px] flex items-center gap-4 justify-center md:justify-start w-full md:w-auto">
-            {slidesData.map((_, index) => (
+          <div className="absolute -bottom-10 left-0 flex w-full items-center justify-center gap-4 md:left-[424px] md:w-auto md:justify-start">
+            {articles.map((_, index) => (
               <button
                 key={index}
                 className={`flex items-center justify-center transition-all ${
                   index === activeIndex
-                    ? 'w-[27px] h-[27px] rounded-full border border-brand-mint'
-                    : 'w-[11px] h-[11px] rounded-full bg-[#D8D8D8] hover:bg-brand-mint/50'
+                    ? 'h-[27px] w-[27px] rounded-full border border-brand-mint'
+                    : 'h-[11px] w-[11px] rounded-full bg-[#D8D8D8] hover:bg-brand-mint/50'
                 }`}
                 onClick={() => goToSlide(index)}
               >
                 {index === activeIndex && (
-                  <div className="w-[11px] h-[11px] rounded-full bg-brand-mint" />
+                  <div className="h-[11px] w-[11px] rounded-full bg-brand-mint" />
                 )}
               </button>
             ))}

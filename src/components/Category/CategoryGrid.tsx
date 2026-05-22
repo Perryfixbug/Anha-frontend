@@ -1,17 +1,32 @@
 import { Product } from '@/types'
-import { ProductCard } from '@/components/ProductCard'
+import { ProductCard, ProductListItem } from '@/components/ProductCard'
 
 interface CategoryGridProps {
   products: Product[]
   showFilter: boolean
+  viewMode: 'grid' | 'list'
 }
 
-export function CategoryGrid({ products, showFilter }: CategoryGridProps) {
+export function CategoryGrid({
+  products,
+  showFilter,
+  viewMode,
+}: CategoryGridProps) {
   if (products.length === 0) {
     return (
       <p className="text-center text-gray-500 font-medium py-16">
         No products in this category.
       </p>
+    )
+  }
+
+  if (viewMode === 'list') {
+    return (
+      <div className="space-y-4">
+        {products.map((product) => (
+          <ProductListItem key={product.id} product={product} />
+        ))}
+      </div>
     )
   }
 

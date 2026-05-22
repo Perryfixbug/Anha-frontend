@@ -8,6 +8,7 @@ import {
   Package2,
   Boxes,
   Images,
+  Newspaper,
   ShoppingBag,
   Truck,
   LogOut,
@@ -34,6 +35,11 @@ const MENU_ITEMS = [
     label: 'Banner',
     href: ROUTES.ADMIN_BANNERS,
     icon: Images,
+  },
+  {
+    label: 'Bài viết',
+    href: ROUTES.ADMIN_ARTICLES,
+    icon: Newspaper,
   },
   {
     label: 'Đơn hàng',
