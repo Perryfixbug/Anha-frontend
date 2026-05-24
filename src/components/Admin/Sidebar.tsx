@@ -8,9 +8,14 @@ import {
   Package2,
   Boxes,
   Images,
+  Mail,
   Newspaper,
+  TicketPercent,
+  LayoutTemplate,
   ShoppingBag,
   Truck,
+  Activity,
+  RefreshCcw,
   LogOut,
   ChevronRight,
 } from 'lucide-react'
@@ -27,14 +32,19 @@ const MENU_ITEMS = [
     icon: LayoutDashboard,
   },
   {
+    label: 'Trang chủ',
+    href: ROUTES.ADMIN_HOME_LAYOUT,
+    icon: LayoutTemplate,
+  },
+  {
     label: 'Sản phẩm',
     href: ROUTES.ADMIN_PRODUCTS,
     icon: Package2,
   },
   {
-    label: 'Banner',
-    href: ROUTES.ADMIN_BANNERS,
-    icon: Images,
+    label: 'Bộ phòng',
+    href: ROUTES.ADMIN_ROOMS,
+    icon: Boxes,
   },
   {
     label: 'Bài viết',
@@ -42,14 +52,9 @@ const MENU_ITEMS = [
     icon: Newspaper,
   },
   {
-    label: 'Đơn hàng',
-    href: ROUTES.ADMIN_ORDERS,
-    icon: ShoppingBag,
-  },
-  {
-    label: 'Giao hàng',
-    href: ROUTES.ADMIN_SHIPPING,
-    icon: Truck,
+    label: 'Banner',
+    href: ROUTES.ADMIN_BANNERS,
+    icon: Images,
   },
   {
     label: 'Người dùng',
@@ -57,9 +62,34 @@ const MENU_ITEMS = [
     icon: Users,
   },
   {
-    label: 'Bộ phòng',
-    href: ROUTES.ADMIN_ROOMS,
-    icon: Boxes,
+    label: 'Đơn hàng',
+    href: ROUTES.ADMIN_ORDERS,
+    icon: ShoppingBag,
+  },
+  {
+    label: 'Resell',
+    href: ROUTES.ADMIN_RESELL_REQUESTS,
+    icon: RefreshCcw,
+  },
+  {
+    label: 'Voucher',
+    href: ROUTES.ADMIN_VOUCHERS,
+    icon: TicketPercent,
+  },
+  {
+    label: 'Email',
+    href: ROUTES.ADMIN_EMAILS,
+    icon: Mail,
+  },
+  {
+    label: 'Server health',
+    href: ROUTES.ADMIN_SERVER_HEALTH,
+    icon: Activity,
+  },
+  {
+    label: 'Giao hàng',
+    href: ROUTES.ADMIN_SHIPPING,
+    icon: Truck,
   },
 ]
 

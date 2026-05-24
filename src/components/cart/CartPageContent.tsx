@@ -16,7 +16,13 @@ import { Text } from '@/components/Text'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { shippingModel } from '@/services/models/shippingModel'
-import { CartItem, CartItemType, CreateOrder } from '@/types'
+import { voucherModel } from '@/services/models/voucherModel'
+import {
+  CartItem,
+  CartItemType,
+  CreateOrder,
+  ValidateVoucherResponse,
+} from '@/types'
 
 const AddressPanel = dynamic(
   () => import('@/components/address/AddressPanel'),
@@ -63,6 +69,8 @@ export default function CartPageContent() {
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [deliveryFee, setDeliveryFee] = useState(0)
   const [isLoadingDeliveryFee, setIsLoadingDeliveryFee] = useState(false)
+  const [appliedVoucher, setAppliedVoucher] =
+    useState<ValidateVoucherResponse | null>(null)
 
   const selectedCartItems = useMemo(
     () => cartItems.filter((item) => selectedItems.has(item.id)),
@@ -90,6 +98,10 @@ export default function CartPageContent() {
       taxRate: subtotal > 0 ? (estimatedTax / subtotal) * 100 : 0,
     }
   }, [selectedCartItems])
+
+  useEffect(() => {
+    setAppliedVoucher(null)
+  }, [totals.subtotal])
 
   useEffect(() => {
     if (!deliveryTo || selectedCartItems.length === 0) {
@@ -152,6 +164,27 @@ export default function CartPageContent() {
     setSelectedItems(newSelected)
   }
 
+  const handlePromoCodeApply = async (code: string) => {
+    if (totals.subtotal <= 0) {
+      toast.error('Please select items before applying a voucher')
+      return
+    }
+
+    const [voucher, error] = await voucherModel.validate({
+      code,
+      subtotal: totals.subtotal,
+    })
+
+    if (error || !voucher) {
+      setAppliedVoucher(null)
+      toast.error(error?.message || 'Voucher is not valid')
+      return
+    }
+
+    setAppliedVoucher(voucher)
+    toast.success(`Applied voucher ${voucher.code}`)
+  }
+
   const handleSelectAll = (selected: boolean) => {
     if (selected) {
       setSelectedItems(new Set(cartItems.map((item) => item.id)))
@@ -183,6 +216,7 @@ export default function CartPageContent() {
       deliveryTo,
       items: [],
       tax_rate: Number(totals.taxRate.toFixed(2)),
+      voucher_code: appliedVoucher?.code,
     }
 
     selectedCartItems.forEach((item) => {
@@ -264,15 +298,16 @@ export default function CartPageContent() {
             </div>
 
             <OrderSummary
+              appliedPromoCode={appliedVoucher?.code}
               deliveryFee={deliveryFee}
+              discountAmount={appliedVoucher?.discountAmount || 0}
               estimatedTax={totals.estimatedTax}
               isLoading={isCheckingOut || isLoadingDeliveryFee}
               itemsCount={totals.itemCount}
               subtotal={totals.subtotal}
               onCheckout={handleCheckout}
-              onPromoCodeApply={async () => {
-                // TODO: Implement promo code validation
-              }}
+              onPromoCodeApply={handlePromoCodeApply}
+              onPromoCodeClear={() => setAppliedVoucher(null)}
             />
           </div>
         )}

@@ -6,7 +6,10 @@ export const ROUTES = {
   HEROES: '/heroes',
   INSPIRATION: '/inspiration',
   TIPS: '/tips',
+  RESELL: '/resell',
+  RESELL_SUBMIT: '/resell/submit',
   CONTACT: '/contact',
+  ABOUT_US: '/about-us',
   LOGIN: '/login',
   register(email?: string) {
     return `/register${email ? `?email=${encodeURIComponent(email)}` : ''}`
@@ -23,6 +26,11 @@ export const ROUTES = {
   ADMIN_ROOMS: '/admin/roomsets',
   ADMIN_BANNERS: '/admin/banners',
   ADMIN_ARTICLES: '/admin/articles',
+  ADMIN_VOUCHERS: '/admin/vouchers',
+  ADMIN_EMAILS: '/admin/emails',
+  ADMIN_HOME_LAYOUT: '/admin/home-layout',
+  ADMIN_RESELL_REQUESTS: '/admin/resell-requests',
+  ADMIN_SERVER_HEALTH: '/admin/server-health',
   CART: '/cart',
   CHECKOUT: '/checkout',
   MY_ORDERS: '/account?tab=orders',

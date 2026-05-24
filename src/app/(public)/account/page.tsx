@@ -16,6 +16,7 @@ import {
   Package,
   PenLine,
   Phone,
+  RefreshCcw,
   ShieldCheck,
   ShoppingBag,
   Truck,
@@ -29,14 +30,23 @@ import { getRecentlyViewedProducts } from '@/libs/helpers/recentlyViewedProducts
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { productModel } from '@/services/models/productModel'
+import { resellRequestModel } from '@/services/models/resellRequestModel'
 import { userModel } from '@/services/models/userModel'
 import { formatPrice } from '@/utils/format-price'
-import { Address, Comment, Order, OrderWebhook, Product, Rate } from '@/types'
+import {
+  Address,
+  Comment,
+  Order,
+  OrderWebhook,
+  Product,
+  Rate,
+  ResellRequest,
+} from '@/types'
 import client from '@/services/request/client'
 import StarRating from '@/components/StarRating/StarRating'
 import { ProductListItem } from '@/components/ProductCard'
 
-type ProfileTab = 'overview' | 'orders' | 'reviews'
+type ProfileTab = 'overview' | 'orders' | 'resell' | 'reviews'
 type ProfileImageType = 'avatar' | 'background'
 type CropOffset = { x: number; y: number }
 type ImageSize = { width: number; height: number }
@@ -79,6 +89,7 @@ const statCards = [
 const tabs: { key: ProfileTab; label: string }[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'orders', label: 'Order history' },
+  { key: 'resell', label: 'Resell requests' },
   { key: 'reviews', label: 'Reviews' },
 ]
 
@@ -166,6 +177,24 @@ function getOrderStatusClassName(status?: string) {
     return 'bg-[#FFE4E6] text-[#BE123C]'
   }
 
+  return 'bg-[#F4DFC6] text-[#704635]'
+}
+
+function getResellStatusLabel(status?: string) {
+  if (status === 'pending') return 'Waiting for admin'
+  if (status === 'approved') return 'Waiting for your confirmation'
+  if (status === 'rejected') return 'Declined by admin'
+  if (status === 'customer_accepted') return 'Confirmed by you'
+  if (status === 'customer_declined') return 'Declined by you'
+  return status || 'Unknown'
+}
+
+function getResellStatusClassName(status?: string) {
+  if (status === 'customer_accepted') return 'bg-[#DDF8E9] text-[#047857]'
+  if (status === 'rejected' || status === 'customer_declined') {
+    return 'bg-[#FFE4E6] text-[#BE123C]'
+  }
+  if (status === 'approved') return 'bg-[#FFF0A8] text-[#B45309]'
   return 'bg-[#F4DFC6] text-[#704635]'
 }
 
@@ -342,6 +371,13 @@ export default function AccountPage() {
   })
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoadingOrders, setIsLoadingOrders] = useState(false)
+  const [resellRequests, setResellRequests] = useState<ResellRequest[]>([])
+  const [isLoadingResellRequests, setIsLoadingResellRequests] = useState(false)
+  const [selectedResellRequest, setSelectedResellRequest] =
+    useState<ResellRequest | null>(null)
+  const [respondingResellRequestId, setRespondingResellRequestId] = useState<
+    string | null
+  >(null)
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [selectedOrderWebhook, setSelectedOrderWebhook] =
@@ -377,7 +413,12 @@ export default function AccountPage() {
   useEffect(() => {
     const tab = searchParams.get('tab')
 
-    if (tab === 'overview' || tab === 'orders' || tab === 'reviews') {
+    if (
+      tab === 'overview' ||
+      tab === 'orders' ||
+      tab === 'resell' ||
+      tab === 'reviews'
+    ) {
       setActiveTab(tab)
     }
   }, [searchParams])
@@ -448,6 +489,31 @@ export default function AccountPage() {
     }
 
     loadOrders()
+
+    return () => {
+      mounted = false
+    }
+  }, [isLogin])
+
+  useEffect(() => {
+    if (!isLogin) {
+      setResellRequests([])
+      return undefined
+    }
+
+    let mounted = true
+
+    const loadResellRequests = async () => {
+      setIsLoadingResellRequests(true)
+      const [data, error] = await resellRequestModel.getMine()
+
+      if (!mounted) return
+
+      setResellRequests(error ? [] : data || [])
+      setIsLoadingResellRequests(false)
+    }
+
+    loadResellRequests()
 
     return () => {
       mounted = false
@@ -678,6 +744,34 @@ export default function AccountPage() {
     }
 
     router.push(paymentUrl)
+  }
+
+  const reloadResellRequests = async () => {
+    const [data, error] = await resellRequestModel.getMine()
+    setResellRequests(error ? [] : data || [])
+    return error
+  }
+
+  const handleResellDecision = async (
+    request: ResellRequest,
+    decision: 'accept' | 'decline',
+  ) => {
+    setRespondingResellRequestId(request.id)
+    const [updated, error] = await resellRequestModel.decide(request.id, {
+      decision,
+    })
+    setRespondingResellRequestId(null)
+
+    if (error) {
+      toast.error(error.message || 'Could not update request')
+      return
+    }
+
+    toast.success(
+      decision === 'accept' ? 'Request accepted' : 'Request declined',
+    )
+    await reloadResellRequests()
+    setSelectedResellRequest(updated || { ...request })
   }
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1053,6 +1147,31 @@ export default function AccountPage() {
               </div>
             )}
 
+            {activeTab === 'resell' && (
+              <div className="pt-5">
+                {isLoadingResellRequests && (
+                  <div className="rounded-md border border-dashed border-[#D7BFA6] p-6 text-sm text-brand-gray">
+                    Loading resell requests...
+                  </div>
+                )}
+
+                {!isLoadingResellRequests && resellRequests.length > 0 && (
+                  <ResellRequestList
+                    requests={resellRequests}
+                    onViewDetails={setSelectedResellRequest}
+                  />
+                )}
+
+                {!isLoadingResellRequests && resellRequests.length === 0 && (
+                  <EmptyPanel
+                    description="Resell and trade-in requests submitted by this account will be shown here."
+                    icon={RefreshCcw}
+                    title="No resell requests yet"
+                  />
+                )}
+              </div>
+            )}
+
             {activeTab === 'reviews' && (
               <div className="pt-5">
                 {isLoadingReviews && (
@@ -1185,6 +1304,15 @@ export default function AccountPage() {
           webhook={selectedOrderWebhook}
           onClose={closeOrderDetail}
           onContinuePayment={handleContinuePayment}
+        />
+      )}
+
+      {selectedResellRequest && (
+        <ResellRequestDetailModal
+          request={selectedResellRequest}
+          respondingId={respondingResellRequestId}
+          onClose={() => setSelectedResellRequest(null)}
+          onDecision={handleResellDecision}
         />
       )}
 
@@ -1422,6 +1550,283 @@ function EmptyPanel({
       </div>
     </div>
   )
+}
+
+function ResellRequestList({
+  onViewDetails,
+  requests,
+}: {
+  onViewDetails: (request: ResellRequest) => void
+  requests: ResellRequest[]
+}) {
+  return (
+    <div className="space-y-3">
+      {requests.map((request) => (
+        <article
+          key={request.id}
+          className="rounded-md border border-[#E7D6C4] bg-white p-4"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-[#704635]">
+                  Request #{request.code}
+                </h3>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${getResellStatusClassName(
+                    request.status,
+                  )}`}
+                >
+                  {getResellStatusLabel(request.status)}
+                </span>
+              </div>
+              <p className="mt-2 truncate text-sm text-brand-gray">
+                {request.product_name} ·{' '}
+                {request.type === 'trade_in' ? 'Trade-in' : 'Resell'}
+              </p>
+              <p className="mt-1 text-xs text-[#8A6A58]">
+                {formatDate(request.createdAt)}
+              </p>
+            </div>
+
+            <div className="shrink-0 text-left sm:text-right">
+              <p className="text-sm font-bold text-[#704635]">
+                {request.admin_price
+                  ? formatPrice(Number(request.admin_price))
+                  : 'Waiting for offer'}
+              </p>
+              <p className="mt-1 text-xs font-semibold uppercase text-brand-mint">
+                Pickup:{' '}
+                {request.estimate_pickup_at
+                  ? formatDate(request.estimate_pickup_at)
+                  : 'Not updated'}
+              </p>
+              <button
+                className="mt-3 rounded-md border border-brand-mint px-4 py-2 text-xs font-semibold text-brand-mint transition hover:bg-brand-mint hover:text-white"
+                type="button"
+                onClick={() => onViewDetails(request)}
+              >
+                View request
+              </button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function ResellRequestDetailModal({
+  onClose,
+  onDecision,
+  request,
+  respondingId,
+}: {
+  onClose: () => void
+  onDecision: (request: ResellRequest, decision: 'accept' | 'decline') => void
+  request: ResellRequest
+  respondingId: string | null
+}) {
+  const canRespond = request.status === 'approved'
+  const isResponding = respondingId === request.id
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 px-4">
+      <div className="max-h-[86vh] w-full max-w-3xl overflow-y-auto rounded-md bg-white shadow-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
+          <div>
+            <h2 className="text-base font-bold text-[#704635]">
+              Resell request #{request.code}
+            </h2>
+            <p className="mt-1 text-xs text-[#8A6A58]">
+              {formatDate(request.createdAt)}
+            </p>
+          </div>
+          <button
+            className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
+            type="button"
+            onClick={onClose}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {canRespond && (
+            <section className="rounded-md border border-[#D7BFA6] bg-[#FFF8ED] p-4">
+              <h3 className="text-sm font-bold text-[#704635]">
+                Please confirm this offer
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-brand-gray">
+                Accept to let Anha create pickup tracking. Decline if you do not
+                want to continue this request.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  className="rounded-md bg-brand-mint px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-mintHover disabled:opacity-60"
+                  disabled={isResponding}
+                  type="button"
+                  onClick={() => onDecision(request, 'accept')}
+                >
+                  Accept offer
+                </button>
+                <button
+                  className="rounded-md border border-[#BE123C] px-4 py-2 text-xs font-semibold text-[#BE123C] transition hover:bg-[#FFE4E6] disabled:opacity-60"
+                  disabled={isResponding}
+                  type="button"
+                  onClick={() => onDecision(request, 'decline')}
+                >
+                  Decline
+                </button>
+              </div>
+            </section>
+          )}
+
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <OrderInfoTile
+              label="Status"
+              value={getResellStatusLabel(request.status)}
+            />
+            <OrderInfoTile
+              label={request.type === 'trade_in' ? 'You pay' : 'Buyback price'}
+              value={
+                request.admin_price
+                  ? formatPrice(Number(request.admin_price))
+                  : 'Not updated'
+              }
+            />
+            <OrderInfoTile
+              label="Pickup fee"
+              value={formatPrice(Number(request.shipping_fee || 0))}
+            />
+            <OrderInfoTile
+              label="Tracking order"
+              value={request.shipping_order_public_id || 'Not created yet'}
+            />
+          </section>
+
+          <section className="rounded-md border border-[#E7D6C4] p-4">
+            <h3 className="text-sm font-bold text-[#704635]">
+              Pickup tracking
+            </h3>
+            <p className="mt-1 text-xs text-brand-gray">
+              Estimated pickup:{' '}
+              {request.estimate_pickup_at
+                ? formatDate(request.estimate_pickup_at)
+                : 'Not updated'}
+            </p>
+            <ResellRequestTimeline request={request} />
+          </section>
+
+          <section className="rounded-md border border-[#E7D6C4] p-4">
+            <h3 className="text-sm font-bold text-[#704635]">Request detail</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <OrderInfoTile
+                label="Product code"
+                value={request.product_code}
+              />
+              <OrderInfoTile
+                label="Product name"
+                value={request.product_name}
+              />
+              <OrderInfoTile
+                label="Request type"
+                value={request.type === 'trade_in' ? 'Trade-in' : 'Resell'}
+              />
+              <OrderInfoTile
+                label="Pickup address"
+                value={request.pickup_address_text || 'Not updated'}
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ResellRequestTimeline({ request }: { request: ResellRequest }) {
+  const events = [
+    {
+      key: 'submitted',
+      label: 'Request submitted',
+      description: 'We received your resell request.',
+      status: 'done',
+      occurredAt: request.createdAt,
+    },
+    {
+      key: 'offer',
+      label: 'Admin offer',
+      description: 'Anha reviews the item and sends a price offer.',
+      status: getResellOfferStatus(request.status),
+      occurredAt: request.status !== 'pending' ? request.updatedAt : null,
+    },
+    {
+      key: 'customer_confirmation',
+      label: 'Customer confirmation',
+      description: 'You accept or decline the offer.',
+      status: getCustomerConfirmationStatus(request.status),
+      occurredAt: request.customer_decision_at || null,
+    },
+    {
+      key: 'pickup',
+      label: 'Pickup / exchange',
+      description: 'Anha visits the selected address to collect or exchange.',
+      status: request.status === 'customer_accepted' ? 'active' : 'upcoming',
+      occurredAt: request.estimate_pickup_at || null,
+    },
+  ]
+
+  return (
+    <div className="mt-4 space-y-4">
+      {events.map((event, index) => {
+        const isLast = index === events.length - 1
+        return (
+          <div key={event.key} className="relative flex gap-3">
+            {!isLast && (
+              <div className="absolute left-4 top-9 h-[calc(100%-1rem)] w-px bg-[#E7D6C4]" />
+            )}
+            <div
+              className={`z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs ${getWebhookStepClassName(
+                event.status,
+              )}`}
+            >
+              {getWebhookStepIcon(event.status)}
+            </div>
+            <div className="min-w-0 pb-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-[#704635]">
+                  {event.label}
+                </p>
+                <span className="rounded-full bg-[#FFFCF8] px-2 py-0.5 text-[11px] font-semibold uppercase text-[#8A6A58]">
+                  {event.status}
+                </span>
+              </div>
+              <p className="mt-1 text-sm leading-6 text-brand-gray">
+                {event.description}
+              </p>
+              <p className="mt-1 text-xs text-[#8A6A58]">
+                {event.occurredAt ? formatDate(event.occurredAt) : 'Waiting'}
+              </p>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function getResellOfferStatus(status?: string) {
+  if (status === 'pending') return 'upcoming'
+  if (status === 'rejected') return 'failed'
+  return 'done'
+}
+
+function getCustomerConfirmationStatus(status?: string) {
+  if (status === 'customer_accepted') return 'done'
+  if (status === 'customer_declined') return 'failed'
+  if (status === 'approved') return 'active'
+  return 'upcoming'
 }
 
 function OrderHistoryList({

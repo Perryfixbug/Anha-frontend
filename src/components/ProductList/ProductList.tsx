@@ -1,25 +1,72 @@
 /* eslint-disable object-shorthand */
 import { ProductCard } from '@/components/ProductCard'
+import ProductGroupList from '@/components/ProductList/ProductGroupList'
 import { ROUTES } from '@/constants/routes'
 import { categoryModel } from '@/services/models/categoryModel'
+import {
+  HomeProductGroup,
+  HomeProductSort,
+  HomeProductSource,
+  Product,
+} from '@/types'
 import { prettyString } from '@/utils/string'
 import Link from 'next/link'
 
 const MAX_PRODUCT_ITEMS = 8
-const DISPLAY_CATEGORY = 3
+const DISPLAY_CATEGORY = 8
+const UNDER_10M = 10000000
 
 interface ProductListProps {
   title?: string
   categories?: string[]
+  groups?: HomeProductGroup[]
+  products?: Product[]
+  productSource?: HomeProductSource
+  productRoomType?: string | null
+  productSort?: HomeProductSort
 }
 
 export default async function ProductList({
   title,
   categories,
+  groups,
+  products,
+  productSource = 'selected_categories',
+  productRoomType,
+  productSort = 'default',
 }: ProductListProps) {
+  if (groups?.length) {
+    return <ProductGroupList groups={groups} title={title} />
+  }
+
+  if (products?.length) {
+    return (
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        {title && (
+          <h2 className="text-3xl text-center md:text-4xl font-serif text-brand-dark mb-12">
+            {title}
+          </h2>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  const effectiveSort =
+    productSource === 'best_selling' && productSort === 'default'
+      ? 'best_selling'
+      : productSort
+
   const [categoryList, error] = await categoryModel.getAllNoPaginate({
-    categories: categories,
+    categories:
+      productSource === 'selected_categories' ? categories : undefined,
     limit: DISPLAY_CATEGORY,
+    room_type: productSource === 'room_type' ? productRoomType : undefined,
   })
 
   if (error) {
@@ -45,7 +92,11 @@ export default async function ProductList({
       {/* CATEGORY */}
       <div className="space-y-20">
         {categoryList.map((category) => {
-          const products = category.products ?? []
+          const products = getVisibleProducts(
+            category.products ?? [],
+            productSource,
+            effectiveSort,
+          )
 
           if (products.length === 0) return null
 
@@ -83,4 +134,41 @@ export default async function ProductList({
       </div>
     </section>
   )
+}
+
+function getVisibleProducts(
+  products: Product[],
+  productSource: HomeProductSource,
+  productSort: HomeProductSort,
+) {
+  const filtered =
+    productSource === 'under_10m'
+      ? products.filter((product) => getRealPrice(product) <= UNDER_10M)
+      : products
+
+  return [...filtered].sort((a, b) => {
+    switch (productSort) {
+      case 'best_selling':
+        return Number(b.purchase_count || 0) - Number(a.purchase_count || 0)
+      case 'price_asc':
+        return getRealPrice(a) - getRealPrice(b)
+      case 'price_desc':
+        return getRealPrice(b) - getRealPrice(a)
+      case 'discount_desc':
+        return Number(b.sales || 0) - Number(a.sales || 0)
+      case 'rating_desc':
+        return Number(b.rate || 0) - Number(a.rate || 0)
+      case 'name_asc':
+        return a.name.localeCompare(b.name)
+      default:
+        return 0
+    }
+  })
+}
+
+function getRealPrice(product: Product) {
+  const originPrice = Number(product.origin_price || 0)
+  const sale = Number(product.sales || 0)
+
+  return product.real_price ?? originPrice * (1 - sale / 100)
 }

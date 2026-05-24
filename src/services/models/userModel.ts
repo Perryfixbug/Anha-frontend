@@ -65,6 +65,12 @@ class UserModel extends Model<User> {
   ): Promise<[User | undefined, RequestError | undefined]> {
     return client.put(`${this.url}/${id}/role`, { role })
   }
+
+  updateBroadcastPreference(
+    receive_broadcast: boolean,
+  ): Promise<[User | undefined, RequestError | undefined]> {
+    return client.put(`${this.url}/me/broadcast`, { receive_broadcast })
+  }
 }
 
 export const userModel = new UserModel()

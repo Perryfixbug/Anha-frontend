@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CheckCircle2, ChevronDown, TicketPercent, X } from 'lucide-react'
 
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
@@ -16,8 +16,10 @@ interface OrderSummaryProps {
   deliveryFee?: number
   estimatedTax?: number
   discountAmount?: number
+  appliedPromoCode?: string
   onCheckout: () => void
-  onPromoCodeApply?: (code: string) => void
+  onPromoCodeApply?: (code: string) => void | Promise<void>
+  onPromoCodeClear?: () => void
   isLoading?: boolean
   checkoutButtonText?: string
 }
@@ -28,8 +30,10 @@ export const OrderSummary = ({
   deliveryFee = 0,
   estimatedTax = 0,
   discountAmount = 0,
+  appliedPromoCode,
   onCheckout,
   onPromoCodeApply,
+  onPromoCodeClear,
   isLoading = false,
   checkoutButtonText = 'Proceed To Checkout',
 }: OrderSummaryProps) => {
@@ -104,17 +108,10 @@ export const OrderSummary = ({
 
         {discountAmount > 0 && (
           <div className="flex justify-between">
-            <Text className="text-brand-mint">Discount or Member Discount</Text>
+            <Text className="text-slate-700">Voucher discount</Text>
             <Text className="font-medium text-brand-mint">
               -{formatPrice(discountAmount)}
             </Text>
-          </div>
-        )}
-
-        {discountAmount > 0 && (
-          <div className="flex justify-between pt-2 text-sm text-brand-mint">
-            <Text>You are saving</Text>
-            <Text className="font-semibold">{formatPrice(discountAmount)}</Text>
           </div>
         )}
       </div>
@@ -127,31 +124,62 @@ export const OrderSummary = ({
       </div>
 
       {onPromoCodeApply && (
-        <div className="mb-4">
-          <Text className="text-sm text-gray-600 mb-2">Add Promo Code</Text>
-          <div className="flex gap-2">
-            <Input
-              className="text-sm"
-              placeholder="Enter promo code"
-              type="text"
-              value={promoCode}
-              onChange={(e) => setPromoCode(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  handlePromoApply()
-                }
-              }}
-            />
-            <Button
-              appearance="secondary"
-              disabled={!promoCode.trim()}
-              loading={isApplyingPromo}
-              size="sm"
-              onClick={handlePromoApply}
-            >
-              Apply
-            </Button>
+        <div className="mb-5 rounded-md border border-slate-200 bg-[#FCF8F3] p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-slate-800">
+              <TicketPercent className="h-5 w-5 text-brand-mint" />
+              <Text className="text-sm font-bold">Voucher</Text>
+            </div>
+            {appliedPromoCode && (
+              <button
+                aria-label="Remove voucher"
+                className="rounded-full p-1 text-slate-400 transition hover:bg-white hover:text-rose-500"
+                type="button"
+                onClick={() => {
+                  setPromoCode('')
+                  onPromoCodeClear?.()
+                }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
+
+          {appliedPromoCode ? (
+            <div className="flex items-center justify-between gap-3 rounded-md border border-brand-mint/30 bg-white px-3 py-3 text-sm">
+              <span className="flex min-w-0 items-center gap-2 font-bold text-slate-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-mint" />
+                <span className="truncate uppercase">{appliedPromoCode}</span>
+              </span>
+              <span className="shrink-0 font-bold text-brand-mint">
+                -{formatPrice(discountAmount)}
+              </span>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <Input
+                className="h-12 flex-1 rounded-md border-slate-200 bg-white text-sm font-semibold uppercase placeholder:normal-case focus:!border-brand-mint focus:!ring-1 focus:!ring-brand-mint"
+                placeholder="Enter voucher code"
+                type="text"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handlePromoApply()
+                  }
+                }}
+              />
+              <Button
+                className="!h-12 !rounded-md !bg-brand-mint !px-5 !text-sm !font-bold !text-white hover:!bg-brand-mintHover disabled:!bg-brand-mint/40"
+                disabled={!promoCode.trim()}
+                loading={isApplyingPromo}
+                size="sm"
+                onClick={handlePromoApply}
+              >
+                Apply
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

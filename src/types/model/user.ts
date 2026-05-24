@@ -37,6 +37,7 @@ export interface User {
   block_until: Date | string | null
   avatar_url: string | null
   background_url: string | null
+  receive_broadcast: boolean
   createdAt: Date | string
   updatedAt: Date | string
 
