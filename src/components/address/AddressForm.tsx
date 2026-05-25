@@ -16,9 +16,9 @@ type AddressFormValues = {
   specific: string
   phone: string
   isDefault: boolean
-  province_id?: number
-  district_id?: number
-  ward_code?: string
+  province_id?: number | null
+  district_id?: number | null
+  ward_code?: string | null
   lat?: number
   lng?: number
 }
@@ -67,9 +67,9 @@ export default function AddressForm() {
         ward: editingAddress.ward || '',
         specific: editingAddress.specific || '',
         isDefault: editingAddress.is_default || false,
-        province_id: editingAddress.province_id,
-        district_id: editingAddress.district_id,
-        ward_code: editingAddress.ward_code,
+        province_id: editingAddress.province_id ?? undefined,
+        district_id: editingAddress.district_id ?? undefined,
+        ward_code: editingAddress.ward_code ?? undefined,
       })
     }
   }, [isEditing, editingAddress, reset])
@@ -121,13 +121,7 @@ export default function AddressForm() {
     }
   }, [districtId])
 
-  const onSubmit = async (
-    data: AddressFormValues & {
-      province_id?: number
-      district_id?: number
-      ward_code?: string
-    },
-  ) => {
+  const onSubmit = async (data: AddressFormValues) => {
     setIsSaving(true)
     const payload: Record<string, unknown> = {
       name: data.name,

@@ -30,9 +30,10 @@ class CategoryModel extends Model<Category> {
   }
 
   getOne = (
-    slug: string,
+    id?: string,
+    params?: any,
   ): Promise<[Category | undefined, RequestError | undefined]> => {
-    return client.get(`${this.url}/${slug}`)
+    return client.get(`${this.url}/${id || ''}`, params)
   }
 }
 
