@@ -18,7 +18,7 @@ const photoRequirements = [
 ]
 
 const inputClass =
-  'w-full rounded-sm border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-mint'
+  'w-full min-w-0 rounded-sm border border-slate-200 bg-white px-4 py-3 text-base outline-none focus:border-brand-mint focus:ring-1 focus:ring-brand-mint'
 
 export default function ResellSubmitPage() {
   const { user } = useAuthContext()
@@ -71,19 +71,19 @@ export default function ResellSubmitPage() {
   }
 
   return (
-    <main className="bg-white">
-      <section className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
-        <div>
+    <main className="overflow-x-hidden bg-[#FCF8F3]">
+      <section className="mx-auto grid max-w-7xl gap-5 px-4 pb-32 pt-6 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-8 lg:py-20">
+        <div className="space-y-3 lg:space-y-4">
           <Link
-            className="text-sm font-black uppercase tracking-[0.18em] text-brand-mint"
+            className="text-xs font-black uppercase tracking-[0.18em] text-brand-mint sm:text-sm"
             href={ROUTES.RESELL}
           >
             Back to resell
           </Link>
-          <h1 className="mt-6 font-serif text-5xl font-bold leading-tight text-brand-dark">
+          <h1 className="font-serif text-3xl font-bold leading-tight text-brand-dark sm:text-5xl">
             Submit a resell request
           </h1>
-          <p className="mt-5 text-base leading-8 text-brand-gray">
+          <p className="max-w-xl text-sm leading-6 text-brand-gray sm:text-base sm:leading-8">
             Choose whether you want to resell or trade in, pick a pickup
             address, then upload four clear photos from the front, back, left
             and right sides.
@@ -100,10 +100,10 @@ export default function ResellSubmitPage() {
         </div>
 
         <form
-          className="rounded-md border border-slate-200 bg-[#FCF8F3] p-6 shadow-sm"
+          className="touch-pan-y rounded-sm border border-slate-200 bg-white p-4 shadow-sm sm:rounded-md sm:p-6"
           onSubmit={handleSubmit}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <label className="space-y-2 sm:col-span-2" htmlFor="resell-type">
               <span className="text-xs font-black uppercase tracking-wide text-slate-500">
                 Request type
@@ -208,7 +208,7 @@ export default function ResellSubmitPage() {
                 {photoRequirements.map((photo) => (
                   <label
                     key={photo.name}
-                    className="rounded-sm border border-dashed border-slate-300 bg-white p-4"
+                    className="rounded-sm border border-dashed border-slate-300 bg-white p-3 sm:p-4"
                     htmlFor={`resell-${photo.name}`}
                   >
                     <span className="mb-3 block text-sm font-black text-brand-dark">
@@ -216,7 +216,7 @@ export default function ResellSubmitPage() {
                     </span>
                     <input
                       accept="image/*"
-                      className="w-full text-sm font-semibold text-slate-500 file:mr-3 file:rounded-sm file:border-0 file:bg-brand-mint file:px-4 file:py-2 file:text-sm file:font-black file:text-white"
+                      className="w-full min-w-0 text-sm font-semibold text-slate-500 file:mr-3 file:rounded-sm file:border-0 file:bg-brand-mint file:px-3 file:py-2 file:text-sm file:font-black file:text-white"
                       id={`resell-${photo.name}`}
                       name={photo.name}
                       type="file"
@@ -235,7 +235,7 @@ export default function ResellSubmitPage() {
                 Item details
               </span>
               <textarea
-                className="min-h-40 w-full resize-y rounded-sm border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-mint"
+                className="min-h-36 w-full resize-y rounded-sm border border-slate-200 bg-white px-4 py-3 text-base outline-none focus:border-brand-mint focus:ring-1 focus:ring-brand-mint sm:min-h-40"
                 id="resell-item-details"
                 name="item_details"
                 placeholder="Condition, size, material, notes..."
@@ -243,7 +243,7 @@ export default function ResellSubmitPage() {
             </label>
           </div>
           <button
-            className="mt-6 w-full bg-brand-mint px-6 py-4 text-sm font-black uppercase tracking-[0.15em] text-white transition hover:bg-brand-mint/90 disabled:opacity-60"
+            className="mt-6 w-full rounded-sm bg-brand-mint px-6 py-4 text-sm font-black uppercase tracking-[0.15em] text-white transition hover:bg-brand-mint/90 disabled:opacity-60"
             disabled={submitting || !user}
             type="submit"
           >

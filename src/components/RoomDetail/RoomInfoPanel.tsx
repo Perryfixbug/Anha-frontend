@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ROUTES } from '@/constants/routes'
+import { CartItemType } from '@/types'
 import { RoomSet } from '@/types/model/roomset'
+import AddToCartButton from '@/components/ProductCard/AddToCartButton'
 
 function toSafeNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value)
@@ -36,6 +38,7 @@ export default function RoomInfoPanel({
   quantity: number
   setQuantity: (updater: (q: number) => number) => void
 }) {
+  const [showAllIncluded, setShowAllIncluded] = useState(false)
   const { base, discounted } = useMemo(
     () => formatPrice(room.origin_price, room.room_discount),
     [room.origin_price, room.room_discount],
@@ -45,6 +48,9 @@ export default function RoomInfoPanel({
     () => (room.products || []).filter((item) => item?.product),
     [room.products],
   )
+  const visibleIncludedProducts = showAllIncluded
+    ? includedProducts
+    : includedProducts.slice(0, 4)
 
   return (
     <div className="w-full flex flex-col gap-4 font-sans">
@@ -90,35 +96,47 @@ export default function RoomInfoPanel({
             No products assigned to this room yet.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            {includedProducts.slice(0, 4).map((item) => (
-              <Link
-                key={`${room.id}-${item.product_id}`}
-                className="flex items-start gap-3 hover:opacity-80 transition-opacity"
-                href={
-                  item.product?.public_id
-                    ? ROUTES.productDetail(item.product.public_id)
-                    : ROUTES.PRODUCTS
-                }
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              {visibleIncludedProducts.map((item) => (
+                <Link
+                  key={`${room.id}-${item.product_id}`}
+                  className="flex items-center gap-2 rounded-sm border border-black/5 bg-white/70 p-2 transition-opacity hover:opacity-80"
+                  href={
+                    item.product?.public_id
+                      ? ROUTES.productDetail(item.product.public_id)
+                      : ROUTES.PRODUCTS
+                  }
+                >
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-gray-100">
+                    <img
+                      alt={item.product?.name || 'Product'}
+                      className="w-full h-full object-cover"
+                      src={getProductCover(item.product)}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="line-clamp-1 text-sm font-medium leading-tight text-gray-900 underline">
+                      {item.product?.name || 'Unknown product'}
+                    </p>
+                    <p className="mt-1 text-sm text-gray-500 leading-tight">
+                      Qty: {toSafeNumber(item.quantity, 1)}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {includedProducts.length > 4 && (
+              <button
+                className="mt-3 text-sm font-semibold text-brand-mint hover:text-brand-mint/80"
+                type="button"
+                onClick={() => setShowAllIncluded((current) => !current)}
               >
-                <div className="w-16 h-16 shrink-0 bg-gray-100 rounded overflow-hidden">
-                  <img
-                    alt={item.product?.name || 'Product'}
-                    className="w-full h-full object-cover"
-                    src={getProductCover(item.product)}
-                  />
-                </div>
-                <div>
-                  <p className="text-xl text-gray-900 underline line-clamp-2 leading-tight">
-                    {item.product?.name || 'Unknown product'}
-                  </p>
-                  <p className="text-xl text-gray-500 leading-tight">
-                    Qty: {toSafeNumber(item.quantity, 1)}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
+                {showAllIncluded ? 'Show less' : 'See more'}
+              </button>
+            )}
+          </>
         )}
       </div>
 
@@ -146,16 +164,16 @@ export default function RoomInfoPanel({
             </button>
           </div>
 
-          <button
-            className="flex-1 border border-brand-mint text-brand-mint font-medium rounded-md h-full flex items-center justify-center hover:bg-brand-mint/5 transition-colors"
-            type="button"
-          >
-            Add to cart
-          </button>
+          <AddToCartButton
+            buttonClass="h-full flex-1 rounded-md border border-brand-mint bg-[#FCF8F3] px-6 text-base font-semibold text-brand-mint shadow-sm hover:bg-brand-mint hover:text-white"
+            item={room}
+            quantity={quantity}
+            type={CartItemType.ROOMSET}
+          />
         </div>
 
         <button
-          className="w-full bg-brand-mint text-white py-4 rounded font-semibold hover:bg-brand-mint/90 transition shadow-sm"
+          className="w-full rounded-md bg-brand-mint py-4 font-semibold text-white shadow-sm transition hover:bg-brand-mint/90"
           type="button"
         >
           Buy now

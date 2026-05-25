@@ -54,6 +54,15 @@ const formatCategoryName = (value?: string | null) => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
+const getDiscountedProductPrice = (product?: Partial<Product> | null) => {
+  const originPrice = Number(product?.origin_price || 0)
+  const sale = Number(product?.sales || 0)
+  return sale > 0 ? originPrice * (1 - sale / 100) : originPrice
+}
+
+const formatAdminPrice = (value: number, currency?: string) =>
+  `${Number(value || 0).toLocaleString('vi-VN')} ${currency || 'VNĐ'}`
+
 interface ProductTableProps {
   products: Product[]
   categories: Category[]
@@ -146,20 +155,28 @@ const ProductTable = ({
         },
       },
       {
-        name: 'Giá niêm yết',
-        render: (p: Product) => (
-          <div className="space-y-0.5">
-            <p className="font-bold text-slate-900">
-              {Number(p.origin_price)?.toLocaleString('vi-VN')}
-              {p.currency}
-            </p>
-            {p.sales > 0 && (
-              <Badge className="text-[10px]" type="error">
-                -{p.sales}%
-              </Badge>
-            )}
-          </div>
-        ),
+        name: 'Giá bán',
+        render: (p: Product) => {
+          const hasSale = Number(p.sales || 0) > 0
+
+          return (
+            <div className="space-y-0.5">
+              <p className="font-bold text-brand-mint">
+                {formatAdminPrice(getDiscountedProductPrice(p), p.currency)}
+              </p>
+              {hasSale && (
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-semibold text-slate-400 line-through">
+                    {formatAdminPrice(Number(p.origin_price || 0), p.currency)}
+                  </p>
+                  <Badge className="text-[10px]" type="error">
+                    -{p.sales}%
+                  </Badge>
+                </div>
+              )}
+            </div>
+          )
+        },
       },
       {
         name: 'Kho hàng',
@@ -220,10 +237,20 @@ const ProductFormDialog = ({
 }: any) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [previews, setPreviews] = useState<any[]>([])
+  const [priceValue, setPriceValue] = useState('')
+  const [currencyValue, setCurrencyValue] = useState('VNĐ')
+  const [saleValue, setSaleValue] = useState('0')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const liveDiscountedPrice = getDiscountedProductPrice({
+    origin_price: Number(priceValue || 0),
+    sales: Number(saleValue || 0),
+  } as Partial<Product>)
 
   useEffect(() => {
     if (isOpen) {
+      setPriceValue(String(selectedProduct?.origin_price || ''))
+      setCurrencyValue(selectedProduct?.currency || 'VNĐ')
+      setSaleValue(String(selectedProduct?.sales || 0))
       setPreviews(
         selectedProduct?.images?.map((img: any) => ({
           url: img.image_url,
@@ -404,11 +431,12 @@ const ProductFormDialog = ({
           required: true,
           inputProps: {
             'aria-label': 'Giá',
-            defaultValue: selectedProduct?.origin_price,
             id: 'form-price',
             name: 'origin_price',
             type: 'number',
+            value: priceValue,
             required: true,
+            onChange: (event) => setPriceValue(event.currentTarget.value),
           },
         },
         {
@@ -417,9 +445,10 @@ const ProductFormDialog = ({
           label: 'Tiền tệ',
           selectProps: {
             'aria-label': 'Tiền tệ',
-            defaultValue: selectedProduct?.currency || 'VNĐ',
             id: 'form-currency',
             name: 'currency',
+            value: currencyValue,
+            onChange: (event) => setCurrencyValue(event.currentTarget.value),
           },
           options: [
             { value: 'VNĐ', label: 'VNĐ' },
@@ -433,11 +462,32 @@ const ProductFormDialog = ({
           inputProps: {
             'aria-label': 'Sale (%)',
             className: 'text-rose-500',
-            defaultValue: selectedProduct?.sales || 0,
             id: 'form-sales',
             name: 'sales',
             type: 'number',
+            value: saleValue,
+            onChange: (event) => setSaleValue(event.currentTarget.value),
           },
+        },
+      ],
+    },
+    {
+      key: 'discounted-price-preview',
+      fields: [
+        {
+          key: 'discounted_price',
+          kind: 'custom',
+          label: 'Giá sau giảm',
+          render: () => (
+            <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
+              <p className="text-sm font-black text-brand-mint">
+                {formatAdminPrice(liveDiscountedPrice, currencyValue)}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-slate-500">
+                Tính từ giá niêm yết và % sale hiện tại của sản phẩm.
+              </p>
+            </div>
+          ),
         },
       ],
     },

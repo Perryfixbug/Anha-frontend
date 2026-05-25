@@ -10,10 +10,11 @@ import {
 } from 'react'
 import Image from 'next/image'
 import {
+  ArrowDown,
+  ArrowUp,
   Edit,
   Eye,
   EyeOff,
-  GripVertical,
   Image as ImageIcon,
   Loader2,
   Megaphone,
@@ -355,7 +356,6 @@ export default function AdminBannersPage() {
   const [selectedBanner, setSelectedBanner] = useState<Hero | null>(null)
   const [bannerToDelete, setBannerToDelete] = useState<Hero | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [draggedBannerId, setDraggedBannerId] = useState<string | null>(null)
   const [isReordering, setIsReordering] = useState(false)
 
   useEffect(() => {
@@ -490,24 +490,25 @@ export default function AdminBannersPage() {
     }
   }
 
-  const handleDropCarousel = async (targetBannerId: string) => {
-    if (!draggedBannerId || draggedBannerId === targetBannerId) return
-
+  const moveCarouselBanner = async (bannerId: string, direction: -1 | 1) => {
     const carouselBanners = banners
       .filter((banner) => banner.type === HeroType.CAROUSEL)
       .sort((a, b) => Number(a.order || 0) - Number(b.order || 0))
-    const draggedIndex = carouselBanners.findIndex(
-      (banner) => banner.id === draggedBannerId,
+    const currentIndex = carouselBanners.findIndex(
+      (banner) => banner.id === bannerId,
     )
-    const targetIndex = carouselBanners.findIndex(
-      (banner) => banner.id === targetBannerId,
-    )
-
-    if (draggedIndex < 0 || targetIndex < 0) return
+    const nextIndex = currentIndex + direction
+    if (
+      currentIndex < 0 ||
+      nextIndex < 0 ||
+      nextIndex >= carouselBanners.length
+    ) {
+      return
+    }
 
     const nextCarouselBanners = [...carouselBanners]
-    const [draggedBanner] = nextCarouselBanners.splice(draggedIndex, 1)
-    nextCarouselBanners.splice(targetIndex, 0, draggedBanner)
+    const [movedBanner] = nextCarouselBanners.splice(currentIndex, 1)
+    nextCarouselBanners.splice(nextIndex, 0, movedBanner)
 
     const nextBanners = [
       ...banners.filter((banner) => banner.type !== HeroType.CAROUSEL),
@@ -521,7 +522,6 @@ export default function AdminBannersPage() {
     })
 
     setBanners(nextBanners)
-    setDraggedBannerId(null)
     setIsReordering(true)
 
     const [, error] = await heroModel.reorder(
@@ -532,12 +532,12 @@ export default function AdminBannersPage() {
     setIsReordering(false)
 
     if (error) {
-      toast.error(error.message || 'Không thể cập nhật thứ tự băng chuyền')
+      toast.error(error.message || 'Không thể cập nhật vị trí carousel')
       loadBanners()
       return
     }
 
-    toast.success('Đã cập nhật thứ tự carousel')
+    toast.success('Đã cập nhật vị trí carousel')
   }
 
   const columns = useMemo(
@@ -696,25 +696,37 @@ export default function AdminBannersPage() {
 
           {!loading && filteredBanners.length > 0 && (
             <div className="divide-y divide-slate-100">
-              {filteredBanners.map((banner) => (
+              {filteredBanners.map((banner, index) => (
                 <div
                   key={banner.id}
-                  className={`grid grid-cols-[auto_72px_1fr_auto] items-center gap-4 px-5 py-4 transition ${
-                    draggedBannerId === banner.id
-                      ? 'bg-slate-100 opacity-60'
-                      : 'bg-white hover:bg-slate-50'
-                  }`}
-                  draggable
-                  onDragEnd={() => setDraggedBannerId(null)}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDragStart={() => setDraggedBannerId(banner.id)}
-                  onDrop={() => handleDropCarousel(banner.id)}
+                  className="grid grid-cols-[auto_72px_1fr_auto] items-center gap-4 bg-white px-5 py-4 transition hover:bg-slate-50"
                 >
                   <div className="flex items-center gap-3">
-                    <GripVertical className="h-5 w-5 cursor-grab text-slate-300" />
                     <span className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-xs font-black text-white">
                       {banner.order}
                     </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        aria-label="Đưa carousel lên"
+                        className="rounded-md border border-slate-200 p-2 text-slate-500 transition hover:border-brand-mint hover:text-brand-mint disabled:opacity-40"
+                        disabled={index === 0 || isReordering}
+                        type="button"
+                        onClick={() => moveCarouselBanner(banner.id, -1)}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        aria-label="Đưa carousel xuống"
+                        className="rounded-md border border-slate-200 p-2 text-slate-500 transition hover:border-brand-mint hover:text-brand-mint disabled:opacity-40"
+                        disabled={
+                          index === filteredBanners.length - 1 || isReordering
+                        }
+                        type="button"
+                        onClick={() => moveCarouselBanner(banner.id, 1)}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="relative h-14 w-20 overflow-hidden rounded-md bg-slate-100">

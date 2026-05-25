@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import type { TouchEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react'
 import { Hero } from '@/types'
@@ -11,6 +12,7 @@ import { ROUTES } from '@/constants/routes'
 import { useRouter } from 'next/navigation'
 
 const AUTO_SCROLL_INTERVAL = 4000
+const SWIPE_THRESHOLD = 45
 
 const getHeroImage = (item?: Hero | null) =>
   item?.image_url ||
@@ -27,6 +29,8 @@ export default function HeroClient({
 }) {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0)
   const [isAdVisible, setIsAdVisible] = useState(true)
+  const touchStartXRef = useRef<number | null>(null)
+  const touchStartYRef = useRef<number | null>(null)
   const router = useRouter()
 
   const leftIndex = (currentSlideIndex - 1 + carousel.length) % carousel.length
@@ -35,17 +39,17 @@ export default function HeroClient({
   const getPositionClass = (index: number) => {
     if (index === currentSlideIndex)
       return `
-        translate-x-[30%] scale-100 opacity-100 z-20
+        -translate-x-1/2 scale-100 opacity-100 z-20 md:translate-x-[30%]
       `
 
     if (index === leftIndex)
       return `
-        translate-x-[-80%] scale-90 opacity-40 z-10 blur-[1px]
+        -translate-x-[160%] scale-95 opacity-0 z-10 md:translate-x-[-80%] md:scale-90 md:opacity-40 md:blur-[1px]
       `
 
     if (index === rightIndex)
       return `
-        translate-x-[140%] scale-90 opacity-40 z-10 blur-[1px]
+        translate-x-[60%] scale-95 opacity-0 z-10 md:translate-x-[140%] md:scale-90 md:opacity-40 md:blur-[1px]
       `
 
     return `opacity-0 pointer-events-none`
@@ -55,6 +59,35 @@ export default function HeroClient({
 
   const prevSlide = () =>
     setCurrentSlideIndex((p) => (p - 1 + carousel.length) % carousel.length)
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    touchStartXRef.current = touch.clientX
+    touchStartYRef.current = touch.clientY
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) {
+      return
+    }
+
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - touchStartXRef.current
+    const deltaY = touch.clientY - touchStartYRef.current
+
+    touchStartXRef.current = null
+    touchStartYRef.current = null
+
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD || Math.abs(deltaY) > 60) {
+      return
+    }
+
+    if (deltaX < 0) {
+      nextSlide()
+    } else {
+      prevSlide()
+    }
+  }
 
   //  AUTO SLIDE
   useEffect(() => {
@@ -70,13 +103,13 @@ export default function HeroClient({
   if (!carousel.length) return null
 
   return (
-    <section className="relative w-full bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] pt-2 pb-16 md:pb-20 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-30 flex items-center h-12">
-        <div className="absolute left-1/2 -translate-x-1/2 flex gap-3">
+    <section className="relative w-full overflow-hidden bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)] pb-10 pt-2 md:pb-20">
+      <div className="relative z-30 mx-auto flex h-12 w-full max-w-7xl items-center px-4 sm:px-6 lg:px-8">
+        <div className="absolute left-1/2 flex -translate-x-1/2 gap-2 sm:gap-3">
           {carousel.map((_, index) => (
             <button
               key={index}
-              className={`w-[27px] h-[27px] rounded-full border flex items-center justify-center transition-all
+              className={`flex h-[24px] w-[24px] items-center justify-center rounded-full border transition-all sm:h-[27px] sm:w-[27px]
                 ${
                   index === currentSlideIndex
                     ? 'border-brand-mint'
@@ -86,7 +119,7 @@ export default function HeroClient({
               onClick={() => setCurrentSlideIndex(index)}
             >
               <div
-                className={`w-[11px] h-[11px] rounded-full ${
+                className={`h-[9px] w-[9px] rounded-full sm:h-[11px] sm:w-[11px] ${
                   index === currentSlideIndex ? 'bg-brand-mint' : 'bg-[#D8D8D8]'
                 }`}
               />
@@ -94,29 +127,33 @@ export default function HeroClient({
           ))}
         </div>
 
-        <div className="absolute right-4 flex gap-4">
+        <div className="absolute right-4 flex gap-2 sm:gap-4">
           <button
-            className="w-[48px] h-[48px] rounded-full bg-[#E0F4EE] flex items-center justify-center text-brand-mint"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E0F4EE] text-brand-mint sm:h-12 sm:w-12"
             onClick={prevSlide}
           >
-            <ChevronLeft />
+            <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
 
           <button
-            className="w-[48px] h-[48px] rounded-full bg-brand-mint flex items-center justify-center text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-mint text-white sm:h-12 sm:w-12"
             onClick={nextSlide}
           >
-            <ChevronRight />
+            <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
         </div>
       </div>
 
-      <div className="relative w-full mt-6 h-[540px]">
+      <div
+        className="relative mt-3 h-[430px] w-full touch-pan-y sm:h-[500px] md:mt-6 md:h-[540px]"
+        onTouchEnd={handleTouchEnd}
+        onTouchStart={handleTouchStart}
+      >
         {carousel.map((item, index) => (
           <div
             key={index}
             className={`
-              absolute top-0 w-[60%] h-full
+              absolute left-1/2 top-0 h-full w-[88%] md:left-0 md:w-[60%]
               transform-gpu will-change-transform
               transition-all duration-700
               ease-[cubic-bezier(0.22,1,0.36,1)]
@@ -134,8 +171,7 @@ export default function HeroClient({
 
               {index === currentSlideIndex && (
                 <button
-                  className="absolute bottom-8 right-8 z-30 bg-white/80 backdrop-blur-md 
-                              px-8 py-6 flex text-start items-end gap-10 min-w-[320px] group hover:bg-white/60"
+                  className="group absolute inset-x-4 bottom-4 z-30 flex items-end justify-between gap-4 bg-white/85 px-4 py-4 text-start backdrop-blur-md hover:bg-white/70 sm:bottom-6 sm:right-6 sm:left-auto sm:min-w-[320px] sm:px-6 sm:py-5 md:bottom-8 md:right-8 md:px-8 md:py-6"
                   onClick={() =>
                     router.push(
                       ROUTES.productDetail(
@@ -145,15 +181,15 @@ export default function HeroClient({
                   }
                 >
                   <div>
-                    <h3 className="text-2xl font-bold text-brand-dark">
+                    <h3 className="line-clamp-2 text-lg font-bold text-brand-dark sm:text-2xl">
                       {item.product?.name}
                     </h3>
 
-                    <p className="text-sm text-brand-gray mb-1">
+                    <p className="mb-1 text-xs text-brand-gray sm:text-sm">
                       {prettyString(item.product?.category?.name || '')}
                     </p>
 
-                    <p className="text-xl font-bold text-brand-dark mt-3">
+                    <p className="mt-2 text-base font-bold text-brand-dark sm:mt-3 sm:text-xl">
                       {formatPrice(item.product?.real_price || 0)}
                     </p>
                   </div>
@@ -172,17 +208,17 @@ export default function HeroClient({
       </div>
 
       {isAdVisible && adData && (
-        <div className="absolute left-[20%] top-14 flex items-center justify-center pointer-events-none z-40">
-          <div className="bg-white/75 backdrop-blur-xl p-6 rounded-sm w-full max-w-md border border-white/80 pointer-events-auto animate-in fade-in zoom-in shadow-2xl relative">
+        <div className="pointer-events-none absolute inset-x-4 top-16 z-40 flex items-center justify-center sm:left-[8%] sm:right-auto sm:top-20 md:left-[20%] md:top-14">
+          <div className="pointer-events-auto relative max-h-[calc(100vh-6rem)] w-full overflow-y-auto rounded-sm border border-white/80 bg-white/90 p-4 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in sm:max-w-md sm:p-5 md:p-6">
             <button
-              className="absolute top-3 right-3 text-gray-500 hover:text-red-500"
+              className="absolute right-3 top-3 z-10 text-gray-500 hover:text-red-500"
               onClick={() => setIsAdVisible(false)}
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-5">
-              <div className="shrink-0 w-40 h-56 relative rounded-sm overflow-hidden">
+            <div className="grid gap-4 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-5">
+              <div className="relative h-44 w-full overflow-hidden rounded-sm bg-slate-100 sm:h-56 sm:w-40 sm:shrink-0">
                 <Image
                   alt={adData.product?.name || ''}
                   className="object-cover"
@@ -191,21 +227,21 @@ export default function HeroClient({
                 />
               </div>
 
-              <div className="max-w-xs">
-                <h2 className="text-2xl font-semibold mb-3">
+              <div className="min-w-0 sm:max-w-xs">
+                <h2 className="mb-2 pr-7 text-xl font-semibold leading-tight sm:mb-3 sm:text-2xl">
                   {adData.product?.name}
                 </h2>
 
-                <p className="text-sm text-gray-600 mb-5">
+                <p className="mb-4 line-clamp-4 text-sm leading-6 text-gray-600 sm:mb-5">
                   {adData.product?.description}
                 </p>
 
-                <p className="text-lg font-bold mb-6">
+                <p className="mb-4 text-lg font-bold sm:mb-6">
                   {formatPrice(adData.product?.real_price || 0)}
                 </p>
 
                 <Link
-                  className="bg-[#66b18f] text-white px-6 py-2.5 block text-center hover:bg-[#5aa381]"
+                  className="block bg-[#66b18f] px-6 py-3 text-center font-semibold text-white hover:bg-[#5aa381]"
                   href={ROUTES.productDetail(adData.product?.public_id || '')}
                 >
                   Shop Now

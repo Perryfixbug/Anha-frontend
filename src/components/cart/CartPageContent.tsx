@@ -269,7 +269,7 @@ export default function CartPageContent() {
         </Link>
       </div>
 
-      <div className="container mx-auto px-4">
+      <div className="container mx-auto px-4 pb-10">
         {cartItems.length === 0 ? (
           <div className="rounded-lg p-12 text-center">
             <Text className="text-gray-600 text-lg mb-4">
@@ -283,7 +283,7 @@ export default function CartPageContent() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-8">
             <div className="lg:col-span-2">
               {isOpen ? (
                 <AddressPanel />

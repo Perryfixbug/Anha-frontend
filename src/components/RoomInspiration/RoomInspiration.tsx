@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import type { TouchEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
@@ -10,11 +11,25 @@ import { Article, ArticleType } from '@/types'
 export default function RoomInspiration() {
   const [articles, setArticles] = useState<Article[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
+  const [slideStep, setSlideStep] = useState(324)
+  const touchStartXRef = useRef<number | null>(null)
+  const touchStartYRef = useRef<number | null>(null)
 
   useEffect(() => {
     articleModel
       .getAllNoPaginate({ type: ArticleType.INSPIRATION, limit: 6 } as any)
       .then(([payload]) => setArticles(payload || []))
+  }, [])
+
+  useEffect(() => {
+    const updateSlideStep = () => {
+      setSlideStep(window.innerWidth >= 768 ? 424 : 324)
+    }
+
+    updateSlideStep()
+    window.addEventListener('resize', updateSlideStep)
+
+    return () => window.removeEventListener('resize', updateSlideStep)
   }, [])
 
   if (articles.length === 0) return null
@@ -23,8 +38,39 @@ export default function RoomInspiration() {
     setActiveIndex((prev) => (prev + 1) % articles.length)
   }
 
+  const prevSlide = () => {
+    setActiveIndex((prev) => (prev - 1 + articles.length) % articles.length)
+  }
+
   const goToSlide = (index: number) => {
     setActiveIndex(index)
+  }
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    touchStartXRef.current = touch.clientX
+    touchStartYRef.current = touch.clientY
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) {
+      return
+    }
+
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - touchStartXRef.current
+    const deltaY = touch.clientY - touchStartYRef.current
+
+    touchStartXRef.current = null
+    touchStartYRef.current = null
+
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaY) > 60) return
+
+    if (deltaX < 0) {
+      nextSlide()
+    } else {
+      prevSlide()
+    }
   }
 
   return (
@@ -45,10 +91,14 @@ export default function RoomInspiration() {
           </Link>
         </div>
 
-        <div className="relative w-full lg:w-[60%]">
+        <div
+          className="relative w-full touch-pan-y lg:w-[60%]"
+          onTouchEnd={handleTouchEnd}
+          onTouchStart={handleTouchStart}
+        >
           <div
             className="flex gap-6 transition-transform duration-700 ease-in-out"
-            style={{ transform: `translateX(-${activeIndex * (400 + 24)}px)` }}
+            style={{ transform: `translateX(-${activeIndex * slideStep}px)` }}
           >
             {articles.map((article, index) => {
               const isActive = index === activeIndex

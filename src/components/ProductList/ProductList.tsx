@@ -12,7 +12,8 @@ import {
 import { prettyString } from '@/utils/string'
 import Link from 'next/link'
 
-const MAX_PRODUCT_ITEMS = 8
+const MAX_PRODUCT_ITEMS_MOBILE = 4
+const MAX_PRODUCT_ITEMS_DESKTOP = 8
 const DISPLAY_CATEGORY = 8
 const UNDER_10M = 10000000
 
@@ -48,11 +49,35 @@ export default async function ProductList({
           </h2>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+          {products
+            .slice(0, MAX_PRODUCT_ITEMS_DESKTOP)
+            .map((product, index) => (
+              <div
+                key={product.id}
+                className={
+                  index >= MAX_PRODUCT_ITEMS_MOBILE ? 'hidden lg:block' : ''
+                }
+              >
+                <ProductCard product={product} />
+              </div>
+            ))}
         </div>
+
+        {products.length > MAX_PRODUCT_ITEMS_MOBILE && (
+          <div
+            className={`mt-12 flex justify-center ${
+              products.length <= MAX_PRODUCT_ITEMS_DESKTOP ? 'lg:hidden' : ''
+            }`}
+          >
+            <Link
+              className="border border-brand-mint bg-transparent px-10 py-3 text-[12px] uppercase tracking-[0.15em] text-brand-mint shadow-sm transition-all hover:bg-brand-mint hover:text-white active:scale-95 sm:px-12 sm:py-3.5 sm:text-[13px]"
+              href={ROUTES.PRODUCTS}
+            >
+              Show More
+            </Link>
+          </div>
+        )}
       </section>
     )
   }
@@ -110,18 +135,34 @@ export default async function ProductList({
               </div>
 
               {/* PRODUCT GRID */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {products.slice(0, MAX_PRODUCT_ITEMS).map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+              <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+                {products
+                  .slice(0, MAX_PRODUCT_ITEMS_DESKTOP)
+                  .map((product, index) => (
+                    <div
+                      key={product.id}
+                      className={
+                        index >= MAX_PRODUCT_ITEMS_MOBILE
+                          ? 'hidden lg:block'
+                          : ''
+                      }
+                    >
+                      <ProductCard product={product} />
+                    </div>
+                  ))}
               </div>
 
               {/* "Show More" Button */}
-              {products.length > MAX_PRODUCT_ITEMS && (
-                <div className="mt-16 flex justify-center">
+              {products.length > MAX_PRODUCT_ITEMS_MOBILE && (
+                <div
+                  className={`mt-12 flex justify-center sm:mt-16 ${
+                    products.length <= MAX_PRODUCT_ITEMS_DESKTOP
+                      ? 'lg:hidden'
+                      : ''
+                  }`}
+                >
                   <Link
-                    className="px-12 py-3.5 border border-brand-mint text-brand-mint hover:bg-brand-mint hover:text-white 
-                                transition-all uppercase tracking-[0.15em] text-[13px] active:scale-95 shadow-sm bg-transparent"
+                    className="border border-brand-mint bg-transparent px-10 py-3 text-[12px] uppercase tracking-[0.15em] text-brand-mint shadow-sm transition-all hover:bg-brand-mint hover:text-white active:scale-95 sm:px-12 sm:py-3.5 sm:text-[13px]"
                     href={ROUTES.categoryDetail(category.slug)}
                   >
                     Show More

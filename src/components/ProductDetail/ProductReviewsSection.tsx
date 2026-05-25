@@ -211,11 +211,11 @@ export default function ProductReviewsSection({
             </svg>
           </button>
 
-          <div className="flex gap-4 overflow-x-auto justify-center hide-scrollbar">
+          <div className="flex snap-x justify-start gap-4 overflow-x-auto [-webkit-overflow-scrolling:touch] md:justify-center">
             {mockReviewPhotos.map((img, i) => (
               <div
                 key={i}
-                className="relative w-[120px] h-[120px] md:w-[140px] md:h-[140px] flex-shrink-0 rounded bg-gray-100 overflow-hidden"
+                className="relative h-[120px] w-[120px] flex-shrink-0 snap-start overflow-hidden rounded bg-gray-100 md:h-[140px] md:w-[140px]"
               >
                 <img
                   alt="Customer review" // Đã sửa lỗi ESLint (bỏ chữ photo)

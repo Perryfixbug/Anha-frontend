@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import type { TouchEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ArticleCard } from '@/components/ArticleCard'
 import { articleModel } from '@/services/models/articleModel'
@@ -9,6 +10,9 @@ import { Article, ArticleType } from '@/types'
 export default function Tips() {
   const [articles, setArticles] = useState<Article[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [visibleCards, setVisibleCards] = useState(1)
+  const touchStartXRef = useRef<number | null>(null)
+  const touchStartYRef = useRef<number | null>(null)
 
   useEffect(() => {
     articleModel
@@ -16,10 +20,30 @@ export default function Tips() {
       .then(([payload]) => setArticles(payload || []))
   }, [])
 
-  if (articles.length === 0) return null
+  useEffect(() => {
+    const updateVisibleCards = () => {
+      if (window.innerWidth >= 1024) {
+        setVisibleCards(3)
+      } else if (window.innerWidth >= 640) {
+        setVisibleCards(2)
+      } else {
+        setVisibleCards(1)
+      }
+    }
 
-  const visibleCards = 3
+    updateVisibleCards()
+    window.addEventListener('resize', updateVisibleCards)
+
+    return () => window.removeEventListener('resize', updateVisibleCards)
+  }, [])
+
   const maxIndex = Math.max(0, articles.length - visibleCards)
+
+  useEffect(() => {
+    setCurrentIndex((current) => Math.min(current, maxIndex))
+  }, [maxIndex])
+
+  if (articles.length === 0) return null
 
   const nextSlide = () => {
     setCurrentIndex((prev) => (prev < maxIndex ? prev + 1 : 0))
@@ -33,6 +57,33 @@ export default function Tips() {
     setCurrentIndex(Math.min(index, maxIndex))
   }
 
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    touchStartXRef.current = touch.clientX
+    touchStartYRef.current = touch.clientY
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) {
+      return
+    }
+
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - touchStartXRef.current
+    const deltaY = touch.clientY - touchStartYRef.current
+
+    touchStartXRef.current = null
+    touchStartYRef.current = null
+
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaY) > 60) return
+
+    if (deltaX < 0) {
+      nextSlide()
+    } else {
+      prevSlide()
+    }
+  }
+
   return (
     <section className="w-full bg-white py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -41,7 +92,11 @@ export default function Tips() {
         </h2>
 
         <div className="group relative">
-          <div className="overflow-hidden px-2 py-4">
+          <div
+            className="overflow-hidden px-2 py-4 touch-pan-y"
+            onTouchEnd={handleTouchEnd}
+            onTouchStart={handleTouchStart}
+          >
             <div
               className="flex gap-6 transition-transform duration-500 ease-in-out"
               style={{

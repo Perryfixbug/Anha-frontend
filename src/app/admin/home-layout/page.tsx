@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  Edit,
   Eye,
   EyeOff,
   LayoutTemplate,
@@ -75,7 +76,10 @@ const getProductImage = (product: Product) =>
   product.images?.[0]?.image_url || product.image_url || ''
 
 const getProductPrice = (product: Product) =>
-  Number(product.real_price || product.origin_price || 0)
+  Number(product.real_price || 0) ||
+  (Number(product.sales || 0) > 0
+    ? Number(product.origin_price || 0) * (1 - Number(product.sales || 0) / 100)
+    : Number(product.origin_price || 0))
 
 export default function AdminHomeLayoutPage() {
   const [categories, setCategories] = useState<Category[]>([])
@@ -85,6 +89,7 @@ export default function AdminHomeLayoutPage() {
   )
 
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
   const [draftProducts, setDraftProducts] = useState<Product[]>([])
 
@@ -152,9 +157,18 @@ export default function AdminHomeLayoutPage() {
   }, [filterCategory, filterRoom, filterMinPrice, filterMaxPrice, filterSort])
 
   const openCreateModal = () => {
+    setEditingGroupId(null)
     setDraftTitle('')
     setDraftProducts([])
     setProductResults([])
+    setIsModalOpen(true)
+  }
+
+  const openEditModal = (group: HomeProductGroup) => {
+    setEditingGroupId(group.id)
+    setDraftTitle(group.title)
+    setDraftProducts(group.product_items || [])
+    setProductResults(group.product_items || [])
     setIsModalOpen(true)
   }
 
@@ -235,6 +249,26 @@ export default function AdminHomeLayoutPage() {
 
     if (!draftProducts.length) {
       toast.error('Chọn ít nhất một sản phẩm')
+      return
+    }
+
+    if (editingGroupId) {
+      setProductGroups((current) =>
+        sortGroups(
+          current.map((group) =>
+            group.id === editingGroupId
+              ? {
+                  ...group,
+                  product_ids: draftProducts.map((product) => product.id),
+                  product_items: draftProducts,
+                  title: draftTitle.trim(),
+                }
+              : group,
+          ),
+        ),
+      )
+      setIsModalOpen(false)
+      toast.success('Đã cập nhật danh mục sản phẩm')
       return
     }
 
@@ -351,6 +385,13 @@ export default function AdminHomeLayoutPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    className="rounded-md border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-brand-mint hover:text-brand-mint"
+                    type="button"
+                    onClick={() => openEditModal(group)}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </button>
                   <button
                     className="rounded-md border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-brand-mint hover:text-brand-mint disabled:opacity-40"
                     disabled={index === 0}
@@ -480,7 +521,9 @@ export default function AdminHomeLayoutPage() {
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
                 <h2 className="text-xl font-black text-slate-900">
-                  Tạo danh mục sản phẩm
+                  {editingGroupId
+                    ? 'Chỉnh danh mục sản phẩm'
+                    : 'Tạo danh mục sản phẩm'}
                 </h2>
                 <p className="mt-1 text-sm font-semibold text-slate-500">
                   Mỗi lần lưu sẽ tạo một danh mục mới độc lập và thêm vào cuối
@@ -608,7 +651,7 @@ export default function AdminHomeLayoutPage() {
                 onClick={saveDraftGroup}
               >
                 <Save className="h-4 w-4" />
-                Lưu danh mục
+                {editingGroupId ? 'Cập nhật danh mục' : 'Lưu danh mục'}
               </button>
             </div>
           </div>

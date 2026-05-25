@@ -9,7 +9,7 @@ export default function AddressPanel() {
   const { mode, close } = useAddress()
 
   return (
-    <div className="bg-white p-6 rounded-lg border">
+    <div className="rounded-lg border bg-white p-4 sm:p-6">
       <button
         className="flex items-center gap-2 mb-4 text-sm hover:underline"
         onClick={close}

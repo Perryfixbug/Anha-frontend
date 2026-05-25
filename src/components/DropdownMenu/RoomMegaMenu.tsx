@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { ChevronRight } from 'lucide-react'
+
 import { PUBLIC_IMAGES } from '@/constants/public-images'
 import { ROUTES } from '@/constants/routes'
 
@@ -12,38 +14,80 @@ const rooms = [
   { name: 'Home Office', image: PUBLIC_IMAGES.HOME_OFFICE },
 ]
 
-export default function RoomMegaMenu() {
+const getRoomHref = (roomName: string) =>
+  ROUTES.roomType(roomName.toLowerCase().replace(/\s+/g, '-'))
+
+export default function RoomMegaMenu({
+  variant = 'desktop',
+}: {
+  variant?: 'desktop' | 'mobile'
+}) {
+  if (variant === 'mobile') {
+    return (
+      <details className="group/room bg-[#FDF4E8]">
+        <summary className="flex cursor-pointer list-none items-center justify-between border-b border-black/10 px-5 py-5 text-base font-semibold text-brand-dark">
+          <span>Rooms</span>
+          <ChevronRight className="h-5 w-5 transition group-open/room:rotate-90" />
+        </summary>
+
+        <div className="bg-[#FDF4E8]">
+          <Link
+            className="flex items-center justify-between border-b border-black/10 px-5 py-4 text-lg font-bold text-brand-dark"
+            href={ROUTES.ROOMS}
+          >
+            <span>Rooms</span>
+            <span className="text-sm font-semibold text-brand-mint">
+              See all
+            </span>
+          </Link>
+
+          {rooms.map((room) => (
+            <Link
+              key={room.name}
+              className="flex items-center gap-4 border-b border-black/10 px-5 py-3 text-base font-medium text-brand-dark transition hover:bg-white/70"
+              href={getRoomHref(room.name)}
+            >
+              <span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-sm bg-[#F3E8DA]">
+                <Image
+                  alt={room.name}
+                  className="object-cover"
+                  src={room.image}
+                  fill
+                />
+              </span>
+              <span className="min-w-0 flex-1">{room.name}</span>
+              <ChevronRight className="h-5 w-5 shrink-0" />
+            </Link>
+          ))}
+        </div>
+      </details>
+    )
+  }
+
   return (
-    <div className="absolute top-full -left-20 hidden group-hover:block pt-2 animate-in fade-in slide-in-from-top-1 duration-300">
-      {/* Container chính với độ rộng cố định để các hình co giãn bên trong */}
-      <div className="bg-[#FDF4E8] shadow-2xl border border-black/10 p-4 rounded-sm flex gap-2 w-[700px] h-[300px]">
+    <div className="absolute -left-20 top-full hidden pt-2 animate-in fade-in slide-in-from-top-1 duration-300 group-hover:block">
+      <div className="flex h-[300px] w-[700px] gap-2 rounded-sm border border-black/10 bg-[#FDF4E8] p-4 shadow-2xl">
         {rooms.map((room) => (
           <Link
-            // Sắp xếp theo A-Z: className (C) -> href (H) -> key (K)
             key={room.name}
-            className="relative flex-1 hover:flex-[4] h-full overflow-hidden rounded-sm transition-all duration-500 ease-in-out group/item"
-            href={ROUTES.roomType(room.name.toLowerCase().replace(' ', '-'))}
+            className="group/item relative h-full flex-1 overflow-hidden rounded-sm transition-all duration-500 ease-in-out hover:flex-[4]"
+            href={getRoomHref(room.name)}
           >
-            {/* Ảnh nền */}
             <Image
-              // Sắp xếp theo A-Z: alt (A) -> className (C) -> fill (F) -> src (S)
               alt={room.name}
               className="object-cover transition-transform duration-700 group-hover/item:scale-105"
               src={room.image}
               fill
             />
 
-            {/* Overlay tối nhẹ để chữ nổi bật, sẽ mờ đi khi hình to lên */}
-            <div className="absolute inset-0 bg-black/20 group-hover/item:bg-black/10 transition-colors duration-500" />
+            <div className="absolute inset-0 bg-black/20 transition-colors duration-500 group-hover/item:bg-black/10" />
 
-            {/* Tên phòng - Hiển thị dọc khi hình nhỏ, xoay ngang khi hình to */}
             <div className="absolute bottom-4 left-4 right-4 z-10">
-              <span className="text-white font-bold text-[16px] whitespace-nowrap drop-shadow-md block transition-all duration-500 group-hover/item:text-[20px]">
+              <span className="block whitespace-nowrap text-[16px] font-bold text-white drop-shadow-md transition-all duration-500 group-hover/item:text-[20px]">
                 {room.name}
               </span>
 
-              {/* Nút bấm giả hiện ra khi hình to lên */}
-              <div className="mt-2 opacity-0 group-hover/item:opacity-100 transition-opacity duration-500 delay-200">
+              <div className="mt-2 opacity-0 transition-opacity delay-200 duration-500 group-hover/item:opacity-100">
                 <span className="text-[12px] text-white underline underline-offset-4">
                   Explore more
                 </span>

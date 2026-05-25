@@ -55,7 +55,7 @@ export const OrderSummary = ({
   }
 
   return (
-    <div className="p-6 sticky top-30 border bg-white">
+    <div className="border bg-white p-4 sm:p-6 lg:sticky lg:top-28">
       <h2 className="text-lg font-bold text-gray-900 mb-4">
         Order Summary ({itemsCount})
       </h2>
@@ -68,8 +68,8 @@ export const OrderSummary = ({
           </Text>
         </div>
 
-        <div className="flex justify-between">
-          <div className="flex gap-1 items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <Text className="text-gray-600">Deliver to:</Text>
 
             {deliveryTo ? (
@@ -78,7 +78,7 @@ export const OrderSummary = ({
                 type="button"
                 onClick={openSelect}
               >
-                <Text className="w-20 xl:w-36 truncate">
+                <Text className="max-w-[180px] truncate sm:w-20 xl:w-36">
                   {addressToString(deliveryTo)}
                 </Text>
                 <ChevronDown size={20} />
@@ -156,9 +156,9 @@ export const OrderSummary = ({
               </span>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
               <Input
-                className="h-12 flex-1 rounded-md border-slate-200 bg-white text-sm font-semibold uppercase placeholder:normal-case focus:!border-brand-mint focus:!ring-1 focus:!ring-brand-mint"
+                className="h-12 w-full rounded-md border-slate-200 bg-white text-sm font-semibold uppercase placeholder:normal-case focus:!border-brand-mint focus:!ring-1 focus:!ring-brand-mint"
                 placeholder="Enter voucher code"
                 type="text"
                 value={promoCode}
@@ -170,7 +170,7 @@ export const OrderSummary = ({
                 }}
               />
               <Button
-                className="!h-12 !rounded-md !bg-brand-mint !px-5 !text-sm !font-bold !text-white hover:!bg-brand-mintHover disabled:!bg-brand-mint/40"
+                className="!h-12 !w-full !rounded-md !bg-brand-mint !px-5 !text-sm !font-bold !text-white hover:!bg-brand-mintHover disabled:!bg-brand-mint/40 sm:!w-auto"
                 disabled={!promoCode.trim()}
                 loading={isApplyingPromo}
                 size="sm"

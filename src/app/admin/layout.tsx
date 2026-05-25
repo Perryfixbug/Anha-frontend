@@ -18,7 +18,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Header />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto px-6 py-6 pr-9 lg:py-10 lg:pl-10 lg:pr-14">
+          <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:py-10 lg:pl-10 lg:pr-14">
             <div className="mx-auto max-w-7xl">{children}</div>
           </main>
         </div>

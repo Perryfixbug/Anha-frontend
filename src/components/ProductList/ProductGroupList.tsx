@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { ProductCard } from '@/components/ProductCard'
 import { HomeProductGroup } from '@/types'
 
-const MAX_PRODUCT_ITEMS = 8
+const MAX_PRODUCT_ITEMS_MOBILE = 4
+const MAX_PRODUCT_ITEMS_DESKTOP = 8
 
 interface ProductGroupListProps {
   groups: HomeProductGroup[]
@@ -44,7 +45,7 @@ export default function ProductGroupList({
           const isExpanded = expandedGroups.has(group.id)
           const visibleProducts = isExpanded
             ? products
-            : products.slice(0, MAX_PRODUCT_ITEMS)
+            : products.slice(0, MAX_PRODUCT_ITEMS_DESKTOP)
 
           if (!products.length) return null
 
@@ -56,16 +57,31 @@ export default function ProductGroupList({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {visibleProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+              <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+                {visibleProducts.map((product, index) => (
+                  <div
+                    key={product.id}
+                    className={
+                      !isExpanded && index >= MAX_PRODUCT_ITEMS_MOBILE
+                        ? 'hidden lg:block'
+                        : ''
+                    }
+                  >
+                    <ProductCard product={product} />
+                  </div>
                 ))}
               </div>
 
-              {products.length > MAX_PRODUCT_ITEMS && (
-                <div className="mt-16 flex justify-center">
+              {products.length > MAX_PRODUCT_ITEMS_MOBILE && (
+                <div
+                  className={`mt-12 flex justify-center sm:mt-16 ${
+                    !isExpanded && products.length <= MAX_PRODUCT_ITEMS_DESKTOP
+                      ? 'lg:hidden'
+                      : ''
+                  }`}
+                >
                   <button
-                    className="px-12 py-3.5 border border-brand-mint text-brand-mint hover:bg-brand-mint hover:text-white transition-all uppercase tracking-[0.15em] text-[13px] active:scale-95 shadow-sm bg-transparent"
+                    className="border border-brand-mint bg-transparent px-10 py-3 text-[12px] uppercase tracking-[0.15em] text-brand-mint shadow-sm transition-all hover:bg-brand-mint hover:text-white active:scale-95 sm:px-12 sm:py-3.5 sm:text-[13px]"
                     type="button"
                     onClick={() => toggleGroup(group.id)}
                   >
