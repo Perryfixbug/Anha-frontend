@@ -42,8 +42,8 @@ export const CartItemCard = ({
   } = display
 
   return (
-    <div className="p-4 mb-4 bg-white">
-      <div className="flex gap-4">
+    <div className="mb-4 bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         {/* Checkbox */}
         <div className="flex items-start pt-2">
           <Checkbox
@@ -53,7 +53,7 @@ export const CartItemCard = ({
         </div>
 
         {/* Item Image */}
-        <div className="relative size-40 flex-shrink-0 rounded-lg overflow-hidden">
+        <div className="relative aspect-square w-full flex-shrink-0 overflow-hidden rounded-lg sm:size-40 sm:w-40">
           {images && images.length > 0 ? (
             <Image
               alt={itemName || 'Cart item image'}
@@ -69,11 +69,13 @@ export const CartItemCard = ({
         </div>
 
         {/* Item Details */}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           {/* Info */}
           <div className="mb-6">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-gray-900">{itemName}</h3>
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 font-semibold text-gray-900">
+                {itemName}
+              </h3>
               {isRoomSet && (
                 <span className="text-xs bg-brand-mint/10 text-brand-mint px-2 py-0.5 rounded">
                   Room Set
@@ -89,7 +91,7 @@ export const CartItemCard = ({
           </div>
 
           {/* Price */}
-          <div className="flex items-center gap-2 mb-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <Text className="text-lg font-bold text-brand-mint">
               {formatPrice(discountedPrice)}
             </Text>
@@ -174,7 +176,7 @@ export const CartItemCard = ({
           )}
 
           {/* Quantity + Actions */}
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <UpdateQuantitySection
               publicItemId={item.public_id || item.id}
               quantity={item.quantity}

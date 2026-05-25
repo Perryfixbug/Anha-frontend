@@ -36,11 +36,10 @@ export function CategoryFilter({
   if (!showFilter) return null
 
   return (
-    <aside className="w-full md:w-64 lg:w-72 bg-[#FCF8F3] border border-black/10 rounded-sm p-4">
-      {/* Availability */}
-      <div className="mb-6">
+    <aside className="w-full rounded-sm border border-black/10 bg-white p-4 shadow-sm md:w-64 lg:w-72">
+      <div className="border-b border-black/10 pb-4">
         <button
-          className="flex items-center justify-between w-full text-sm font-semibold text-brand-dark"
+          className="flex w-full items-center justify-between text-sm font-semibold text-brand-dark"
           type="button"
           onClick={onToggleAvailability}
         >
@@ -49,11 +48,11 @@ export function CategoryFilter({
             {availabilityOpen ? '▴' : '▾'}
           </span>
         </button>
+
         {availabilityOpen && (
           <div className="mt-3 space-y-2 text-sm text-brand-dark">
-            {/* Đã sửa lỗi label ESLint bằng cách thêm htmlFor và id */}
             <label
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex cursor-pointer items-center gap-2"
               htmlFor="filter-in-stock"
             >
               <input
@@ -69,10 +68,9 @@ export function CategoryFilter({
         )}
       </div>
 
-      {/* Price */}
-      <div className="mb-6">
+      <div className="py-4">
         <button
-          className="flex items-center justify-between w-full text-sm font-semibold text-brand-dark"
+          className="flex w-full items-center justify-between text-sm font-semibold text-brand-dark"
           type="button"
           onClick={onTogglePrice}
         >
@@ -81,16 +79,15 @@ export function CategoryFilter({
         </button>
 
         {priceOpen && (
-          <div className="space-y-3 text-xs text-brand-dark mt-3">
-            {/* Inputs */}
-            <div className="flex flex-col gap-2">
-              <div className="flex-1">
-                <span className="block mb-1 text-[11px] text-gray-500">
+          <div className="mt-3 space-y-3 text-xs text-brand-dark">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+              <div>
+                <span className="mb-1 block text-[11px] text-gray-500">
                   From
                 </span>
-                <div className="flex items-center border border-black/10 rounded-sm bg-white px-2 py-1.5">
+                <div className="flex items-center rounded-sm border border-black/10 bg-[#FCF8F3] px-2 py-1.5">
                   <input
-                    className="flex-1 text-xs outline-none bg-transparent"
+                    className="min-w-0 flex-1 bg-transparent text-xs outline-none"
                     max={maxFilterPrice}
                     min={0}
                     type="number"
@@ -100,11 +97,12 @@ export function CategoryFilter({
                   <span className="ml-1 text-[11px] text-gray-500">VND</span>
                 </div>
               </div>
-              <div className="flex-1">
-                <span className="block mb-1 text-[11px] text-gray-500">To</span>
-                <div className="flex items-center border border-black/10 rounded-sm bg-white px-2 py-1.5">
+
+              <div>
+                <span className="mb-1 block text-[11px] text-gray-500">To</span>
+                <div className="flex items-center rounded-sm border border-black/10 bg-[#FCF8F3] px-2 py-1.5">
                   <input
-                    className="flex-1 text-xs outline-none bg-transparent"
+                    className="min-w-0 flex-1 bg-transparent text-xs outline-none"
                     max={maxFilterPrice}
                     min={0}
                     type="number"
@@ -116,9 +114,8 @@ export function CategoryFilter({
               </div>
             </div>
 
-            {/* Sliders */}
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="mb-1 flex items-center justify-between">
                 <span className="text-[11px] text-gray-500">From</span>
                 <span className="text-[11px] text-gray-700">
                   {minPriceDisplay} VND
@@ -133,8 +130,9 @@ export function CategoryFilter({
                 onChange={(e) => onChangeDraftMinPrice(e.target.value)}
               />
             </div>
+
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="mb-1 flex items-center justify-between">
                 <span className="text-[11px] text-gray-500">To</span>
                 <span className="text-[11px] text-gray-700">
                   {maxPriceDisplay} VND
@@ -154,7 +152,7 @@ export function CategoryFilter({
       </div>
 
       <button
-        className="mt-2 w-full text-center text-xs font-semibold text-white bg-brand-mint py-2 rounded-full hover:bg-brand-mint/90 transition-colors"
+        className="mt-1 w-full rounded-full bg-brand-mint py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-mint/90"
         type="button"
         onClick={onApply}
       >

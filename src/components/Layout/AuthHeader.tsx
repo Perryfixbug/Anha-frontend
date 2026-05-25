@@ -40,17 +40,23 @@ export default function AuthHeader() {
               <RoomMegaMenu />
             </div>
 
-            <Link className="hover:font-bold transition-all" href="/community">
-              Community
-            </Link>
             <Link
               className="hover:font-bold transition-all"
               href="/inspiration"
             >
               Inspiration
             </Link>
-            <Link className="hover:font-bold transition-all" href="/resell">
+            <Link
+              className="hover:font-bold transition-all"
+              href={ROUTES.RESELL}
+            >
               Resell
+            </Link>
+            <Link
+              className="hover:font-bold transition-all"
+              href={ROUTES.ABOUT_US}
+            >
+              About us
             </Link>
           </nav>
         </div>

@@ -49,6 +49,15 @@ const toSafeNumber = (value: unknown, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+const getDiscountedRoomPrice = (room?: Partial<RoomSet> | null) => {
+  const originPrice = Number(room?.origin_price || 0)
+  const discount = Number(room?.room_discount || 0)
+  return discount > 0 ? originPrice * (1 - discount / 100) : originPrice
+}
+
+const formatAdminPrice = (value: number, currency?: string) =>
+  `${Number(value || 0).toLocaleString('vi-VN')} ${currency || 'VND'}`
+
 const isProductMatchedRoomType = (
   product: Product,
   roomType: RoomType,
@@ -140,37 +149,6 @@ export default function RoomFormDialog({
       setProductSearchLoading(false)
     }
   }, [])
-
-  const handleSearchProducts = useCallback(
-    async (query: string) => {
-      if (!query.trim()) {
-        await loadProductsCatalog()
-        return
-      }
-
-      setProductSearchLoading(true)
-      try {
-        const [data, err] = await productModel.getAll({
-          search: query,
-          limit: 50,
-          page: 1,
-        })
-
-        if (err) {
-          console.error('Lỗi tìm kiếm sản phẩm:', err)
-          setSearchedProducts([])
-        } else {
-          setSearchedProducts(extractProductsFromListResponse(data))
-        }
-      } catch (error) {
-        console.error('Lỗi khi tìm kiếm sản phẩm:', error)
-        setSearchedProducts([])
-      } finally {
-        setProductSearchLoading(false)
-      }
-    },
-    [loadProductsCatalog],
-  )
 
   const roomProductsFromSelection = useMemo(() => {
     if (!isEditMode || !selectedRoom?.products) return [] as Product[]
@@ -519,7 +497,6 @@ export default function RoomFormDialog({
               }
               onProductChange={handleProductChange}
               onRemoveProduct={handleRemoveProductRow}
-              onSearchProducts={handleSearchProducts}
             />
           ),
         },
@@ -608,6 +585,29 @@ export default function RoomFormDialog({
             id: 'form-store',
             name: 'store',
           },
+        },
+      ],
+    },
+    {
+      key: 'discounted-room-price-preview',
+      fields: [
+        {
+          key: 'discounted_room_price',
+          kind: 'custom',
+          label: 'Giá sau giảm',
+          render: () => (
+            <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
+              <p className="text-sm font-black text-brand-mint">
+                {formatAdminPrice(
+                  getDiscountedRoomPrice(selectedRoom),
+                  selectedRoom?.currency || 'VND',
+                )}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-slate-500">
+                Tính từ giá tiêu chuẩn và % giảm giá hiện tại của bộ phòng.
+              </p>
+            </div>
+          ),
         },
       ],
     },

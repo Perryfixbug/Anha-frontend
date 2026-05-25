@@ -32,6 +32,8 @@ export interface Order {
   paid_at: Date
   tax_rate: number
   note: string
+  voucher_code?: string | null
+  voucher_discount_amount?: number
   deliveryTo: Address
   deliveryFee: number
   estimate_ship_date: Date
@@ -64,6 +66,7 @@ export interface CreateOrder {
   }[]
   note?: string
   tax_rate?: number
+  voucher_code?: string
   deliveryFee?: number
   deliveryTo?: Address
   deliveryDistanceKm?: number

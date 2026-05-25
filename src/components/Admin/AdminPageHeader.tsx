@@ -5,8 +5,8 @@ import { ReactNode } from 'react'
 interface AdminPageHeaderProps {
   title: string
   description: string
-  actionLabel: string
-  onAction: () => void
+  actionLabel?: string
+  onAction?: () => void
   actionIcon?: ReactNode
   containerClassName?: string
   titleClassName?: string
@@ -46,16 +46,18 @@ export const AdminPageHeader = ({
         </p>
       </div>
 
-      <button
-        className={
-          buttonClassName ||
-          'flex items-center gap-2 rounded-lg bg-brand-mint px-6 py-4 text-sm font-black text-white hover:bg-brand-mint/90 transition-all'
-        }
-        onClick={onAction}
-      >
-        {actionIcon}
-        {actionLabel}
-      </button>
+      {actionLabel && onAction && (
+        <button
+          className={
+            buttonClassName ||
+            'flex items-center gap-2 rounded-lg bg-brand-mint px-6 py-4 text-sm font-black text-white hover:bg-brand-mint/90 transition-all'
+          }
+          onClick={onAction}
+        >
+          {actionIcon}
+          {actionLabel}
+        </button>
+      )}
     </div>
   )
 }

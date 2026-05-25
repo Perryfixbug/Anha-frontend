@@ -1,50 +1,49 @@
 'use client'
 
-import { useState } from 'react'
-import Image from 'next/image'
+import type { TouchEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { PUBLIC_IMAGES } from '@/constants/public-images'
-
-// Dữ liệu mock cho các bài viết (Tips & Tricks)
-const articles = [
-  {
-    id: 1,
-    title: 'How to create a living room to love',
-    date: '20 Jan 2026',
-    image: PUBLIC_IMAGES.LIVING_ROOM, 
-  },
-  {
-    id: 2,
-    title: 'Solution for clean look working space',
-    date: '10 Jan 2026',
-    image: PUBLIC_IMAGES.HOME_OFFICE,
-  },
-  {
-    id: 3,
-    title: 'Make your cooking activity more fun with good setup',
-    date: '20 Jan 2026',
-    image: PUBLIC_IMAGES.DINING_ROOM,
-  },
-  {
-    id: 4,
-    title: '5 ways to decorate your bedroom',
-    date: '15 Feb 2026',
-    image: PUBLIC_IMAGES.BED_ROOMM,
-  },
-  {
-    id: 5,
-    title: 'Choosing the right minimalist furniture',
-    date: '02 Mar 2026',
-    image: PUBLIC_IMAGES.LIVING_ROOM,
-  },
-]
+import { ArticleCard } from '@/components/ArticleCard'
+import { articleModel } from '@/services/models/articleModel'
+import { Article, ArticleType } from '@/types'
 
 export default function Tips() {
+  const [articles, setArticles] = useState<Article[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [visibleCards, setVisibleCards] = useState(1)
+  const touchStartXRef = useRef<number | null>(null)
+  const touchStartYRef = useRef<number | null>(null)
 
-  // Số lượng thẻ hiển thị trên Desktop (có thể điều chỉnh tùy layout thực tế)
-  const visibleCards = 3
+  useEffect(() => {
+    articleModel
+      .getAllNoPaginate({ type: ArticleType.TIP, limit: 8 } as any)
+      .then(([payload]) => setArticles(payload || []))
+  }, [])
+
+  useEffect(() => {
+    const updateVisibleCards = () => {
+      if (window.innerWidth >= 1024) {
+        setVisibleCards(3)
+      } else if (window.innerWidth >= 640) {
+        setVisibleCards(2)
+      } else {
+        setVisibleCards(1)
+      }
+    }
+
+    updateVisibleCards()
+    window.addEventListener('resize', updateVisibleCards)
+
+    return () => window.removeEventListener('resize', updateVisibleCards)
+  }, [])
+
   const maxIndex = Math.max(0, articles.length - visibleCards)
+
+  useEffect(() => {
+    setCurrentIndex((current) => Math.min(current, maxIndex))
+  }, [maxIndex])
+
+  if (articles.length === 0) return null
 
   const nextSlide = () => {
     setCurrentIndex((prev) => (prev < maxIndex ? prev + 1 : 0))
@@ -55,25 +54,51 @@ export default function Tips() {
   }
 
   const goToSlide = (index: number) => {
-    // Đảm bảo không trượt quá số lượng cho phép
     setCurrentIndex(Math.min(index, maxIndex))
+  }
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0]
+    touchStartXRef.current = touch.clientX
+    touchStartYRef.current = touch.clientY
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) {
+      return
+    }
+
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - touchStartXRef.current
+    const deltaY = touch.clientY - touchStartYRef.current
+
+    touchStartXRef.current = null
+    touchStartYRef.current = null
+
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaY) > 60) return
+
+    if (deltaX < 0) {
+      nextSlide()
+    } else {
+      prevSlide()
+    }
   }
 
   return (
     <section className="w-full bg-white py-16 md:py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* TIÊU ĐỀ SECTION */}
-        <h2 className="text-3xl md:text-4xl font-serif text-brand-dark text-center mb-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 className="mb-12 text-center font-serif text-3xl text-brand-dark md:text-4xl">
           Tips & Tricks
         </h2>
 
-        {/* WRAPPER CHỨA CAROUSEL VÀ NÚT */}
-        <div className="relative group">
-          {/* VÙNG CHỨA CÁC THẺ (TRACK) */}
-          <div className="overflow-hidden px-2 py-4">
+        <div className="group relative">
+          <div
+            className="overflow-hidden px-2 py-4 touch-pan-y"
+            onTouchEnd={handleTouchEnd}
+            onTouchStart={handleTouchStart}
+          >
             <div
               className="flex gap-6 transition-transform duration-500 ease-in-out"
-              // Dịch chuyển dựa trên width của thẻ (khoảng 33.33% trên desktop)
               style={{
                 transform: `translateX(calc(-${
                   currentIndex * (100 / visibleCards)
@@ -83,60 +108,43 @@ export default function Tips() {
               {articles.map((article) => (
                 <div
                   key={article.id}
-                  className="flex-shrink-0 w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] bg-white drop-shadow-sm hover:drop-shadow-md transition-shadow duration-300 cursor-pointer"
+                  className="w-full flex-shrink-0 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
                 >
-                  {/* Ảnh bài viết */}
-                  <div className="relative w-full aspect-[4/3] overflow-hidden">
-                    <Image alt={article.title} src={article.image} fill />
-                  </div>
-
-                  {/* Nội dung bài viết */}
-                  <div className="p-6">
-                    <h3 className="text-[19px] font-bold text-brand-dark leading-snug mb-3 line-clamp-2 min-h-[56px]">
-                      {article.title}
-                    </h3>
-                    <p className="text-sm text-gray-400 font-medium">
-                      {article.date}
-                    </p>
-                  </div>
+                  <ArticleCard article={article} />
                 </div>
               ))}
             </div>
           </div>
 
-          {/* NÚT ĐIỀU HƯỚNG: TRÁI */}
           <button
-            className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-6 w-12 h-12 bg-white rounded-full flex items-center justify-center text-brand-mint shadow-[0_4px_12px_rgba(0,0,0,0.1)] z-10 hover:bg-brand-mint hover:text-white transition-colors"
+            className="absolute -left-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mint shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-colors hover:bg-brand-mint hover:text-white md:-left-6"
             onClick={prevSlide}
           >
-            <ChevronLeft className="w-6 h-6 ml-1" />
+            <ChevronLeft className="ml-1 h-6 w-6" />
           </button>
 
-          {/* NÚT ĐIỀU HƯỚNG: PHẢI */}
           <button
-            className="absolute top-1/2 -translate-y-1/2 -right-4 md:-right-6 w-12 h-12 bg-white rounded-full flex items-center justify-center text-brand-mint shadow-[0_4px_12px_rgba(0,0,0,0.1)] z-10 hover:bg-brand-mint hover:text-white transition-colors"
+            className="absolute -right-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mint shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-colors hover:bg-brand-mint hover:text-white md:-right-6"
             onClick={nextSlide}
           >
-            <ChevronRight className="w-6 h-6 mr-1" />
+            <ChevronRight className="mr-1 h-6 w-6" />
           </button>
         </div>
 
-        {/* DOTS PAGINATION */}
-        <div className="flex items-center justify-center gap-4 mt-10">
-          {/* Tính toán số lượng dot cần thiết dựa trên tổng bài viết và số thẻ hiển thị */}
+        <div className="mt-10 flex items-center justify-center gap-4">
           {Array.from({ length: maxIndex + 1 }).map((_, index) => (
             <button
               key={index}
-              className="relative flex items-center justify-center w-6 h-6 rounded-full"
+              className="relative flex h-6 w-6 items-center justify-center rounded-full"
               onClick={() => goToSlide(index)}
             >
               {index === currentIndex ? (
                 <>
-                  <span className="absolute w-6 h-6 rounded-full border border-brand-mint" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-brand-mint" />
+                  <span className="absolute h-6 w-6 rounded-full border border-brand-mint" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-brand-mint" />
                 </>
               ) : (
-                <span className="w-2.5 h-2.5 rounded-full bg-[#D8D8D8] hover:bg-brand-mint/50 transition-colors" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#D8D8D8] transition-colors hover:bg-brand-mint/50" />
               )}
             </button>
           ))}

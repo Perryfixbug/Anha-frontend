@@ -8,8 +8,14 @@ import {
   Package2,
   Boxes,
   Images,
+  Mail,
+  Newspaper,
+  TicketPercent,
+  LayoutTemplate,
   ShoppingBag,
   Truck,
+  Activity,
+  RefreshCcw,
   LogOut,
   ChevronRight,
 } from 'lucide-react'
@@ -26,9 +32,24 @@ const MENU_ITEMS = [
     icon: LayoutDashboard,
   },
   {
+    label: 'Trang chủ',
+    href: ROUTES.ADMIN_HOME_LAYOUT,
+    icon: LayoutTemplate,
+  },
+  {
     label: 'Sản phẩm',
     href: ROUTES.ADMIN_PRODUCTS,
     icon: Package2,
+  },
+  {
+    label: 'Bộ phòng',
+    href: ROUTES.ADMIN_ROOMS,
+    icon: Boxes,
+  },
+  {
+    label: 'Bài viết',
+    href: ROUTES.ADMIN_ARTICLES,
+    icon: Newspaper,
   },
   {
     label: 'Banner',
@@ -36,24 +57,39 @@ const MENU_ITEMS = [
     icon: Images,
   },
   {
-    label: 'Đơn hàng',
-    href: ROUTES.ADMIN_ORDERS,
-    icon: ShoppingBag,
-  },
-  {
-    label: 'Giao hàng',
-    href: ROUTES.ADMIN_SHIPPING,
-    icon: Truck,
-  },
-  {
     label: 'Người dùng',
     href: ROUTES.ADMIN_USERS,
     icon: Users,
   },
   {
-    label: 'Bộ phòng',
-    href: ROUTES.ADMIN_ROOMS,
-    icon: Boxes,
+    label: 'Đơn hàng',
+    href: ROUTES.ADMIN_ORDERS,
+    icon: ShoppingBag,
+  },
+  {
+    label: 'Resell',
+    href: ROUTES.ADMIN_RESELL_REQUESTS,
+    icon: RefreshCcw,
+  },
+  {
+    label: 'Voucher',
+    href: ROUTES.ADMIN_VOUCHERS,
+    icon: TicketPercent,
+  },
+  {
+    label: 'Email',
+    href: ROUTES.ADMIN_EMAILS,
+    icon: Mail,
+  },
+  {
+    label: 'Server health',
+    href: ROUTES.ADMIN_SERVER_HEALTH,
+    icon: Activity,
+  },
+  {
+    label: 'Giao hàng',
+    href: ROUTES.ADMIN_SHIPPING,
+    icon: Truck,
   },
 ]
 
@@ -73,9 +109,12 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 transition-all duration-300 ease-in-out lg:static lg:translate-x-0">
-      <div className="flex h-full flex-col">
-        <div className="flex h-16 items-center border-b border-slate-800 px-6">
+    // 1. Thay đổi w-64 thành w-60 để sidebar thon gọn hơn, bớt khoảng trống thừa
+    <aside className="hidden inset-y-0 left-0 z-50 w-60 bg-slate-900 text-slate-300 transition-all duration-300 ease-in-out lg:static lg:flex lg:translate-x-0">
+      <div className="flex h-full w-full flex-col">
+        {' '}
+        {/* Thêm w-full để khối flex bên trong dãn hết cỡ */}
+        <div className="flex h-16 items-center border-b border-slate-800 px-5">
           <Link
             className="flex items-center gap-2"
             href={ROUTES.ADMIN_DASHBOARD}
@@ -88,9 +127,9 @@ export default function Sidebar() {
             </span>
           </Link>
         </div>
-
         <nav className="flex-1 overflow-y-auto py-6">
-          <ul className="space-y-1 px-4">
+          {/* 2. Thay đổi px-4 thành pl-4 pr-3 để menu áp sát hơn vào cạnh phải */}
+          <ul className="space-y-1 pl-4 pr-3">
             {MENU_ITEMS.map((item) => {
               const isActive = pathname === item.href
               const Icon = item.icon
@@ -99,7 +138,7 @@ export default function Sidebar() {
                 <li key={item.href}>
                   <Link
                     className={classNames(
-                      'flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'flex items-center justify-between rounded-lg pl-3 pr-4 py-2.5 text-sm font-medium transition-colors w-full',
                       isActive
                         ? 'bg-slate-800 text-white'
                         : 'hover:bg-slate-800 hover:text-white',
@@ -116,7 +155,7 @@ export default function Sidebar() {
                       <span>{item.label}</span>
                     </div>
                     {isActive && (
-                      <ChevronRight className="h-4 w-4 text-brand-mint" />
+                      <ChevronRight className="h-4 w-4 text-brand-mint shrink-0" />
                     )}
                   </Link>
                 </li>
@@ -124,7 +163,7 @@ export default function Sidebar() {
             })}
           </ul>
         </nav>
-
+        {/* Cập nhật lại phần padding cho nút đăng xuất ăn nhập với menu bên trên */}
         <div className="border-t border-slate-800 p-4">
           <button
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-red-500/10 hover:text-red-500"

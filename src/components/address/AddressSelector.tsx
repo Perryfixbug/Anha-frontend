@@ -58,61 +58,72 @@ export default function AddressSelector() {
           const isSelected = deliveryTo?.id === add.id
 
           return (
-            <button
+            <div
               key={add.id}
               className={clsx(
-                'w-full border rounded-lg p-4 flex justify-between h-40 cursor-pointer transition',
+                'w-full rounded-lg border p-4 transition',
                 isSelected
                   ? 'border-emerald-500 bg-emerald-50'
                   : 'hover:border-gray-300',
               )}
-              onClick={() => onChangeDeliveryTo(add)}
             >
-              {/* LEFT */}
-              <div className="flex gap-3">
-                {/* RADIO */}
+              <button
+                className="flex w-full items-start gap-3 text-left"
+                type="button"
+                onClick={() => onChangeDeliveryTo(add)}
+              >
                 <input
                   checked={isSelected}
-                  className="accent-brand-mint/60"
+                  className="mt-1 shrink-0 accent-brand-mint/60"
                   type="radio"
                   onChange={() => onChangeDeliveryTo(add)}
                 />
 
-                <div className="flex flex-col items-start">
-                  <p className="font-medium">{add.name}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold leading-6 text-gray-900">
+                    {add.name}
+                  </p>
 
-                  <p className="text-sm text-gray-500 mb-2">
+                  <p className="mt-1 text-sm leading-6 text-gray-500">
                     {addressToString(add)}
                   </p>
 
-                  <p>{add.phone}</p>
+                  <p className="mt-2 text-sm font-semibold text-gray-900">
+                    {add.phone}
+                  </p>
                 </div>
-              </div>
+              </button>
 
-              {/* RIGHT (ONLY SELECTED) */}
               {isSelected && (
-                <div className="flex flex-col justify-between items-end">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 pt-4">
                   <div className="flex gap-2">
-                    <Edit2
-                      className="cursor-pointer text-gray-500 hover:text-blue-500"
-                      size={20}
+                    <button
+                      aria-label="Edit address"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition hover:bg-white hover:text-blue-500"
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         openEdit(add)
                       }}
-                    />
-                    <Trash2
-                      className="cursor-pointer text-gray-500 hover:text-red-500"
-                      size={20}
+                    >
+                      <Edit2 size={20} />
+                    </button>
+                    <button
+                      aria-label="Delete address"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition hover:bg-white hover:text-red-500"
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         handleDeleteClick(String(add.id))
                       }}
-                    />
+                    >
+                      <Trash2 size={20} />
+                    </button>
                   </div>
 
                   <button
-                    className="bg-emerald-500 text-white px-4 py-1 rounded-full text-sm h-10"
+                    className="h-11 flex-1 rounded-full bg-emerald-500 px-5 text-sm font-bold text-white sm:flex-none"
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       close()
@@ -122,7 +133,7 @@ export default function AddressSelector() {
                   </button>
                 </div>
               )}
-            </button>
+            </div>
           )
         })}
 

@@ -179,8 +179,8 @@ export default function CategoryListPage() {
         onChangeViewMode={setViewMode}
         onToggleFilter={() => setShowFilter(!showFilter)}
       />
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
-        <div className="flex gap-8 items-start">
+      <section className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:px-8 lg:pt-8">
+        <div className="flex flex-col items-stretch gap-4 md:flex-row md:items-start md:gap-8">
           <CategoryFilter
             availabilityOpen={availabilityOpen}
             draftInStockOnly={draftInStockOnly}
@@ -205,7 +205,7 @@ export default function CategoryListPage() {
             onToggleAvailability={() => setAvailabilityOpen(!availabilityOpen)}
             onTogglePrice={() => setPriceOpen(!priceOpen)}
           />
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <div className="relative">
               {loading && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center">
@@ -216,6 +216,7 @@ export default function CategoryListPage() {
               <CategoryGrid
                 products={paginatedProducts?.data || []}
                 showFilter={showFilter}
+                viewMode={viewMode}
               />
             </div>
 
