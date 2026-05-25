@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Bell, LogOut, Menu, Search, User, X } from 'lucide-react' // Import thêm icon LogOut
+import { Bell, LogOut, Menu, Search, User, X, House } from 'lucide-react' // Import thêm icon LogOut
 import { useAuthContext } from '@/context/auth'
 import { ROUTES } from '@/constants/routes'
 
@@ -110,8 +110,7 @@ export default function Header() {
                   href={ROUTES.HOME}
                   onClick={() => setIsOpen(false)}
                 >
-                  {/* Giả sử "Anhà" là tên thương hiệu, không cần icon */}
-                  <span className="w-4" /> {/* Spacer */}
+                  <House className="h-4 w-4" />
                   Anhà
                 </Link>
                 <div className="border-t border-slate-100 my-2" />{' '}
