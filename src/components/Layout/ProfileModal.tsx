@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { handleLogout } from '@/libs/helpers/auth'
 import { ROUTES } from '@/constants/routes'
 import { ROLE } from '@/types'
+import { toast } from 'react-hot-toast'
+import { useAuthContext } from '@/context/auth'
 
 interface ProfileModalProps {
   isOpen: boolean
@@ -18,10 +19,20 @@ export default function ProfileModal({
 }: ProfileModalProps) {
   if (!isOpen) return null
 
+  const { logout } = useAuthContext()
   const displayName = user?.name?.trim() || user?.email || 'User'
   const showEmailBelow = user?.name?.trim() && user?.email
   const canAccessAdmin =
     user?.role === ROLE.ADMIN || user?.role === ROLE.MANAGER
+
+  const handleLogout = async () => {
+    try {
+      await logout()
+      toast.success('Đăng xuất thành công')
+    } catch (error) {
+      toast.error('Có lỗi xảy ra khi đăng xuất')
+    }
+  }
 
   return (
     <div className="absolute right-0 top-12 w-48 bg-white border border-gray-100 shadow-lg rounded-md py-2 z-50 flex flex-col">

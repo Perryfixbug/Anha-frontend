@@ -2,7 +2,14 @@
 
 import { ClipboardEvent, FormEvent, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bot, ImagePlus, Loader2, MessageCircle, Send, X } from 'lucide-react'
+import {
+  Bot,
+  BotMessageSquare,
+  ImagePlus,
+  Loader2,
+  Send,
+  X,
+} from 'lucide-react'
 import client from '@/services/request/client'
 import { ROUTES } from '@/constants/routes'
 import { formatPrice } from '@/utils/format-price'
@@ -557,7 +564,7 @@ export default function AiAdvisorChat() {
         {isOpen ? (
           <X className="h-6 w-6" />
         ) : (
-          <MessageCircle className="h-6 w-6" />
+          <BotMessageSquare className="h-6 w-6" />
         )}
       </button>
     </div>

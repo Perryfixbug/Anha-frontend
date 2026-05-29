@@ -11,6 +11,8 @@ import {
 } from 'react'
 
 import { authModel } from '@/services/models/authModel'
+import { trackActivityEvent } from '@/libs/activity-tracker'
+import { ActivityAction } from '@/constants/activity'
 import { User } from '@/types'
 
 interface AuthContextValues {
@@ -56,17 +58,27 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
       }
 
       await fetchProfile()
+      trackActivityEvent({
+        action: ActivityAction.LOGIN,
+        page_url: typeof window !== 'undefined' ? window.location.href : undefined,
+        referrer_url: typeof document !== 'undefined' ? document.referrer : undefined,
+      }, user?.id ?? null)
       return true
     },
-    [fetchProfile],
+    [fetchProfile, user?.id],
   )
 
   /* ---------- logout ---------- */
 
   const logout = useCallback(async () => {
+    trackActivityEvent({
+      action: ActivityAction.LOGOUT,
+      page_url: typeof window !== 'undefined' ? window.location.href : undefined,
+      referrer_url: typeof document !== 'undefined' ? document.referrer : undefined,
+    }, user?.id ?? null)
     await authModel.logout()
     setUser(null)
-  }, [])
+  }, [user?.id])
 
   /* ---------- restore session (NOT refresh token) ---------- */
 

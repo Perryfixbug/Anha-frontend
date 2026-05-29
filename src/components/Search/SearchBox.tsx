@@ -136,7 +136,8 @@ export default function SearchBox({
         <input
           className="w-full rounded-sm border border-gray-100 bg-white py-2.5 pl-11 pr-10 text-sm shadow-sm outline-none focus:border-brand-mint focus:ring-1 focus:ring-brand-mint"
           placeholder={placeholder}
-          type="search"
+          type="text"
+          autoComplete="off"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)

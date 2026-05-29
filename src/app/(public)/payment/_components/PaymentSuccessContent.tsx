@@ -22,33 +22,6 @@ const shippingAddressToString = (order?: Order) =>
     .filter(Boolean)
     .join(', ')
 
-const fallbackItems = [
-  {
-    id: 'fallback-1',
-    name: 'Nice Sofa',
-    description: 'Stylish cafe chair',
-    price: 1500000,
-    quantity: 2,
-    image: '/thumbnail.jpeg',
-  },
-  {
-    id: 'fallback-2',
-    name: 'Nice Sofa',
-    description: 'Stylish cafe chair',
-    price: 1500000,
-    quantity: 1,
-    image: '/thumbnail.jpeg',
-  },
-  {
-    id: 'fallback-3',
-    name: 'Nice Sofa',
-    description: 'Stylish cafe chair',
-    price: 1500000,
-    quantity: 1,
-    image: '/thumbnail.jpeg',
-  },
-]
-
 const getItemName = (item: OrderProduct) => {
   if (item.type === OrderProductType.PRODUCT && item.product) {
     return item.product.name
@@ -120,7 +93,7 @@ export default function PaymentSuccessContent() {
         (sum, item) => sum + Number(item.origin_price) * item.quantity,
         0,
       )
-    : 9000000
+    : 0
   const subtotal = itemSubtotal
   const deliveryFee = order?.shipping?.fee || 150000
   const tax = useMemo(
@@ -129,6 +102,40 @@ export default function PaymentSuccessContent() {
   )
   const estimatedTax = order ? tax : 150000
   const total = subtotal + deliveryFee + estimatedTax
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FCF8F3] px-4 py-14">
+        <div className="rounded-3xl bg-white p-10 text-center shadow-md">
+          <Spinner size="lg" />
+          <p className="mt-4 text-sm text-slate-600">
+            Đang tải thông tin đơn hàng...
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!order) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FCF8F3] px-4 py-14">
+        <div className="rounded-3xl bg-white p-10 text-center shadow-md">
+          <p className="text-lg font-semibold text-brand-dark">
+            Không tìm thấy đơn hàng.
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            Vui lòng thử lại hoặc liên hệ bộ phận chăm sóc khách hàng.
+          </p>
+          <Link
+            className="mt-6 inline-flex items-center justify-center rounded-full bg-brand-mint px-6 py-3 text-sm font-medium text-white hover:bg-brand-mintHover"
+            href={ROUTES.MY_ORDERS}
+          >
+            Xem đơn hàng của tôi
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#FCF8F3] px-4 py-14">
@@ -181,71 +188,44 @@ export default function PaymentSuccessContent() {
             </h2>
 
             <div className="mt-2 space-y-3">
-              {hasOrderItems
-                ? orderItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-[64px_1fr_auto] gap-3"
-                    >
-                      <div className="relative h-16 w-16 overflow-hidden bg-gray-100">
-                        <Image
-                          alt={getItemName(item)}
-                          className="object-cover"
-                          src={getItemImage(item) || '/placeholder.webp'}
-                          fill
-                        />
-                        {item.quantity > 1 && (
-                          <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-brand-mint text-xs text-white">
-                            {item.quantity}
-                          </span>
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-brand-dark">
-                          {getItemName(item)}
-                        </p>
-                        <p className="mt-5 text-sm text-gray-400">
-                          {getItemDescription(item)}
-                        </p>
-                      </div>
-                      <div className="text-right text-sm">
-                        <p>{formatPrice(Number(item.origin_price))}</p>
-                        <p className="mt-1 text-brand-mint">Remove</p>
-                      </div>
+              {hasOrderItems ? (
+                orderItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="grid grid-cols-[64px_1fr_auto] gap-3"
+                  >
+                    <div className="relative h-16 w-16 overflow-hidden bg-gray-100">
+                      <Image
+                        alt={getItemName(item)}
+                        className="object-cover"
+                        src={getItemImage(item) || '/placeholder.webp'}
+                        fill
+                      />
+                      {item.quantity > 1 && (
+                        <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-brand-mint text-xs text-white">
+                          {item.quantity}
+                        </span>
+                      )}
                     </div>
-                  ))
-                : fallbackItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-[64px_1fr_auto] gap-3"
-                    >
-                      <div className="relative h-16 w-16 overflow-hidden bg-gray-100">
-                        <Image
-                          alt={item.name}
-                          className="object-cover"
-                          src={item.image}
-                          fill
-                        />
-                        {item.quantity > 1 && (
-                          <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-brand-mint text-xs text-white">
-                            {item.quantity}
-                          </span>
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-brand-dark">
-                          {item.name}
-                        </p>
-                        <p className="mt-5 text-sm text-gray-400">
-                          {item.description}
-                        </p>
-                      </div>
-                      <div className="text-right text-sm">
-                        <p>{formatPrice(item.price)}</p>
-                        <p className="mt-1 text-brand-mint">Remove</p>
-                      </div>
+                    <div>
+                      <p className="font-medium text-brand-dark">
+                        {getItemName(item)}
+                      </p>
+                      <p className="mt-5 text-sm text-gray-400">
+                        {getItemDescription(item)}
+                      </p>
                     </div>
-                  ))}
+                    <div className="text-right text-sm">
+                      <p>{formatPrice(Number(item.origin_price))}</p>
+                      <p className="mt-1 text-brand-mint">Remove</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+                  No order items available.
+                </div>
+              )}
             </div>
 
             <div className="mt-4 space-y-1 text-sm">
@@ -287,14 +267,17 @@ export default function PaymentSuccessContent() {
               <MapPin className="mt-1 h-4 w-4 shrink-0 text-brand-mint" />
               <div>
                 <p className="font-medium text-brand-dark">
-                  {order?.user?.name || 'Ho Va Ten'}
+                  {order?.shipping?.receiver_name || order?.user?.name || 'Người nhận'}
                 </p>
                 <p className="mt-1">
-                  {shippingAddressToString(order)
-                    ? shippingAddressToString(order)
-                    : 'So nha, phuong, xa, Tinh'}
+                  {order?.shipping?.specific || ''}
+                  {order?.shipping?.ward ? `, ${order.shipping.ward}` : ''}
+                  {order?.shipping?.district ? `, ${order.shipping.district}` : ''}
+                  {order?.shipping?.city ? `, ${order.shipping.city}` : ''}
                 </p>
-                <p>0XXXXXXXXX</p>
+                {order?.shipping?.receiver_phone && (
+                  <p>{order.shipping.receiver_phone}</p>
+                )}
               </div>
             </div>
           </aside>
