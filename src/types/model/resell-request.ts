@@ -7,6 +7,7 @@ export type ResellRequestStatus =
   | 'rejected'
   | 'customer_accepted'
   | 'customer_declined'
+  | 'completed'
 
 export interface ResellRequest {
   id: string
@@ -27,11 +28,12 @@ export interface ResellRequest {
   left_photo_url: string
   right_photo_url: string
   admin_price?: number | null
-  shipping_fee?: number | null
+  pickup_shipping_fee?: number
+  pickup_distance_km?: number | null
   estimate_pickup_at?: string | null
+  pickup_status?: string | null
   customer_decision_at?: string | null
   offer_sent_at?: string | null
-  shipping_order_public_id?: string | null
   customer_decision_note?: string | null
   admin_price_label?: string | null
   admin_note?: string | null

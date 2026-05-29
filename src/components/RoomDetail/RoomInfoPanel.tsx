@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { ROUTES } from '@/constants/routes'
 import { CartItemType } from '@/types'
 import { RoomSet } from '@/types/model/roomset'
+import BuyNowCheckoutDialog from '@/components/Checkout/BuyNowCheckoutDialog'
 import AddToCartButton from '@/components/ProductCard/AddToCartButton'
 
 function toSafeNumber(value: unknown, fallback = 0): number {
@@ -39,6 +40,7 @@ export default function RoomInfoPanel({
   setQuantity: (updater: (q: number) => number) => void
 }) {
   const [showAllIncluded, setShowAllIncluded] = useState(false)
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const { base, discounted } = useMemo(
     () => formatPrice(room.origin_price, room.room_discount),
     [room.origin_price, room.room_discount],
@@ -175,10 +177,20 @@ export default function RoomInfoPanel({
         <button
           className="w-full rounded-md bg-brand-mint py-4 font-semibold text-white shadow-sm transition hover:bg-brand-mint/90"
           type="button"
+          onClick={() => setIsCheckoutOpen(true)}
         >
           Buy now
         </button>
       </div>
+
+      <BuyNowCheckoutDialog
+        item={room}
+        itemType={CartItemType.ROOMSET}
+        open={isCheckoutOpen}
+        quantity={quantity}
+        setQuantity={setQuantity}
+        onOpenChange={setIsCheckoutOpen}
+      />
     </div>
   )
 }

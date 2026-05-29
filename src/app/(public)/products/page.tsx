@@ -8,7 +8,7 @@ export default function ProductsPage() {
     async function fetchProducts() {
       const [, error] = await productModel.getAll()
       if (error) {
-        throw new Error(error as any) //Error có cấu trúc nên  nhớ phải format lại
+        throw new Error(error.message || 'Failed to load products')
       }
     }
     fetchProducts()

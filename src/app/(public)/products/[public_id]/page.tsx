@@ -14,6 +14,7 @@ import ProductInfoPanel from '@/components/ProductDetail/ProductInfoPanel'
 import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSection'
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
+import { ProductDetailSkeleton } from '@/components/Skeleton'
 import { ROUTES } from '@/constants/routes'
 import { saveRecentlyViewedProduct } from '@/libs/helpers/recentlyViewedProductsStorage'
 
@@ -277,11 +278,7 @@ export default function ProductDetailPage() {
   }, [galleryImages])
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-[#FCFAF6]">
-        <p className="text-brand-dark font-medium">Loading product...</p>
-      </div>
-    )
+    return <ProductDetailSkeleton />
   }
 
   if (error || !product) {

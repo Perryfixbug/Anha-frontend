@@ -31,6 +31,7 @@ import {
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
+import { getOrderItemImage, getOrderItemName } from '@/utils/order-item-display'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 
@@ -70,12 +71,7 @@ const getOrderItemsText = (order: Order) => {
   const items = order.items || []
   if (!items.length) return 'Không có sản phẩm'
   return items
-    .map(
-      (item) =>
-        `${item.product?.name || item.roomset?.name || 'Sản phẩm'} x${
-          item.quantity
-        }`,
-    )
+    .map((item) => `${getOrderItemName(item)} x${item.quantity}`)
     .join(', ')
 }
 
@@ -505,13 +501,8 @@ function OrderDetailContent({
           </h3>
           <div className="mt-3 divide-y divide-slate-100">
             {(order.items || []).map((item) => {
-              const name =
-                item.product?.name || item.roomset?.name || 'Sản phẩm'
-              const image =
-                item.product?.image_url ||
-                item.product?.images?.[0]?.image_url ||
-                item.roomset?.images?.[0]?.image_url ||
-                '/placeholder.webp'
+              const name = getOrderItemName(item)
+              const image = getOrderItemImage(item)
               return (
                 <div
                   key={item.id}

@@ -3,6 +3,8 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Plus,
   Edit,
@@ -30,15 +32,24 @@ import {
   RoomProductFormItem,
 } from '@/components/Admin/RoomProductSelector'
 import {
-  AdminDynamicForm,
-  AdminDynamicFormSectionConfig,
-} from '@/components/Admin/AdminDynamicForm'
+  AdminFormField,
+  AdminFormInput,
+  AdminFormSelect,
+  AdminFormTextarea,
+  AdminFieldError,
+  AdminNumericInput,
+} from '@/components/Admin/AdminFormControls'
 import {
   ADMIN_PAGE_SIZE,
   extractAdminItems,
   normalizeAdminPagination,
   NormalizedAdminPagination,
 } from '@/utils/admin-pagination'
+import {
+  getRoomFormDefaults,
+  roomFormSchema,
+  RoomFormValues,
+} from './room-form.schema'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 const MAX_IMAGES = 10
@@ -62,14 +73,6 @@ const normalizeText = (value: unknown) =>
     .toLowerCase()
     .replace(/[_-]+/g, ' ')
     .trim()
-
-const toSafeNumber = (value: unknown, fallback = 0) => {
-  const normalized = String(value ?? '')
-    .replace(/\s+/g, '')
-    .replace(/,/g, '.')
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : fallback
-}
 
 const getDiscountedRoomPrice = (room?: Partial<RoomSet> | null) => {
   const originPrice = Number(room?.origin_price || 0)
@@ -249,15 +252,40 @@ const RoomFormDialog = ({
   selectedRoom: RoomSet | null
   onSuccess: () => void
 }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [productItems, setProductItems] = useState<RoomProductFormItem[]>([])
-  const [roomTypeValue, setRoomTypeValue] = useState<RoomType | ''>('')
   const [previews, setPreviews] = useState<any[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [searchedProducts, setSearchedProducts] = useState<Product[]>([])
   const [productSearchLoading, setProductSearchLoading] = useState(false)
 
   const isEditMode = Boolean(selectedRoom)
+
+  const formValues = useMemo(
+    () => getRoomFormDefaults(selectedRoom),
+    [selectedRoom],
+  )
+
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<RoomFormValues>({
+    resolver: zodResolver(roomFormSchema),
+    defaultValues: formValues,
+    values: formValues,
+  })
+
+  const roomTypeValue = watch('room_type') as RoomType | ''
+  const watchedPrice = watch('origin_price')
+  const watchedDiscount = watch('room_discount')
+  const watchedCurrency = watch('currency')
+
+  const liveDiscountedPrice = useMemo(() => {
+    const originPrice = Number(watchedPrice || 0)
+    const discount = Number(watchedDiscount || 0)
+    return discount > 0 ? originPrice * (1 - discount / 100) : originPrice
+  }, [watchedDiscount, watchedPrice])
 
   const loadProductsCatalog = useCallback(async () => {
     setProductSearchLoading(true)
@@ -323,7 +351,7 @@ const RoomFormDialog = ({
       setSearchedProducts([])
       return
     }
-    setRoomTypeValue((selectedRoom?.room_type as RoomType | undefined) || '')
+
     setProductItems(extractRoomProducts(selectedRoom))
     setPreviews(
       (selectedRoom?.images || []).map((img: any) => ({
@@ -428,24 +456,8 @@ const RoomFormDialog = ({
     )
   }
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-
-    const form = e.currentTarget
-    const formData = new FormData(form)
-    const rawData: any = {}
-    formData.forEach((value, key) => {
-      rawData[key] = value
-    })
-
+  const onSubmit = async (values: RoomFormValues) => {
     try {
-      if (!roomTypeValue) {
-        toast.error('Vui lòng chọn loại phòng trước khi thêm sản phẩm!')
-        setIsSubmitting(false)
-        return
-      }
-
       const normalizedProducts = productItems
         .filter((item) => item.public_id)
         .map((item) => ({
@@ -464,37 +476,24 @@ const RoomFormDialog = ({
 
       if (duplicateIds.size > 0) {
         toast.error('Có sản phẩm bị trùng. Vui lòng kiểm tra lại!')
-        setIsSubmitting(false)
         return
       }
 
-      const roomData: any = {
-        name: String(rawData.name).trim(),
-        description: String(rawData.description).trim() || null,
-        room_type: roomTypeValue as RoomType,
-        origin_price: toSafeNumber(rawData.origin_price, 0),
-        currency: String(rawData.currency) || 'VND',
-        room_discount: toSafeNumber(rawData.room_discount, 0),
-        rate: toSafeNumber(rawData.rate, 5.0),
+      const roomData = {
+        name: values.name.trim(),
+        description: values.description?.trim() || null,
+        room_type: values.room_type,
+        origin_price: values.origin_price,
+        currency: values.currency || 'VND',
+        room_discount: values.room_discount,
+        rate: values.rate,
+        store: values.store,
         products: normalizedProducts,
-      }
-
-      if (!roomData.name) {
-        toast.error('Vui lòng nhập tên bộ phòng!')
-        setIsSubmitting(false)
-        return
-      }
-
-      if (roomData.origin_price < 0) {
-        toast.error('Giá tiêu chuẩn không được âm!')
-        setIsSubmitting(false)
-        return
       }
 
       if (selectedRoom) {
         const updatePayload: any = {
           ...roomData,
-          // Update DTO reuses Create DTO transform logic; stringify keeps nested products stable.
           products: JSON.stringify(roomData.products || []),
         }
 
@@ -513,6 +512,7 @@ const RoomFormDialog = ({
         payload.append('currency', roomData.currency)
         payload.append('room_discount', String(roomData.room_discount))
         payload.append('rate', String(roomData.rate))
+        payload.append('store', String(roomData.store))
         payload.append('products', JSON.stringify(roomData.products || []))
 
         previews
@@ -529,241 +529,8 @@ const RoomFormDialog = ({
       onSuccess()
     } catch (err: any) {
       toast.error(err.message || 'Đã xảy ra lỗi')
-    } finally {
-      setIsSubmitting(false)
     }
   }
-
-  const roomFormSections: AdminDynamicFormSectionConfig[] = [
-    {
-      key: 'name',
-      fields: [
-        {
-          key: 'name',
-          kind: 'input',
-          label: 'Tên bộ phòng',
-          required: true,
-          inputProps: {
-            'aria-label': 'Tên bộ phòng',
-            defaultValue: selectedRoom?.name,
-            id: 'form-name',
-            name: 'name',
-            placeholder: 'VD: Modern Living Room Set',
-            required: true,
-          },
-        },
-      ],
-    },
-    {
-      key: 'room-type',
-      fields: [
-        {
-          key: 'room_type',
-          kind: 'custom',
-          label: 'Loại phòng',
-          required: true,
-          note: isEditMode ? (
-            <p className="text-[10px] text-slate-500 ml-1">
-              Không thể đổi loại phòng khi cập nhật.
-            </p>
-          ) : undefined,
-          render: () => (
-            <div className="relative">
-              <select
-                aria-label="Loại phòng"
-                className="w-full appearance-none bg-slate-50 border-2 border-transparent px-5 py-3.5 pr-10 font-bold focus:bg-white focus:border-brand-mint/20 outline-none transition-all"
-                disabled={isEditMode}
-                id="form-room_type"
-                name="room_type"
-                value={roomTypeValue}
-                required
-                onChange={(e) =>
-                  setRoomTypeValue(e.target.value as RoomType | '')
-                }
-              >
-                <option value="">Chọn loại phòng</option>
-                {Object.entries(ROOM_TYPE_LABELS).map(([type, label]) => (
-                  <option key={type} value={type}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M19 9l-7 7-7-7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                  />
-                </svg>
-              </div>
-            </div>
-          ),
-        },
-      ],
-    },
-    {
-      key: 'room-products',
-      fields: [
-        {
-          key: 'products',
-          kind: 'custom',
-          label: 'Sản phẩm trong bộ phòng',
-          render: () => (
-            <RoomProductSelector
-              isSearchingProducts={productSearchLoading}
-              productItems={productItems}
-              productStockMap={productStockMap}
-              productsMatchedRoomType={productsMatchedRoomType}
-              roomTypeValue={roomTypeValue}
-              onAddProduct={(publicId) =>
-                setProductItems((prev) => [
-                  ...prev,
-                  { public_id: publicId, quantity: 1 },
-                ])
-              }
-              onProductChange={handleProductChange}
-              onRemoveProduct={handleRemoveProductRow}
-            />
-          ),
-        },
-      ],
-    },
-    {
-      key: 'rate',
-      fields: [
-        {
-          key: 'rate',
-          kind: 'input',
-          label: 'Đánh giá (⭐)',
-          inputProps: {
-            'aria-label': 'Đánh giá',
-            defaultValue: selectedRoom?.rate || 5.0,
-            id: 'form-rate',
-            max: '5',
-            min: '0',
-            name: 'rate',
-            step: '0.1',
-            type: 'number',
-          },
-        },
-      ],
-    },
-    {
-      key: 'price-currency',
-      columns: 2,
-      fields: [
-        {
-          key: 'origin_price',
-          kind: 'input',
-          label: 'Giá tiêu chuẩn',
-          required: true,
-          inputProps: {
-            'aria-label': 'Giá tiêu chuẩn',
-            defaultValue: selectedRoom?.origin_price,
-            id: 'form-origin_price',
-            min: '0',
-            name: 'origin_price',
-            placeholder: '0',
-            step: '1000',
-            type: 'number',
-            required: true,
-          },
-        },
-        {
-          key: 'currency',
-          kind: 'input',
-          label: 'Loại tiền',
-          inputProps: {
-            'aria-label': 'Loại tiền',
-            defaultValue: selectedRoom?.currency || 'VND',
-            id: 'form-currency',
-            name: 'currency',
-          },
-        },
-      ],
-    },
-    {
-      key: 'discount-store',
-      columns: 2,
-      fields: [
-        {
-          key: 'room_discount',
-          kind: 'input',
-          label: 'Giảm giá (%)',
-          inputProps: {
-            'aria-label': 'Giảm giá (%)',
-            defaultValue: selectedRoom?.room_discount || 0,
-            id: 'form-room_discount',
-            max: '100',
-            min: '0',
-            name: 'room_discount',
-            step: '1',
-            type: 'number',
-          },
-        },
-        {
-          key: 'store',
-          kind: 'input',
-          label: 'Cửa hàng',
-          inputProps: {
-            'aria-label': 'Cửa hàng',
-            defaultValue: selectedRoom?.store,
-            id: 'form-store',
-            name: 'store',
-          },
-        },
-      ],
-    },
-    {
-      key: 'discounted-room-price-preview',
-      fields: [
-        {
-          key: 'discounted_room_price',
-          kind: 'custom',
-          label: 'Giá sau giảm',
-          render: () => (
-            <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
-              <p className="text-sm font-black text-brand-mint">
-                {formatAdminPrice(
-                  getDiscountedRoomPrice(selectedRoom),
-                  selectedRoom?.currency || 'VND',
-                )}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-slate-500">
-                Tính từ giá tiêu chuẩn và % giảm giá hiện tại của bộ phòng.
-              </p>
-            </div>
-          ),
-        },
-      ],
-    },
-    {
-      key: 'description',
-      fields: [
-        {
-          key: 'description',
-          kind: 'textarea',
-          label: 'Mô tả',
-          textareaProps: {
-            'aria-label': 'Mô tả',
-            className: 'font-bold',
-            defaultValue: selectedRoom?.description ?? '',
-            id: 'form-description',
-            name: 'description',
-            placeholder: 'Mô tả chi tiết về bộ phòng...',
-            rows: 3,
-          },
-        },
-      ],
-    },
-  ]
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -787,14 +554,193 @@ const RoomFormDialog = ({
           />
 
           <div className="md:col-span-3 bg-white p-10 overflow-y-auto">
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-2xl font-black text-slate-900 uppercase">
                   {selectedRoom ? 'Cập nhật' : 'Thêm mới'} bộ phòng
                 </h2>
               </div>
 
-              <AdminDynamicForm sections={roomFormSections} />
+              <div className="space-y-4">
+                <AdminFormField label="Tên bộ phòng" required>
+                  <Controller
+                    control={control}
+                    name="name"
+                    render={({ field }) => (
+                      <AdminFormInput
+                        id="form-name"
+                        placeholder="VD: Modern Living Room Set"
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    )}
+                  />
+                  <AdminFieldError message={errors.name?.message} />
+                </AdminFormField>
+
+                <AdminFormField label="Loại phòng" required>
+                  <Controller
+                    control={control}
+                    name="room_type"
+                    render={({ field }) => (
+                      <AdminFormSelect
+                        disabled={isEditMode}
+                        id="form-room_type"
+                        {...field}
+                        value={field.value ?? ''}
+                      >
+                        <option value="">Chọn loại phòng</option>
+                        {Object.entries(ROOM_TYPE_LABELS).map(
+                          ([type, label]) => (
+                            <option key={type} value={type}>
+                              {label}
+                            </option>
+                          ),
+                        )}
+                      </AdminFormSelect>
+                    )}
+                  />
+                  {isEditMode ? (
+                    <p className="text-[10px] text-slate-500 ml-1">
+                      Không thể đổi loại phòng khi cập nhật.
+                    </p>
+                  ) : null}
+                  <AdminFieldError message={errors.room_type?.message} />
+                </AdminFormField>
+
+                <AdminFormField label="Sản phẩm trong bộ phòng">
+                  <RoomProductSelector
+                    isSearchingProducts={productSearchLoading}
+                    productItems={productItems}
+                    productStockMap={productStockMap}
+                    productsMatchedRoomType={productsMatchedRoomType}
+                    roomTypeValue={roomTypeValue}
+                    onAddProduct={(publicId) =>
+                      setProductItems((prev) => [
+                        ...prev,
+                        { public_id: publicId, quantity: 1 },
+                      ])
+                    }
+                    onProductChange={handleProductChange}
+                    onRemoveProduct={handleRemoveProductRow}
+                  />
+                </AdminFormField>
+
+                <AdminFormField label="Đánh giá (⭐)">
+                  <Controller
+                    control={control}
+                    name="rate"
+                    render={({ field }) => (
+                      <AdminNumericInput
+                        className="text-amber-500"
+                        id="form-rate"
+                        mode="decimal"
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                  <AdminFieldError message={errors.rate?.message} />
+                </AdminFormField>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <AdminFormField label="Giá tiêu chuẩn" required>
+                    <Controller
+                      control={control}
+                      name="origin_price"
+                      render={({ field }) => (
+                        <AdminNumericInput
+                          id="form-origin_price"
+                          mode="price"
+                          placeholder="100.000.000"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <AdminFieldError message={errors.origin_price?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Loại tiền">
+                    <Controller
+                      control={control}
+                      name="currency"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          id="form-currency"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      )}
+                    />
+                    <AdminFieldError message={errors.currency?.message} />
+                  </AdminFormField>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <AdminFormField label="Giảm giá (%)">
+                    <Controller
+                      control={control}
+                      name="room_discount"
+                      render={({ field }) => (
+                        <AdminNumericInput
+                          className="text-rose-500"
+                          id="form-room_discount"
+                          mode="percent"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <AdminFieldError message={errors.room_discount?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Cửa hàng">
+                    <Controller
+                      control={control}
+                      name="store"
+                      render={({ field }) => (
+                        <AdminNumericInput
+                          id="form-store"
+                          mode="integer"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <AdminFieldError message={errors.store?.message} />
+                  </AdminFormField>
+                </div>
+
+                <AdminFormField label="Giá sau giảm">
+                  <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
+                    <p className="text-sm font-black text-brand-mint">
+                      {formatAdminPrice(liveDiscountedPrice, watchedCurrency)}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-slate-500">
+                      Tính từ giá tiêu chuẩn và % giảm giá hiện tại của bộ
+                      phòng.
+                    </p>
+                  </div>
+                </AdminFormField>
+
+                <AdminFormField label="Mô tả">
+                  <Controller
+                    control={control}
+                    name="description"
+                    render={({ field }) => (
+                      <AdminFormTextarea
+                        className="font-bold"
+                        id="form-description"
+                        placeholder="Mô tả chi tiết về bộ phòng..."
+                        rows={3}
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    )}
+                  />
+                </AdminFormField>
+              </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
@@ -1033,12 +979,15 @@ export default function AdminRoomPage() {
         )}
       </AdminTableSection>
 
-      <RoomFormDialog
-        isOpen={isFormOpen}
-        selectedRoom={selectedRoom}
-        onOpenChange={setIsFormOpen}
-        onSuccess={loadRooms}
-      />
+      {isFormOpen ? (
+        <RoomFormDialog
+          key={selectedRoom?.public_id ?? 'new'}
+          isOpen={isFormOpen}
+          selectedRoom={selectedRoom}
+          onOpenChange={setIsFormOpen}
+          onSuccess={loadRooms}
+        />
+      ) : null}
 
       <DeleteConfirmDialog
         isDeleting={isDeleting}

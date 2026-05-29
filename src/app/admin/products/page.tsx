@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { useForm, Controller } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Plus,
   Edit,
@@ -25,15 +27,26 @@ import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
 import { AdminTableSection } from '@/components/Admin/AdminTableSection'
 import { RoomImageGallerySection } from '@/components/Admin/RoomImageGallerySection'
 import {
-  AdminDynamicForm,
-  AdminDynamicFormSectionConfig,
-} from '@/components/Admin/AdminDynamicForm'
+  AdminFormField,
+  AdminFormInput,
+  AdminFormSelect,
+  AdminFormTextarea,
+} from '@/components/Admin/AdminFormControls'
 import {
   ADMIN_PAGE_SIZE,
   extractAdminItems,
   getAdminTotalPages,
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
+import {
+  formatNumberInput,
+  getProductFormDefaultsFromEntity,
+  parseBoundedNumberInput,
+  parseDecimalInput,
+  parseNumberInput,
+  productFormSchema,
+  ProductFormValues,
+} from './product-form.schema'
 
 const MAX_IMAGES = 10
 const PAGE_SIZE = ADMIN_PAGE_SIZE
@@ -227,6 +240,25 @@ const ProductTable = ({
   return <Table columns={columns} data={products} isFirstLoading={loading} />
 }
 
+const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <p className="ml-1 text-xs font-semibold text-rose-500">{message}</p>
+  ) : null
+
+const buildProductFormData = (values: ProductFormValues, files: File[]) => {
+  const formData = new FormData()
+
+  Object.entries(values).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      formData.append(key, String(value))
+    }
+  })
+
+  files.forEach((file) => formData.append('images', file))
+
+  return formData
+}
+
 // --- MAIN DIALOGS ---
 const ProductFormDialog = ({
   isOpen,
@@ -235,31 +267,43 @@ const ProductFormDialog = ({
   categories,
   onSuccess,
 }: any) => {
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [previews, setPreviews] = useState<any[]>([])
-  const [priceValue, setPriceValue] = useState('')
-  const [currencyValue, setCurrencyValue] = useState('VNĐ')
-  const [saleValue, setSaleValue] = useState('0')
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const formValues = useMemo(
+    () => getProductFormDefaultsFromEntity(selectedProduct, categories),
+    [categories, selectedProduct],
+  )
+
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: formValues,
+    values: formValues,
+  })
+
+  const watchedPrice = watch('origin_price')
+  const watchedSale = watch('sales')
+  const watchedCurrency = watch('currency')
+
   const liveDiscountedPrice = getDiscountedProductPrice({
-    origin_price: Number(priceValue || 0),
-    sales: Number(saleValue || 0),
+    origin_price: Number(watchedPrice || 0),
+    sales: Number(watchedSale || 0),
   } as Partial<Product>)
 
   useEffect(() => {
-    if (isOpen) {
-      setPriceValue(String(selectedProduct?.origin_price || ''))
-      setCurrencyValue(selectedProduct?.currency || 'VNĐ')
-      setSaleValue(String(selectedProduct?.sales || 0))
-      setPreviews(
-        selectedProduct?.images?.map((img: any) => ({
-          url: img.image_url,
-          id: img.id,
-          public_id: img.public_id,
-        })) || [],
-      )
-    }
-  }, [isOpen, selectedProduct])
+    setPreviews(
+      selectedProduct?.images?.map((img: any) => ({
+        url: img.image_url,
+        id: img.id,
+        public_id: img.public_id,
+      })) || [],
+    )
+  }, [selectedProduct])
 
   useEffect(() => {
     return () =>
@@ -298,300 +342,36 @@ const ProductFormDialog = ({
     setPreviews((prev) => prev.filter((_, i) => i !== index))
   }
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-
-    const formElement = e.currentTarget
-    const formData = new FormData(formElement)
-
+  const onSubmit = async (values: ProductFormValues) => {
     try {
-      const categoryName = String(formData.get('category') || '').trim()
-
-      if (!categoryName) {
-        toast.error('Vui lòng nhập tên danh mục!')
-        setIsSubmitting(false)
-        return
-      }
+      const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
+      const formData = buildProductFormData(values, newFiles)
 
       if (selectedProduct) {
         const targetPublicId = selectedProduct.public_id
         if (!targetPublicId) {
           toast.error('Thiếu public_id sản phẩm, không thể cập nhật.')
-          setIsSubmitting(false)
           return
         }
 
-        const updateFd = new FormData(formElement)
-        const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
-        newFiles.forEach((file) => {
-          updateFd.append('images', file)
-        })
-
         const [, err] = await productModel.updateWithFiles(
-          updateFd,
+          formData,
           String(targetPublicId),
         )
         if (err) throw new Error(err.message || 'Cập nhật thất bại')
         toast.success('Cập nhật thành công!')
       } else {
-        const newFiles = previews.map((p) => p.file).filter(Boolean) as File[]
-        newFiles.forEach((file) => {
-          formData.append('images', file)
-        })
-
         const [, err] = await productModel.create(formData as any)
         if (err) throw new Error(err.message || 'Thêm mới thất bại')
         toast.success('Thêm mới thành công!')
       }
 
       onOpenChange(false)
-      onSuccess() // Tải lại bảng
+      onSuccess()
     } catch (err: any) {
       toast.error(err.message || 'Đã xảy ra lỗi')
-    } finally {
-      setIsSubmitting(false)
     }
   }
-
-  const getInitialCategoryName = () => {
-    if (!selectedProduct?.category) return ''
-    if (typeof selectedProduct.category === 'object')
-      return String((selectedProduct.category as any).name || '').trim()
-    const matched = categories.find(
-      (c: Category) => String(c.id) === String(selectedProduct.category),
-    )
-    return matched ? String(matched.name || '').trim() : ''
-  }
-
-  const productFormSections: AdminDynamicFormSectionConfig[] = [
-    {
-      key: 'name',
-      fields: [
-        {
-          key: 'name',
-          kind: 'input',
-          label: 'Tên sản phẩm',
-          required: true,
-          inputProps: {
-            'aria-label': 'Tên sản phẩm',
-            defaultValue: selectedProduct?.name,
-            id: 'form-name',
-            name: 'name',
-            required: true,
-          },
-        },
-      ],
-    },
-    {
-      key: 'sku-category',
-      columns: 2,
-      fields: [
-        {
-          key: 'code',
-          kind: 'input',
-          label: 'Mã SKU',
-          inputProps: {
-            'aria-label': 'Mã SKU',
-            defaultValue: selectedProduct?.code,
-            id: 'form-code',
-            name: 'code',
-          },
-        },
-        {
-          key: 'category',
-          kind: 'select',
-          label: 'Danh mục',
-          required: true,
-          selectProps: {
-            'aria-label': 'Danh mục',
-            defaultValue: getInitialCategoryName(),
-            id: 'form-category',
-            name: 'category',
-            required: true,
-          },
-          options: [
-            { value: '', label: 'Chọn danh mục' },
-            ...categories.map((category: Category) => ({
-              value: String(category.name || '').trim(),
-              label: formatCategoryName(category.name),
-            })),
-          ],
-        },
-      ],
-    },
-    {
-      key: 'price-currency-sale',
-      columns: 3,
-      fields: [
-        {
-          key: 'origin_price',
-          kind: 'input',
-          label: 'Giá',
-          required: true,
-          inputProps: {
-            'aria-label': 'Giá',
-            id: 'form-price',
-            name: 'origin_price',
-            type: 'number',
-            value: priceValue,
-            required: true,
-            onChange: (event) => setPriceValue(event.currentTarget.value),
-          },
-        },
-        {
-          key: 'currency',
-          kind: 'select',
-          label: 'Tiền tệ',
-          selectProps: {
-            'aria-label': 'Tiền tệ',
-            id: 'form-currency',
-            name: 'currency',
-            value: currencyValue,
-            onChange: (event) => setCurrencyValue(event.currentTarget.value),
-          },
-          options: [
-            { value: 'VNĐ', label: 'VNĐ' },
-            { value: 'USD', label: 'USD' },
-          ],
-        },
-        {
-          key: 'sales',
-          kind: 'input',
-          label: 'Sale (%)',
-          inputProps: {
-            'aria-label': 'Sale (%)',
-            className: 'text-rose-500',
-            id: 'form-sales',
-            name: 'sales',
-            type: 'number',
-            value: saleValue,
-            onChange: (event) => setSaleValue(event.currentTarget.value),
-          },
-        },
-      ],
-    },
-    {
-      key: 'discounted-price-preview',
-      fields: [
-        {
-          key: 'discounted_price',
-          kind: 'custom',
-          label: 'Giá sau giảm',
-          render: () => (
-            <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
-              <p className="text-sm font-black text-brand-mint">
-                {formatAdminPrice(liveDiscountedPrice, currencyValue)}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-slate-500">
-                Tính từ giá niêm yết và % sale hiện tại của sản phẩm.
-              </p>
-            </div>
-          ),
-        },
-      ],
-    },
-    {
-      key: 'quantity-store-rate',
-      columns: 3,
-      fields: [
-        {
-          key: 'quantity',
-          kind: 'input',
-          label: 'Số lượng',
-          inputProps: {
-            'aria-label': 'Số lượng',
-            defaultValue: selectedProduct?.quantity || 0,
-            id: 'form-quantity',
-            name: 'quantity',
-            type: 'number',
-          },
-        },
-        {
-          key: 'store',
-          kind: 'input',
-          label: 'Cửa hàng',
-          inputProps: {
-            'aria-label': 'Cửa hàng',
-            defaultValue: selectedProduct?.store || 1,
-            id: 'form-store',
-            name: 'store',
-            type: 'number',
-          },
-        },
-        {
-          key: 'rate',
-          kind: 'input',
-          label: 'Rate',
-          inputProps: {
-            'aria-label': 'Rate',
-            className: 'text-amber-500',
-            defaultValue: selectedProduct?.rate || 5,
-            id: 'form-rate',
-            name: 'rate',
-            step: '0.1',
-            type: 'number',
-          },
-        },
-      ],
-    },
-    {
-      key: 'size-material-warranty',
-      columns: 3,
-      fields: [
-        {
-          key: 'size',
-          kind: 'input',
-          label: 'Kích thước',
-          inputProps: {
-            'aria-label': 'Kích thước',
-            defaultValue: selectedProduct?.size || '',
-            id: 'form-size',
-            name: 'size',
-          },
-        },
-        {
-          key: 'material',
-          kind: 'input',
-          label: 'Chất liệu',
-          inputProps: {
-            'aria-label': 'Chất liệu',
-            defaultValue: selectedProduct?.material || '',
-            id: 'form-material',
-            name: 'material',
-          },
-        },
-        {
-          key: 'warranty',
-          kind: 'input',
-          label: 'Bảo hành',
-          inputProps: {
-            'aria-label': 'Bảo hành',
-            defaultValue: selectedProduct?.warranty || '',
-            id: 'form-warranty',
-            name: 'warranty',
-          },
-        },
-      ],
-    },
-    {
-      key: 'description',
-      fields: [
-        {
-          key: 'description',
-          kind: 'textarea',
-          label: 'Mô tả',
-          textareaProps: {
-            'aria-label': 'Mô tả',
-            defaultValue: selectedProduct?.description || '',
-            id: 'form-description',
-            name: 'description',
-            rows: 3,
-          },
-        },
-      ],
-    },
-  ]
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -616,14 +396,273 @@ const ProductFormDialog = ({
 
           {/* Cột phải: Form */}
           <div className="md:col-span-3 bg-white p-10 overflow-y-auto">
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-2xl font-black text-slate-900 uppercase">
                   {selectedProduct ? 'Cập nhật' : 'Thêm mới'} sản phẩm
                 </h2>
               </div>
 
-              <AdminDynamicForm sections={productFormSections} />
+              <div className="space-y-4">
+                <AdminFormField label="Tên sản phẩm" required>
+                  <Controller
+                    control={control}
+                    name="name"
+                    render={({ field }) => (
+                      <AdminFormInput
+                        aria-label="Tên sản phẩm"
+                        id="form-name"
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    )}
+                  />
+                  <FieldError message={errors.name?.message} />
+                </AdminFormField>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <AdminFormField label="Mã SKU">
+                    <Controller
+                      control={control}
+                      name="code"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Mã SKU"
+                          id="form-code"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.code?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Danh mục" required>
+                    <Controller
+                      control={control}
+                      name="category"
+                      render={({ field }) => (
+                        <AdminFormSelect
+                          aria-label="Danh mục"
+                          id="form-category"
+                          {...field}
+                          value={field.value ?? ''}
+                        >
+                          <option value="">Chọn danh mục</option>
+                          {categories.map((category: Category) => (
+                            <option
+                              key={category.id}
+                              value={String(category.name || '').trim()}
+                            >
+                              {formatCategoryName(category.name)}
+                            </option>
+                          ))}
+                        </AdminFormSelect>
+                      )}
+                    />
+                    <FieldError message={errors.category?.message} />
+                  </AdminFormField>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <AdminFormField label="Giá" required>
+                    <Controller
+                      control={control}
+                      name="origin_price"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Giá"
+                          id="form-price"
+                          inputMode="numeric"
+                          placeholder="100.000.000"
+                          value={formatNumberInput(field.value)}
+                          onChange={(event) =>
+                            field.onChange(parseNumberInput(event.target.value))
+                          }
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.origin_price?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Tiền tệ">
+                    <Controller
+                      control={control}
+                      name="currency"
+                      render={({ field }) => (
+                        <AdminFormSelect
+                          aria-label="Tiền tệ"
+                          id="form-currency"
+                          {...field}
+                          value={field.value ?? 'VNĐ'}
+                        >
+                          <option value="VNĐ">VNĐ</option>
+                          <option value="USD">USD</option>
+                        </AdminFormSelect>
+                      )}
+                    />
+                    <FieldError message={errors.currency?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Sale (%)">
+                    <Controller
+                      control={control}
+                      name="sales"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Sale (%)"
+                          className="text-rose-500"
+                          id="form-sales"
+                          inputMode="numeric"
+                          value={String(field.value ?? 0)}
+                          onChange={(event) =>
+                            field.onChange(
+                              parseBoundedNumberInput(event.target.value, 99),
+                            )
+                          }
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.sales?.message} />
+                  </AdminFormField>
+                </div>
+
+                <AdminFormField label="Giá sau giảm">
+                  <div className="rounded-md border border-brand-mint/20 bg-brand-mint/5 px-5 py-3.5">
+                    <p className="text-sm font-black text-brand-mint">
+                      {formatAdminPrice(liveDiscountedPrice, watchedCurrency)}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-slate-500">
+                      Tính từ giá niêm yết và % sale hiện tại của sản phẩm.
+                    </p>
+                  </div>
+                </AdminFormField>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <AdminFormField label="Số lượng">
+                    <Controller
+                      control={control}
+                      name="quantity"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Số lượng"
+                          id="form-quantity"
+                          inputMode="numeric"
+                          value={String(field.value ?? 0)}
+                          onChange={(event) =>
+                            field.onChange(parseNumberInput(event.target.value))
+                          }
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.quantity?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Cửa hàng">
+                    <Controller
+                      control={control}
+                      name="store"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Cửa hàng"
+                          id="form-store"
+                          inputMode="numeric"
+                          value={String(field.value ?? 0)}
+                          onChange={(event) =>
+                            field.onChange(parseNumberInput(event.target.value))
+                          }
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.store?.message} />
+                  </AdminFormField>
+
+                  <AdminFormField label="Rate">
+                    <Controller
+                      control={control}
+                      name="rate"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Rate"
+                          className="text-amber-500"
+                          id="form-rate"
+                          inputMode="decimal"
+                          value={String(field.value ?? 0)}
+                          onChange={(event) =>
+                            field.onChange(
+                              parseDecimalInput(event.target.value, 100),
+                            )
+                          }
+                        />
+                      )}
+                    />
+                    <FieldError message={errors.rate?.message} />
+                  </AdminFormField>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <AdminFormField label="Kích thước">
+                    <Controller
+                      control={control}
+                      name="size"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Kích thước"
+                          id="form-size"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      )}
+                    />
+                  </AdminFormField>
+
+                  <AdminFormField label="Chất liệu">
+                    <Controller
+                      control={control}
+                      name="material"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Chất liệu"
+                          id="form-material"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      )}
+                    />
+                  </AdminFormField>
+
+                  <AdminFormField label="Bảo hành">
+                    <Controller
+                      control={control}
+                      name="warranty"
+                      render={({ field }) => (
+                        <AdminFormInput
+                          aria-label="Bảo hành"
+                          id="form-warranty"
+                          {...field}
+                          value={field.value ?? ''}
+                        />
+                      )}
+                    />
+                  </AdminFormField>
+                </div>
+
+                <AdminFormField label="Mô tả">
+                  <Controller
+                    control={control}
+                    name="description"
+                    render={({ field }) => (
+                      <AdminFormTextarea
+                        aria-label="Mô tả"
+                        id="form-description"
+                        rows={3}
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    )}
+                  />
+                </AdminFormField>
+              </div>
 
               <button
                 className="w-full bg-slate-900 py-4 text-white font-black shadow-xl hover:bg-slate-800 disabled:opacity-50 transition-all uppercase flex items-center justify-center gap-2"
@@ -845,13 +884,16 @@ export default function AdminProductsPage() {
         {productsContent}
       </AdminTableSection>
 
-      <ProductFormDialog
-        categories={categories}
-        isOpen={isFormOpen}
-        selectedProduct={selectedProduct}
-        onOpenChange={setIsFormOpen}
-        onSuccess={loadData}
-      />
+      {isFormOpen ? (
+        <ProductFormDialog
+          key={selectedProduct?.public_id ?? 'new'}
+          categories={categories}
+          isOpen={isFormOpen}
+          selectedProduct={selectedProduct}
+          onOpenChange={setIsFormOpen}
+          onSuccess={loadData}
+        />
+      ) : null}
 
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <DialogContent

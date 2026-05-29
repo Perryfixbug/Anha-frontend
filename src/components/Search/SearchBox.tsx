@@ -6,6 +6,7 @@ import { Search, X } from 'lucide-react'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { Spinner } from '@/components/Loader'
 import {
   flattenSearchResults,
   SearchResult,
@@ -171,8 +172,8 @@ export default function SearchBox({
           }}
         >
           {isLoading && (
-            <div className="px-4 py-4 text-sm font-medium text-brand-gray">
-              Searching...
+            <div className="flex justify-center px-4 py-4">
+              <Spinner size="sm" />
             </div>
           )}
 

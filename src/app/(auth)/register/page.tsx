@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { authModel } from '@/services/models/authModel'
 import { ROUTES } from '@/constants/routes'
+import { API_URL } from '@/configs/api'
 
 export default function RegisterPage() {
   const searchParams = useSearchParams()
@@ -73,6 +74,15 @@ export default function RegisterPage() {
 
   const displayEmail = emailFromUrl || email
 
+  const handleGoogleLogin = () => {
+    if (!API_URL) {
+      setError('Google login is not configured.')
+      return
+    }
+
+    window.location.href = `${API_URL}/auth/google`
+  }
+
   if (!displayEmail) {
     return (
       <div className="w-full bg-[#FCF8F3] flex items-center justify-center">
@@ -130,7 +140,7 @@ export default function RegisterPage() {
             <form onSubmit={handleFinalSubmit}>
               <div className="relative mb-3">
                 <input
-                  className="w-full px-4 py-3.5 border border-[#3A3A3A] rounded-sm focus:outline-none focus:ring-1 focus:ring-brand-mint bg-white text-sm"
+                  className="w-full px-4 py-3.5 pr-16 border border-[#3A3A3A] rounded-sm focus:outline-none focus:ring-1 focus:ring-brand-mint bg-white text-sm"
                   disabled={isLoading}
                   placeholder="Create Password"
                   type={showPassword ? 'text' : 'password'}
@@ -152,6 +162,14 @@ export default function RegisterPage() {
                 type="submit"
               >
                 {isLoading ? 'Processing...' : 'Continue'}
+              </button>
+              <button
+                className="w-full rounded-full border border-[#3A3A3A] bg-white py-3 text-sm font-medium text-gray-700 transition-all hover:bg-gray-50"
+                disabled={isLoading}
+                type="button"
+                onClick={handleGoogleLogin}
+              >
+                Continue with Google
               </button>
             </form>
           </div>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { SectionLoader } from '@/components/Loader'
 import { ProductCard } from '@/components/ProductCard'
 import { RoomSetCard } from '@/components/RoomSetCard'
 import {
@@ -114,16 +115,7 @@ export default function SearchPage() {
           ))}
         </div>
 
-        {loading && (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-32 animate-pulse rounded-md bg-slate-100"
-              />
-            ))}
-          </div>
-        )}
+        {loading && <SectionLoader />}
 
         {!loading && query && total === 0 && (
           <EmptyState message="No results found." />

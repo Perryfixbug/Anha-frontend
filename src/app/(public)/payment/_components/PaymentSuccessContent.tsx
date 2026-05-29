@@ -8,6 +8,7 @@ import { CalendarDays, MapPin, Package, ReceiptText, Truck } from 'lucide-react'
 import { orderModel } from '@/services/models/orderModel'
 import { Order, OrderProduct, OrderProductType } from '@/types'
 import { formatPrice } from '@/utils/format-price'
+import { Spinner } from '@/components/Loader'
 import { ROUTES } from '@/constants/routes'
 import { dateToString } from '@/utils/date-to-string'
 
@@ -146,7 +147,9 @@ export default function PaymentSuccessContent() {
             <Package className="mt-1 h-6 w-6 shrink-0 stroke-[1.6]" />
             <div>
               <p className="font-bold text-brand-dark">Order Number:</p>
-              <p>{isLoading ? 'Loading...' : order?.code || 'AAA-AAAA'}</p>
+              <p className="flex min-h-5 items-center">
+                {isLoading ? <Spinner size="sm" /> : order?.code || 'AAA-AAAA'}
+              </p>
             </div>
           </div>
 

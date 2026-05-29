@@ -47,6 +47,13 @@ class ResellRequestModel extends Model<ResellRequest> {
   ): Promise<[ResellRequest | undefined, RequestError | undefined]> {
     return client.put(`${this.url}/${id}/decision`, payload)
   }
+
+  updatePickupStatus(
+    id: string,
+    status: string,
+  ): Promise<[ResellRequest | undefined, RequestError | undefined]> {
+    return client.put(`${this.url}/admin/${id}/pickup-status`, { status })
+  }
 }
 
 export const resellRequestModel = new ResellRequestModel()

@@ -31,10 +31,11 @@ export const ROUTES = {
   ADMIN_HOME_LAYOUT: '/admin/home-layout',
   ADMIN_RESELL_REQUESTS: '/admin/resell-requests',
   ADMIN_SERVER_HEALTH: '/admin/server-health',
+  ADMIN_PROFILE: '/admin/profile',
   CART: '/cart',
   CHECKOUT: '/checkout',
   MY_ORDERS: '/account?tab=orders',
-  SETTINGS: '/settings',
+  SETTINGS: '/account?tab=settings',
   ACCOUNT: '/account',
   ACCOUNT_ADDRESS: '/account/address',
 

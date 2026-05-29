@@ -1,5 +1,5 @@
 import { HomePageSkeleton } from '@/components/Skeleton'
 
-export default function LoadingUI() {
+export default function Loading() {
   return <HomePageSkeleton />
 }

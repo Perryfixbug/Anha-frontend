@@ -1,4 +1,4 @@
-import { CreateOrder, Order, OrderWebhook } from '@/types'
+import { CreateOrder, Order, OrderWebhook, AdminShipment } from '@/types'
 import { PaginationData, RequestError, UpdateParams } from '@/types/request'
 import client from '@/services/request/client'
 import Model from '../request/model'
@@ -10,6 +10,14 @@ class OrderModel extends Model<Order> {
     params?: unknown,
   ): Promise<[PaginationData<Order> | undefined, RequestError | undefined]> => {
     return client.get(`${this.url}/all`, params)
+  }
+
+  getAllShipments = (
+    params?: unknown,
+  ): Promise<
+    [PaginationData<AdminShipment> | undefined, RequestError | undefined]
+  > => {
+    return client.get(`${this.url}/shipments/all`, params)
   }
 
   getStats = (): Promise<
@@ -31,6 +39,27 @@ class OrderModel extends Model<Order> {
     ]
   > => {
     return client.get(`${this.url}/stats`)
+  }
+
+  getShipmentStats = (): Promise<
+    [
+      (
+        | {
+            completed: number
+            missingShipments: number
+            revenue: number
+            shipping: number
+            shippingDistance: number
+            shippingFee: number
+            shipments: number
+            total: number
+          }
+        | undefined
+      ),
+      RequestError | undefined,
+    ]
+  > => {
+    return client.get(`${this.url}/shipment-stats`)
   }
 
   getMyOrders = (): Promise<
