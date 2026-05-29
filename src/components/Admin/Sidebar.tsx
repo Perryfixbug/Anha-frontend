@@ -82,14 +82,14 @@ const MENU_ITEMS = [
     icon: Mail,
   },
   {
-    label: 'Server health',
-    href: ROUTES.ADMIN_SERVER_HEALTH,
-    icon: Activity,
-  },
-  {
     label: 'Giao hàng',
     href: ROUTES.ADMIN_SHIPPING,
     icon: Truck,
+  },
+  {
+    label: 'Server health',
+    href: ROUTES.ADMIN_SERVER_HEALTH,
+    icon: Activity,
   },
 ]
 

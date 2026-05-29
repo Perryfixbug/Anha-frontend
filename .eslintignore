@@ -1,19 +1,52 @@
-node_modules
-dist
-build
-public
-storybook-static
-/types
+# Dependencies
+node_modules/
 
-# nextjs
-.next
-next.config.js
-out
+# Build output
+.next/
+out/
+dist/
+build/
+storybook-static/
 
-# test
-coverage
-cypress
-__stubs__
-__snapshots__
+# Generated files
+*.d.ts
+*.d.ts.map
+*.js
+*.cjs
+*.mjs
+*.js.map
+*.jsx
+*.tsx
+*.tsbuildinfo
+
+# Static assets and public files
+public/
+
+# Testing
+coverage/
+.cypress/
+cypress/
+__snapshots__/
+__stubs__/
 *.test.ts
 *.test.tsx
+*.test.js
+*.test.jsx
+*.spec.ts
+*.spec.tsx
+*.spec.js
+*.spec.jsx
+
+# IDE / misc
+.vscode/
+.idea/
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+pnpm-lock.yaml
+
+# Next.js config / local env files
+.next/**
+.env*
