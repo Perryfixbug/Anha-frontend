@@ -1,5 +1,5 @@
-import { PageLoader } from '@/components/Loader'
+import { CartPageSkeleton } from '@/components/Skeleton'
 
 export default function Loading() {
-  return <PageLoader />
+  return <CartPageSkeleton />
 }

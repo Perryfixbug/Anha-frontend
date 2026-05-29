@@ -11,7 +11,7 @@ import ProductGallery from '@/components/ProductDetail/ProductGallery'
 import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSection'
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
-import { PageLoader } from '@/components/Loader'
+import { ProductDetailSkeleton } from '@/components/Skeleton'
 import { ROUTES } from '@/constants/routes'
 import { Product } from '@/types'
 import { RoomSet, RoomType } from '@/types/model/roomset'
@@ -154,7 +154,7 @@ export default function RoomDetailPage() {
   }, [galleryImages])
 
   if (loading) {
-    return <PageLoader />
+    return <ProductDetailSkeleton />
   }
 
   if (error || !room) {

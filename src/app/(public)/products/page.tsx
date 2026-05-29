@@ -6,12 +6,10 @@ import { productModel } from '@/services/models/productModel'
 export default function ProductsPage() {
   useEffect(() => {
     async function fetchProducts() {
-      const [data, error] = await productModel.getAll()
+      const [, error] = await productModel.getAll()
       if (error) {
-        throw new Error(error as any) //Error có cấu trúc nên  nhớ phải format lại
+        throw new Error(error.message || 'Failed to load products')
       }
-      console.log(data)
-      console.log(error)
     }
     fetchProducts()
   }, [])

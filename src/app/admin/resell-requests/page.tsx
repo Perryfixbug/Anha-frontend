@@ -196,9 +196,7 @@ export default function AdminResellRequestsPage() {
     const status =
       request.status === 'rejected' ? 'rejected' : ('approved' as const)
     const price =
-      request.admin_price != null && request.admin_price !== ''
-        ? String(Math.round(Number(request.admin_price)))
-        : ''
+      request.admin_price != null ? String(Math.round(request.admin_price)) : ''
 
     setSelectedRequest(request)
     setReviewStatus(status)

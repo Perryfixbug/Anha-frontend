@@ -1,4 +1,5 @@
 import { Category, DropdownCategory, RequestError } from '@/types'
+import { FilterParams } from '@/types/request/index'
 import Model from '../request/model'
 import client from '../request/client'
 
@@ -30,9 +31,10 @@ class CategoryModel extends Model<Category> {
   }
 
   getOne = (
-    slug: string,
+    id?: string,
+    params?: FilterParams,
   ): Promise<[Category | undefined, RequestError | undefined]> => {
-    return client.get(`${this.url}/${slug}`)
+    return client.get(`${this.url}/${id || ''}`, params)
   }
 }
 

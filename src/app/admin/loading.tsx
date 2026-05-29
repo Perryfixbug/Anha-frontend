@@ -1,5 +1,5 @@
-import { PageLoader } from '@/components/Loader'
+import { AdminPageSkeleton } from '@/components/Skeleton'
 
-export default function AdminLoadingUI() {
-  return <PageLoader />
+export default function Loading() {
+  return <AdminPageSkeleton />
 }

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ReactNode, useEffect } from 'react'
 
-import { PageLoader } from '@/components/Loader'
+import { AdminPageSkeleton } from '@/components/Skeleton'
 import { useAuthContext } from '@/context/auth'
 import { ROUTES } from '@/constants/routes'
 
@@ -24,7 +24,7 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
   }, [isLogin, user, loading, router])
 
   if (loading) {
-    return <PageLoader />
+    return <AdminPageSkeleton />
   }
 
   // Chỉ cho phép các role khác 'user' truy cập (admin, moderator, v.v.)

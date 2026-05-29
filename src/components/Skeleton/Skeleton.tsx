@@ -8,6 +8,9 @@ export const Skeleton = (props: SkeletonProps) => {
   const { className } = props
 
   return (
-    <div className={cx(className, 'animate-pulse bg-gray-900 bg-opacity-10')} />
+    <div
+      className={cx(className, 'animate-pulse rounded-md bg-slate-200/80')}
+      aria-hidden
+    />
   )
 }

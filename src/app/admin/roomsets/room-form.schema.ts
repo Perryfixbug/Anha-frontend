@@ -39,8 +39,12 @@ export const roomFormSchema = z.object({
 
 export type RoomFormValues = z.infer<typeof roomFormSchema>
 
+type RoomFormInput = {
+  [K in keyof RoomFormValues]?: RoomFormValues[K] | null
+}
+
 export const getRoomFormDefaults = (
-  room?: Partial<RoomFormValues> | null,
+  room?: Partial<RoomFormInput> | null,
 ): RoomFormValues => ({
   name: room?.name || '',
   room_type: (room?.room_type || '') as RoomFormValues['room_type'],

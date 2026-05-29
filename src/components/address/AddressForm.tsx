@@ -67,9 +67,9 @@ export default function AddressForm() {
         ward: editingAddress.ward || '',
         specific: editingAddress.specific || '',
         isDefault: editingAddress.is_default || false,
-        province_id: editingAddress.province_id,
-        district_id: editingAddress.district_id,
-        ward_code: editingAddress.ward_code,
+        province_id: editingAddress.province_id ?? undefined,
+        district_id: editingAddress.district_id ?? undefined,
+        ward_code: editingAddress.ward_code ?? undefined,
       })
     }
   }, [isEditing, editingAddress, reset])
