@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo , useState } from 'react'
 import { CartItemType, Product } from '@/types'
+import BuyNowCheckoutDialog from '@/components/Checkout/BuyNowCheckoutDialog'
 import AddToCartButton from '../ProductCard/AddToCartButton'
 
 function formatPrice(
@@ -23,6 +24,7 @@ export default function ProductInfoPanel({
   quantity: number
   setQuantity: (updater: (q: number) => number) => void
 }) {
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const { base, discounted } = useMemo(
     () => formatPrice(product.origin_price, product.sales),
     [product.origin_price, product.sales],
@@ -114,7 +116,24 @@ export default function ProductInfoPanel({
             ? `In stock: ${product.quantity} items`
             : 'Out of stock'}
         </p>
+        <button
+          className="w-full rounded-md bg-brand-mint py-4 font-semibold text-white shadow-sm transition hover:bg-brand-mint/90 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={!product.quantity || product.quantity <= 0}
+          type="button"
+          onClick={() => setIsCheckoutOpen(true)}
+        >
+          Buy now
+        </button>
       </div>
+
+      <BuyNowCheckoutDialog
+        item={product}
+        itemType={CartItemType.PRODUCT}
+        open={isCheckoutOpen}
+        quantity={quantity}
+        setQuantity={setQuantity}
+        onOpenChange={setIsCheckoutOpen}
+      />
     </div>
   )
 }

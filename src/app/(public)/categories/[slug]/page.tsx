@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { Category, PaginationData, Product } from '@/types'
 import { categoryModel } from '@/services/models/categoryModel'
 import { productModel } from '@/services/models/productModel'
+import { Spinner } from '@/components/Loader'
 import { CategoryHero } from '@/components/Category/CategoryHero'
 import { CategoryToolbar } from '@/components/Category/CategoryToolbar'
 import { CategoryFilter } from '@/components/Category/CategoryFilter'
@@ -208,8 +209,8 @@ export default function CategoryListPage() {
           <div className="min-w-0 flex-1">
             <div className="relative">
               {loading && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center">
-                  Loading...
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60">
+                  <Spinner size="lg" />
                 </div>
               )}
 

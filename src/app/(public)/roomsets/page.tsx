@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/routes'
 import { RoomSet, RoomType } from '@/types/model/roomset'
 import { PaginationData } from '@/types'
 import { normalizePaginationData } from '@/utils/pagination-response'
+import { PageLoader } from '@/components/Loader'
 import { RoomSetCard } from '@/components/RoomSetCard'
 
 const PAGE_SIZE = 3
@@ -95,11 +96,7 @@ export default function RoomListPage() {
   // const exploreItems = useMemo(() => buildExploreItems(allRooms), [allRooms])
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-[#FCF8F3]">
-        <p className="text-[#000000] font-medium">Loading room sets...</p>
-      </div>
-    )
+    return <PageLoader />
   }
 
   if (error) {

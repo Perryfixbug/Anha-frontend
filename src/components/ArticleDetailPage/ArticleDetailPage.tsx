@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, FileText } from 'lucide-react'
+import { PageLoader } from '@/components/Loader'
 import { ProductListItem } from '@/components/ProductCard'
 import { Article, ArticleType } from '@/types'
 import { articleModel } from '@/services/models/articleModel'
@@ -164,13 +165,7 @@ export function ArticleDetailPage({
   }, [slug, type])
 
   if (loading) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="h-8 w-32 animate-pulse rounded bg-slate-100" />
-        <div className="mt-8 h-12 w-3/4 animate-pulse rounded bg-slate-100" />
-        <div className="mt-8 aspect-[16/9] animate-pulse rounded-md bg-slate-100" />
-      </main>
-    )
+    return <PageLoader />
   }
 
   if (!article) {

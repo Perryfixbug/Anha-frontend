@@ -11,6 +11,7 @@ import ProductGallery from '@/components/ProductDetail/ProductGallery'
 import SimilarProductsSection from '@/components/ProductDetail/SimilarProductsSection'
 import ProductReviewsSection from '@/components/ProductDetail/ProductReviewsSection'
 import WriteReviewForm from '@/components/ProductDetail/WriteReviewForm'
+import { PageLoader } from '@/components/Loader'
 import { ROUTES } from '@/constants/routes'
 import { Product } from '@/types'
 import { RoomSet, RoomType } from '@/types/model/roomset'
@@ -153,11 +154,7 @@ export default function RoomDetailPage() {
   }, [galleryImages])
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-[#FCFAF6]">
-        <p className="text-brand-dark font-medium">Loading room...</p>
-      </div>
-    )
+    return <PageLoader />
   }
 
   if (error || !room) {

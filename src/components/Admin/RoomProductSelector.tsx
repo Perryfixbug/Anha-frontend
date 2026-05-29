@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { Product } from '@/types'
 import { RoomType } from '@/types/model/roomset'
 import { ProductPickerDialog } from '@/components/Admin/ProductPickerDialog'
+import { parseNumberInput } from '@/utils/admin-numeric-input'
 
 export interface RoomProductFormItem {
   public_id: string
@@ -167,12 +168,12 @@ export const RoomProductSelector = ({
                 <input
                   aria-label="Số lượng"
                   className="col-span-3 rounded-sm border-2 border-transparent bg-slate-50 px-3 py-2.5 text-sm font-semibold outline-none transition-all focus:border-brand-mint/20 focus:bg-white"
-                  min={1}
-                  type="number"
-                  value={item.quantity}
-                  onChange={(e) =>
-                    onProductChange(index, 'quantity', Number(e.target.value))
-                  }
+                  inputMode="numeric"
+                  value={String(item.quantity)}
+                  onChange={(e) => {
+                    const parsed = parseNumberInput(e.target.value)
+                    onProductChange(index, 'quantity', parsed > 0 ? parsed : 1)
+                  }}
                 />
 
                 <button

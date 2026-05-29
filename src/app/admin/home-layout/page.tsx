@@ -28,6 +28,10 @@ import {
   Product,
 } from '@/types'
 import { extractAdminItems } from '@/utils/admin-pagination'
+import {
+  formatNumberInput,
+  parseNumberInput,
+} from '@/utils/admin-numeric-input'
 
 const DEFAULT_CONFIG: Pick<
   HomeLayoutConfig,
@@ -849,12 +853,13 @@ function PriceInput({
         <input
           className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none"
           id={`home-layout-price-${label.toLowerCase()}`}
-          max={max}
-          min={min}
-          step={PRICE_STEP}
-          type="number"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          inputMode="numeric"
+          value={formatNumberInput(value)}
+          onChange={(event) => {
+            const parsed = parseNumberInput(event.target.value)
+            const clamped = Math.min(Math.max(parsed, min), max)
+            onChange(String(clamped))
+          }}
         />
         <span className="ml-2 text-xs font-bold text-slate-400">đ</span>
       </div>

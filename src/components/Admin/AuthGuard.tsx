@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ReactNode, useEffect } from 'react'
 
+import { PageLoader } from '@/components/Loader'
 import { useAuthContext } from '@/context/auth'
 import { ROUTES } from '@/constants/routes'
 
@@ -23,11 +24,7 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
   }, [isLogin, user, loading, router])
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-mint border-t-transparent" />
-      </div>
-    )
+    return <PageLoader />
   }
 
   // Chỉ cho phép các role khác 'user' truy cập (admin, moderator, v.v.)

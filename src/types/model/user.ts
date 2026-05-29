@@ -38,6 +38,9 @@ export interface User {
   avatar_url: string | null
   background_url: string | null
   receive_broadcast: boolean
+  receive_order_status_email?: boolean
+  receive_voucher_news?: boolean
+  auth_provider?: 'local' | 'google'
   createdAt: Date | string
   updatedAt: Date | string
 

@@ -8,6 +8,12 @@ import toast from 'react-hot-toast'
 import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
 import { AdminSearchToolbar } from '@/components/Admin/AdminSearchToolbar'
 import { AdminTableSection } from '@/components/Admin/AdminTableSection'
+import {
+  AdminFormField,
+  AdminFormInput,
+  AdminFormSelect,
+  AdminFormTextarea,
+} from '@/components/Admin/AdminFormControls'
 import { Badge } from '@/components/Badge'
 import {
   Dialog,
@@ -24,6 +30,10 @@ import {
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
+import {
+  formatNumberInput,
+  parseNumberInput,
+} from '@/utils/admin-numeric-input'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 
@@ -35,6 +45,7 @@ const STATUS_OPTIONS: { label: string; value: ResellRequestStatus }[] = [
   { label: 'Admin từ chối', value: 'rejected' },
   { label: 'Khách đồng ý', value: 'customer_accepted' },
   { label: 'Khách từ chối', value: 'customer_declined' },
+  { label: 'Thành công', value: 'completed' },
 ]
 
 const PHOTO_FIELDS = [
@@ -44,10 +55,7 @@ const PHOTO_FIELDS = [
   { label: 'Bên phải', key: 'right_photo_url' },
 ] as const
 
-const inputClass =
-  'w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-brand-mint'
-
-const formatDate = (value?: string | null) => {
+const formatDate = (value?: Date | string | null) => {
   if (!value) return 'Chưa cập nhật'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Chưa cập nhật'
@@ -62,8 +70,9 @@ const formatDate = (value?: string | null) => {
 
 const formatVndText = (value?: string | number | null) => {
   if (value === null || value === undefined || value === '') return ''
-  const number = Number(value)
-  if (!Number.isFinite(number)) return ''
+  const number =
+    typeof value === 'number' ? value : parseNumberInput(String(value))
+  if (!number) return ''
   return `${new Intl.NumberFormat('vi-VN').format(number)} VNĐ`
 }
 
@@ -90,14 +99,11 @@ const getSubmitButtonLabel = (
   return 'Đã phản hồi'
 }
 
-const getPickupEstimateLabel = (
-  calculatingPickup: boolean,
-  estimatePickupAt?: string,
-) => {
-  if (calculatingPickup) return 'Đang tự tính...'
-  if (estimatePickupAt) return formatDate(estimatePickupAt)
-  return 'Chưa cập nhật'
-}
+const getRequestShippingFee = (request: ResellRequest) =>
+  Number(request.pickup_shipping_fee ?? 0)
+
+const getRequestPickupEstimate = (request: ResellRequest) =>
+  request.estimate_pickup_at || null
 
 const getDefaultSubject = (
   request: ResellRequest,
@@ -145,13 +151,10 @@ export default function AdminResellRequestsPage() {
   const [reviewStatus, setReviewStatus] =
     useState<ResellRequestStatus>('approved')
   const [adminPrice, setAdminPrice] = useState('')
-  const [shippingFee, setShippingFee] = useState('')
-  const [estimatePickupAt, setEstimatePickupAt] = useState('')
   const [adminNote, setAdminNote] = useState('')
   const [emailSubject, setEmailSubject] = useState('')
   const [emailMessage, setEmailMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [calculatingPickup, setCalculatingPickup] = useState(false)
 
   const loadRequests = useCallback(async () => {
     setLoading(true)
@@ -189,52 +192,28 @@ export default function AdminResellRequestsPage() {
 
   const totalPages = getAdminTotalPages(totalItems, PAGE_SIZE)
 
-  const loadPickupEstimate = useCallback(async (requestId: string) => {
-    setCalculatingPickup(true)
-    const [estimate] = await resellRequestModel.getPickupEstimate(requestId)
-    setCalculatingPickup(false)
+  const openRequest = useCallback((request: ResellRequest) => {
+    const status =
+      request.status === 'rejected' ? 'rejected' : ('approved' as const)
+    const price =
+      request.admin_price != null && request.admin_price !== ''
+        ? String(Math.round(Number(request.admin_price)))
+        : ''
 
-    if (!estimate) return
-
-    setShippingFee(String(estimate.shipping_fee || 0))
-    setEstimatePickupAt(
-      estimate.estimate_pickup_at
-        ? new Date(estimate.estimate_pickup_at).toISOString().slice(0, 16)
-        : '',
+    setSelectedRequest(request)
+    setReviewStatus(status)
+    setAdminPrice(price)
+    setAdminNote(request.admin_note || '')
+    setEmailSubject(request.email_subject || getDefaultSubject(request, status))
+    setEmailMessage(
+      request.email_message ||
+        getDefaultMessage(
+          request,
+          status,
+          request.admin_price_label || formatVndText(price),
+        ),
     )
   }, [])
-
-  const openRequest = useCallback(
-    (request: ResellRequest) => {
-      const status =
-        request.status === 'rejected' ? 'rejected' : ('approved' as const)
-      const price = request.admin_price ? String(request.admin_price) : ''
-
-      setSelectedRequest(request)
-      setReviewStatus(status)
-      setAdminPrice(price)
-      setShippingFee(request.shipping_fee ? String(request.shipping_fee) : '')
-      setEstimatePickupAt(
-        request.estimate_pickup_at
-          ? new Date(request.estimate_pickup_at).toISOString().slice(0, 16)
-          : '',
-      )
-      setAdminNote(request.admin_note || '')
-      setEmailSubject(
-        request.email_subject || getDefaultSubject(request, status),
-      )
-      setEmailMessage(
-        request.email_message ||
-          getDefaultMessage(
-            request,
-            status,
-            request.admin_price_label || formatVndText(price),
-          ),
-      )
-      loadPickupEstimate(request.id)
-    },
-    [loadPickupEstimate],
-  )
 
   const handleReviewStatusChange = (status: ResellRequestStatus) => {
     if (!selectedRequest) return
@@ -245,11 +224,13 @@ export default function AdminResellRequestsPage() {
     )
   }
 
-  const handlePriceChange = (value: string) => {
-    setAdminPrice(value)
+  const handlePriceChange = (raw: string) => {
+    const parsed = parseNumberInput(raw)
+    const next = parsed > 0 ? String(parsed) : ''
+    setAdminPrice(next)
     if (!selectedRequest) return
     setEmailMessage(
-      getDefaultMessage(selectedRequest, reviewStatus, formatVndText(value)),
+      getDefaultMessage(selectedRequest, reviewStatus, formatVndText(next)),
     )
   }
 
@@ -267,7 +248,7 @@ export default function AdminResellRequestsPage() {
     setSubmitting(true)
     const [, error] = await resellRequestModel.review(selectedRequest.id, {
       admin_note: adminNote || undefined,
-      admin_price: adminPrice ? Number(adminPrice) : undefined,
+      admin_price: adminPrice ? parseNumberInput(adminPrice) : undefined,
       admin_price_label: formatVndText(adminPrice) || undefined,
       email_message: emailMessage,
       email_subject: emailSubject,
@@ -451,12 +432,14 @@ export default function AdminResellRequestsPage() {
                     <Info
                       label="Phí vận chuyển"
                       value={formatPrice(
-                        Number(selectedRequest.shipping_fee || 0),
+                        getRequestShippingFee(selectedRequest),
                       )}
                     />
                     <Info
                       label="Ngày dự kiến đến lấy"
-                      value={formatDate(selectedRequest.estimate_pickup_at)}
+                      value={formatDate(
+                        getRequestPickupEstimate(selectedRequest),
+                      )}
                     />
                   </div>
 
@@ -504,15 +487,8 @@ export default function AdminResellRequestsPage() {
                     Form email gửi khách hàng
                   </h3>
                   <div className="mt-5 space-y-4">
-                    <label
-                      className="space-y-2 block"
-                      htmlFor="resell-review-status"
-                    >
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Kết quả
-                      </span>
-                      <select
-                        className={inputClass}
+                    <AdminFormField label="Kết quả">
+                      <AdminFormSelect
                         disabled={!canSubmitReview}
                         id="resell-review-status"
                         value={reviewStatus}
@@ -524,62 +500,24 @@ export default function AdminResellRequestsPage() {
                       >
                         <option value="approved">Chấp nhận và báo giá</option>
                         <option value="rejected">Từ chối</option>
-                      </select>
-                    </label>
+                      </AdminFormSelect>
+                    </AdminFormField>
 
-                    <label
-                      className="space-y-2 block"
-                      htmlFor="resell-admin-price"
-                    >
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        {priceLabel}
-                      </span>
-                      <input
-                        className={inputClass}
+                    <AdminFormField label={priceLabel}>
+                      <AdminFormInput
                         disabled={!canSubmitReview}
                         id="resell-admin-price"
-                        min="0"
-                        placeholder="VD: 2500000"
-                        type="number"
-                        value={adminPrice}
+                        inputMode="numeric"
+                        placeholder="VD: 2.500.000"
+                        value={adminPrice ? formatNumberInput(adminPrice) : ''}
                         onChange={(event) =>
                           handlePriceChange(event.target.value)
                         }
                       />
-                    </label>
+                    </AdminFormField>
 
-                    <div className="space-y-2 block">
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Phí vận chuyển / lấy hàng
-                      </span>
-                      <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-black text-slate-900">
-                        {calculatingPickup
-                          ? 'Đang tự tính...'
-                          : formatPrice(Number(shippingFee || 0))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 block">
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Ngày dự kiến đến lấy
-                      </span>
-                      <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-black text-slate-900">
-                        {getPickupEstimateLabel(
-                          calculatingPickup,
-                          estimatePickupAt,
-                        )}
-                      </div>
-                    </div>
-
-                    <label
-                      className="space-y-2 block"
-                      htmlFor="resell-email-subject"
-                    >
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Tiêu đề email
-                      </span>
-                      <input
-                        className={inputClass}
+                    <AdminFormField label="Tiêu đề email">
+                      <AdminFormInput
                         disabled={!canSubmitReview}
                         id="resell-email-subject"
                         value={emailSubject}
@@ -587,42 +525,32 @@ export default function AdminResellRequestsPage() {
                           setEmailSubject(event.target.value)
                         }
                       />
-                    </label>
+                    </AdminFormField>
 
-                    <label
-                      className="space-y-2 block"
-                      htmlFor="resell-email-message"
-                    >
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Nội dung email
-                      </span>
-                      <textarea
-                        className="min-h-56 w-full resize-y rounded-md border border-slate-200 bg-white px-4 py-3 text-sm font-semibold leading-7 text-slate-800 outline-none transition focus:border-brand-mint"
+                    <AdminFormField label="Nội dung email">
+                      <AdminFormTextarea
+                        className="min-h-56 font-semibold leading-normal"
                         disabled={!canSubmitReview}
                         id="resell-email-message"
+                        rows={10}
                         value={emailMessage}
                         onChange={(event) =>
                           setEmailMessage(event.target.value)
                         }
                       />
-                    </label>
+                    </AdminFormField>
 
-                    <label
-                      className="space-y-2 block"
-                      htmlFor="resell-admin-note"
-                    >
-                      <span className="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Ghi chú nội bộ
-                      </span>
-                      <textarea
-                        className="min-h-24 w-full resize-y rounded-md border border-slate-200 bg-white px-4 py-3 text-sm font-semibold leading-7 text-slate-800 outline-none transition focus:border-brand-mint"
+                    <AdminFormField label="Ghi chú nội bộ">
+                      <AdminFormTextarea
+                        className="min-h-24 font-semibold leading-normal"
                         disabled={!canSubmitReview}
                         id="resell-admin-note"
                         placeholder="Ghi chú chỉ dùng trong admin"
+                        rows={4}
                         value={adminNote}
                         onChange={(event) => setAdminNote(event.target.value)}
                       />
-                    </label>
+                    </AdminFormField>
                   </div>
 
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">

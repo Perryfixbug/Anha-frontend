@@ -1,5 +1,5 @@
-import { HomePageSkeleton } from '@/components/Skeleton'
+import { PageLoader } from '@/components/Loader'
 
 export default function LoadingUI() {
-  return <HomePageSkeleton />
+  return <PageLoader />
 }

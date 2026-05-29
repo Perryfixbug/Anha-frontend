@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { FormEvent, useEffect, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { ROUTES } from '@/constants/routes'
@@ -15,7 +15,9 @@ const photoRequirements = [
   { label: 'Back side', name: 'back_photo' },
   { label: 'Left side', name: 'left_photo' },
   { label: 'Right side', name: 'right_photo' },
-]
+] as const
+
+type PhotoFieldName = (typeof photoRequirements)[number]['name']
 
 const inputClass =
   'w-full min-w-0 rounded-sm border border-slate-200 bg-white px-4 py-3 text-base outline-none focus:border-brand-mint focus:ring-1 focus:ring-brand-mint'
@@ -24,6 +26,10 @@ export default function ResellSubmitPage() {
   const { user } = useAuthContext()
   const [addresses, setAddresses] = useState<Address[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState('')
+  const [photoPreviews, setPhotoPreviews] = useState<
+    Partial<Record<PhotoFieldName, string>>
+  >({})
+  const photoPreviewsRef = useRef<Partial<Record<PhotoFieldName, string>>>({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -39,6 +45,44 @@ export default function ResellSubmitPage() {
 
     loadAddresses()
   }, [user])
+
+  useEffect(() => {
+    photoPreviewsRef.current = photoPreviews
+  }, [photoPreviews])
+
+  useEffect(() => {
+    return () => {
+      Object.values(photoPreviewsRef.current).forEach((previewUrl) => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl)
+      })
+    }
+  }, [])
+
+  const handlePhotoChange = (
+    name: PhotoFieldName,
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0]
+
+    setPhotoPreviews((current) => {
+      const currentPreview = current[name]
+
+      if (currentPreview) {
+        URL.revokeObjectURL(currentPreview)
+      }
+
+      if (!file) {
+        const next = { ...current }
+        delete next[name]
+        return next
+      }
+
+      return {
+        ...current,
+        [name]: URL.createObjectURL(file),
+      }
+    })
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -68,6 +112,12 @@ export default function ResellSubmitPage() {
 
     toast.success('Request sent. We will contact you after grading.')
     form.reset()
+    setPhotoPreviews((current) => {
+      Object.values(current).forEach((previewUrl) => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl)
+      })
+      return {}
+    })
   }
 
   return (
@@ -214,6 +264,13 @@ export default function ResellSubmitPage() {
                     <span className="mb-3 block text-sm font-black text-brand-dark">
                       {photo.label}
                     </span>
+                    {photoPreviews[photo.name] && (
+                      <img
+                        alt={photo.label}
+                        className="mb-3 aspect-[4/3] w-full rounded-sm border border-slate-100 object-cover"
+                        src={photoPreviews[photo.name]}
+                      />
+                    )}
                     <input
                       accept="image/*"
                       className="w-full min-w-0 text-sm font-semibold text-slate-500 file:mr-3 file:rounded-sm file:border-0 file:bg-brand-mint file:px-3 file:py-2 file:text-sm file:font-black file:text-white"
@@ -221,6 +278,7 @@ export default function ResellSubmitPage() {
                       name={photo.name}
                       type="file"
                       required
+                      onChange={(event) => handlePhotoChange(photo.name, event)}
                     />
                   </label>
                 ))}

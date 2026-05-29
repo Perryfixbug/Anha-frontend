@@ -3,12 +3,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Bell, ChevronDown, ChevronRight, Menu, X } from 'lucide-react'
-import { usePathname } from 'next/navigation'
-import { ReactNode, useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { ReactNode, useCallback, useEffect, useState } from 'react'
 
+import { Spinner } from '@/components/Loader'
 import { PUBLIC_IMAGES } from '@/constants/public-images'
 import { ROUTES } from '@/constants/routes'
 import SearchBox from '@/components/Search/SearchBox'
+import { useAuthContext } from '@/context/auth'
+import client from '@/services/request/client'
 import ProfileSection from './ProfileSection'
 import CartButton from '../cart/CartButton'
 
@@ -85,23 +88,100 @@ type HeaderClientProps = {
   desktopRoomDropdown: ReactNode
 }
 
+type UserNotification = {
+  href: string
+  id: string
+  message: string
+  notification_id?: string
+  severity: 'info' | 'warning' | 'danger' | 'success'
+  title: string
+}
+
+type UserNotificationResponse = {
+  checked_at: string
+  count: number
+  items: UserNotification[]
+}
+
+const DISMISSED_NOTIFICATION_KEY = 'anha_dismissed_user_notifications'
+
+const getDismissedNotificationIds = () => {
+  if (typeof window === 'undefined') return new Set<string>()
+
+  try {
+    const raw = window.sessionStorage.getItem(DISMISSED_NOTIFICATION_KEY)
+    const ids = raw ? (JSON.parse(raw) as string[]) : []
+    return new Set(ids)
+  } catch {
+    return new Set<string>()
+  }
+}
+
+const dismissNotificationId = (id: string) => {
+  if (typeof window === 'undefined') return
+
+  const ids = getDismissedNotificationIds()
+  ids.add(id)
+  window.sessionStorage.setItem(
+    DISMISSED_NOTIFICATION_KEY,
+    JSON.stringify(Array.from(ids)),
+  )
+}
+
 export default function HeaderClient({
   desktopProductDropdown,
   desktopRoomDropdown,
 }: HeaderClientProps) {
   const pathname = usePathname()
+  const router = useRouter()
+  const { isLogin, loading } = useAuthContext()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isProductOpen, setIsProductOpen] = useState(false)
   const [isRoomOpen, setIsRoomOpen] = useState(false)
   const [openProductRoom, setOpenProductRoom] = useState<string | null>(null)
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false)
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState(false)
+  const [notificationError, setNotificationError] = useState('')
+  const [notifications, setNotifications] = useState<UserNotification[]>([])
+  const [notificationCount, setNotificationCount] = useState(0)
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false)
+
+  const loadNotifications = useCallback(async () => {
+    if (!isLogin) {
+      setNotifications([])
+      setNotificationCount(0)
+      return
+    }
+
+    setIsLoadingNotifications(true)
+    setNotificationError('')
+    const [data, error] = await client.get('/notifications/me')
+    setIsLoadingNotifications(false)
+
+    if (error) {
+      setNotifications([])
+      setNotificationCount(0)
+      setNotificationError('Không tải được thông báo.')
+      return
+    }
+
+    const payload = data as UserNotificationResponse
+    const dismissedIds = getDismissedNotificationIds()
+    const nextNotifications = Array.isArray(payload?.items)
+      ? payload.items.filter((item) => !dismissedIds.has(item.id))
+      : []
+
+    setNotifications(nextNotifications)
+    setNotificationCount(nextNotifications.length)
+  }, [isLogin])
 
   useEffect(() => {
     closeMobileMenu()
     setIsProductOpen(false)
     setIsRoomOpen(false)
     setOpenProductRoom(null)
+    setIsNotificationOpen(false)
   }, [pathname])
 
   useEffect(() => {
@@ -111,6 +191,51 @@ export default function HeaderClient({
       document.body.style.overflow = ''
     }
   }, [isMobileMenuOpen])
+
+  useEffect(() => {
+    if (loading || !isLogin) {
+      setNotifications([])
+      setNotificationCount(0)
+      return
+    }
+
+    loadNotifications()
+    const timer = window.setInterval(loadNotifications, 60_000)
+
+    return () => window.clearInterval(timer)
+  }, [isLogin, loadNotifications, loading])
+
+  const handleNotificationToggle = () => {
+    if (!isLogin) return
+    setIsNotificationOpen((current) => !current)
+    setIsMobileMenuOpen(false)
+
+    if (!isNotificationOpen) {
+      loadNotifications()
+    }
+  }
+
+  const getSeverityStyle = (severity: UserNotification['severity']) => {
+    if (severity === 'danger') return 'bg-red-500'
+    if (severity === 'warning') return 'bg-amber-500'
+    if (severity === 'success') return 'bg-brand-mint'
+    return 'bg-sky-500'
+  }
+
+  const handleNotificationClick = async (item: UserNotification) => {
+    setIsNotificationOpen(false)
+    dismissNotificationId(item.id)
+    setNotifications((current) =>
+      current.filter((notification) => notification.id !== item.id),
+    )
+    setNotificationCount((current) => Math.max(0, current - 1))
+
+    if (item.notification_id) {
+      await client.put(`/notifications/${item.notification_id}/read`)
+    }
+
+    router.push(item.href)
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-gray-300/20 bg-[linear-gradient(to_right,#FDF4E8_68%,#FCF8F3_68%)]">
@@ -188,13 +313,96 @@ export default function HeaderClient({
 
           <div className="flex flex-shrink-0 items-center justify-end">
             <div className="flex items-center gap-3 text-brand-dark sm:gap-5 lg:gap-6">
-              <button
-                aria-label="Notifications"
-                className="transition-colors hover:text-brand-mint"
-                type="button"
-              >
-                <Bell className="h-5 w-5 stroke-[1.5px]" />
-              </button>
+              <div className="relative">
+                <button
+                  aria-label="Thông báo"
+                  className={`relative transition-colors hover:text-brand-mint ${
+                    !isLogin ? 'cursor-default opacity-50' : ''
+                  }`}
+                  type="button"
+                  onClick={handleNotificationToggle}
+                >
+                  <Bell className="h-5 w-5 stroke-[1.5px]" />
+                  {notificationCount > 0 && (
+                    <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-mint px-1 text-[10px] font-bold leading-none text-white">
+                      {notificationCount > 99 ? '99+' : notificationCount}
+                    </span>
+                  )}
+                </button>
+
+                {isNotificationOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-4 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-sm border border-slate-100 bg-white text-left shadow-xl">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                      <div>
+                        <p className="text-sm font-bold text-brand-dark">
+                          Thông báo
+                        </p>
+                        <p className="text-xs font-medium text-brand-gray">
+                          Cập nhật đơn hàng, resell và voucher
+                        </p>
+                      </div>
+                      <button
+                        className="text-xs font-bold text-brand-mint hover:text-brand-dark"
+                        type="button"
+                        onClick={loadNotifications}
+                      >
+                        Làm mới
+                      </button>
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto p-2">
+                      {isLoadingNotifications && (
+                        <div className="flex justify-center px-3 py-6">
+                          <Spinner size="sm" />
+                        </div>
+                      )}
+
+                      {!isLoadingNotifications && notificationError && (
+                        <p className="rounded-sm bg-red-50 px-3 py-3 text-sm text-red-600">
+                          {notificationError}
+                        </p>
+                      )}
+
+                      {!isLoadingNotifications &&
+                        !notificationError &&
+                        notifications.length === 0 && (
+                          <p className="px-3 py-4 text-sm text-brand-gray">
+                            Hiện chưa có thông báo mới.
+                          </p>
+                        )}
+
+                      {!isLoadingNotifications &&
+                        !notificationError &&
+                        notifications.map((item) => (
+                          <button
+                            key={item.id}
+                            className="flex w-full gap-3 rounded-sm px-3 py-3 text-left transition hover:bg-[#FCF8F3]"
+                            type="button"
+                            onClick={() => {
+                              handleNotificationClick(item).catch(
+                                () => undefined,
+                              )
+                            }}
+                          >
+                            <span
+                              className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${getSeverityStyle(
+                                item.severity,
+                              )}`}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-bold text-brand-dark">
+                                {item.title}
+                              </span>
+                              <span className="mt-1 line-clamp-2 block text-xs leading-5 text-brand-gray">
+                                {item.message}
+                              </span>
+                            </span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
               <CartButton />
               <ProfileSection />
             </div>

@@ -23,7 +23,8 @@ import {
 } from '@/components/Dialog'
 import { Table } from '@/components/Table'
 import { orderModel } from '@/services/models/orderModel'
-import { Order } from '@/types'
+import { resellRequestModel } from '@/services/models/resellRequestModel'
+import { AdminShipment } from '@/types'
 import {
   ADMIN_PAGE_SIZE,
   getAdminTotalPages,
@@ -78,21 +79,14 @@ const statusBadgeType = (status?: string): 'success' | 'warning' | 'error' => {
   return 'success'
 }
 
-const getCustomerText = (order: Order) =>
-  order.user?.name || order.user?.email || 'Khách hàng không rõ'
+const getCustomerText = (shipment: AdminShipment) =>
+  shipment.receiver_name || 'Khách hàng không rõ'
 
-const getShippingAddress = (order: Order) =>
-  [
-    order.shipping?.specific,
-    order.shipping?.ward,
-    order.shipping?.district,
-    order.shipping?.city,
-  ]
-    .filter(Boolean)
-    .join(', ')
+const getShippingAddress = (shipment: AdminShipment) =>
+  shipment.address || 'Chưa có dữ liệu giao hàng'
 
 export default function AdminShippingPage() {
-  const [orders, setOrders] = useState<Order[]>([])
+  const [shipments, setShipments] = useState<AdminShipment[]>([])
   const [totalItems, setTotalItems] = useState(0)
   const [stats, setStats] = useState({
     delivered: 0,
@@ -104,14 +98,15 @@ export default function AdminShippingPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<ShippingFilter>('all')
   const [page, setPage] = useState(1)
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
-  const [submittingOrderId, setSubmittingOrderId] = useState<string | null>(
-    null,
-  )
+  const [selectedShipment, setSelectedShipment] =
+    useState<AdminShipment | null>(null)
+  const [submittingShipmentId, setSubmittingShipmentId] = useState<
+    string | null
+  >(null)
 
-  const loadOrders = useCallback(async () => {
+  const loadShipments = useCallback(async () => {
     setLoading(true)
-    const [data, error] = await orderModel.getAll({
+    const [data, error] = await orderModel.getAllShipments({
       limit: PAGE_SIZE,
       page,
       search: searchTerm || undefined,
@@ -125,18 +120,21 @@ export default function AdminShippingPage() {
     })
     if (error) {
       toast.error(error.message || 'Không thể tải vận đơn')
-      setOrders([])
+      setShipments([])
       setTotalItems(0)
     } else {
-      const pagination = normalizeAdminPagination<Order>(data, PAGE_SIZE)
-      setOrders(pagination.items)
+      const pagination = normalizeAdminPagination<AdminShipment>(
+        data,
+        PAGE_SIZE,
+      )
+      setShipments(pagination.items)
       setTotalItems(pagination.totalItems)
     }
     setLoading(false)
   }, [page, searchTerm, statusFilter])
 
   const loadStats = useCallback(async () => {
-    const [data] = await orderModel.getStats()
+    const [data] = await orderModel.getShipmentStats()
     if (data) {
       setStats({
         delivered: data.completed || 0,
@@ -148,8 +146,8 @@ export default function AdminShippingPage() {
   }, [])
 
   useEffect(() => {
-    loadOrders()
-  }, [loadOrders])
+    loadShipments()
+  }, [loadShipments])
 
   useEffect(() => {
     loadStats()
@@ -162,79 +160,108 @@ export default function AdminShippingPage() {
   const totalPages = getAdminTotalPages(totalItems, PAGE_SIZE)
 
   const handleUpdateStatus = useCallback(
-    async (order: Order, status: ShippingStatus) => {
-      setSubmittingOrderId(order.public_id)
-      const [updatedOrder, error] = await orderModel.update(
-        { status },
-        order.public_id,
-      )
-      if (error) {
-        toast.error(error.message || 'Không thể cập nhật trạng thái giao hàng')
+    async (shipment: AdminShipment, status: ShippingStatus) => {
+      setSubmittingShipmentId(shipment.public_id)
+
+      if (shipment.source === 'resell') {
+        const [updatedShipment, error] =
+          await resellRequestModel.updatePickupStatus(shipment.id, status)
+        if (error) {
+          toast.error(error.message || 'Không thể cập nhật trạng thái thu gom')
+        } else {
+          toast.success('Đã cập nhật trạng thái thu gom resell')
+          loadShipments()
+          loadStats()
+          setSelectedShipment((current) => {
+            if (current?.public_id !== shipment.public_id) return current
+            if (updatedShipment) {
+              return {
+                ...current,
+                status: updatedShipment.pickup_status || status,
+              }
+            }
+            return { ...current, status }
+          })
+        }
       } else {
-        toast.success('Đã cập nhật trạng thái giao hàng')
-        loadOrders()
-        loadStats()
-        setSelectedOrder((current) =>
-          current?.public_id === order.public_id
-            ? updatedOrder || { ...current, status }
-            : current,
+        const [updatedShipment, error] = await orderModel.update(
+          { status },
+          shipment.public_id,
         )
+        if (error) {
+          toast.error(
+            error.message || 'Không thể cập nhật trạng thái giao hàng',
+          )
+        } else {
+          toast.success('Đã cập nhật trạng thái giao hàng')
+          loadShipments()
+          loadStats()
+          setSelectedShipment((current) => {
+            if (current?.public_id !== shipment.public_id) return current
+            if (updatedShipment) {
+              return { ...current, status: updatedShipment.status }
+            }
+            return { ...current, status }
+          })
+        }
       }
-      setSubmittingOrderId(null)
+
+      setSubmittingShipmentId(null)
     },
-    [loadOrders, loadStats],
+    [loadShipments, loadStats],
   )
 
   const columns = useMemo(
     () => [
       {
         name: 'Đơn hàng',
-        render: (order: Order) => (
-          <div className="min-w-[140px] text-left">
-            <p className="font-bold text-slate-900">
-              {order.code || order.public_id}
+        render: (shipment: AdminShipment) => (
+          <div className="text-left">
+            <p className="truncate text-sm font-bold text-slate-900">
+              {shipment.code}
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              {formatDate(order.createdAt)}
+              {shipment.source === 'resell'
+                ? `${shipment.type_label || 'Resell'} • ${formatDate(
+                    shipment.createdAt,
+                  )}`
+                : formatDate(shipment.createdAt)}
             </p>
           </div>
         ),
       },
       {
         name: 'Người nhận',
-        render: (order: Order) => (
-          <div className="min-w-[170px] text-left">
-            <p className="font-bold text-slate-900">
-              {order.shipping?.receiver_name || getCustomerText(order)}
+        render: (shipment: AdminShipment) => (
+          <div className="text-left">
+            <p className="truncate text-sm font-bold text-slate-900">
+              {getCustomerText(shipment)}
             </p>
             <p className="mt-1 truncate text-[11px] text-slate-500">
-              {order.shipping?.receiver_phone ||
-                order.user?.phone ||
-                order.user?.email ||
-                'Chưa có liên hệ'}
+              {shipment.receiver_phone || 'Chưa có liên hệ'}
             </p>
           </div>
         ),
       },
       {
-        className: 'max-w-[260px]',
+        className: 'max-w-[220px]',
         name: 'Điểm đến',
-        render: (order: Order) => (
-          <p className="max-w-[260px] truncate text-sm font-medium text-slate-600">
-            {getShippingAddress(order) || 'Chưa có dữ liệu giao hàng'}
+        render: (shipment: AdminShipment) => (
+          <p className="max-w-[220px] truncate text-sm font-medium text-slate-600">
+            {getShippingAddress(shipment)}
           </p>
         ),
       },
       {
         name: 'Phí / Khoảng cách',
-        render: (order: Order) => (
-          <div className="min-w-[130px] text-left">
-            <p className="font-bold text-slate-900">
-              {formatPrice(order.shipping?.fee || 0)}
+        render: (shipment: AdminShipment) => (
+          <div className="text-left">
+            <p className="text-sm font-bold text-slate-900">
+              {formatPrice(shipment.fee || 0)}
             </p>
             <p className="mt-1 text-[11px] font-medium text-slate-500">
-              {order.shipping?.distance_km
-                ? `${Math.round(order.shipping.distance_km)} km`
+              {shipment.distance_km
+                ? `${Math.round(shipment.distance_km)} km`
                 : 'Chưa có khoảng cách'}
             </p>
           </div>
@@ -242,28 +269,28 @@ export default function AdminShippingPage() {
       },
       {
         name: 'Dự kiến giao',
-        render: (order: Order) => (
-          <p className="min-w-[120px] text-sm font-semibold text-slate-700">
-            {formatDate(order.shipping?.estimate_ship_date)}
+        render: (shipment: AdminShipment) => (
+          <p className="text-sm font-semibold text-slate-700">
+            {formatDate(shipment.estimate_ship_date)}
           </p>
         ),
       },
       {
         name: 'Trạng thái',
-        render: (order: Order) => (
+        render: (shipment: AdminShipment) => (
           <select
-            className="w-[145px] rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
-            disabled={submittingOrderId === order.public_id}
-            value={order.status || 'pending'}
+            className="w-full rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
+            disabled={submittingShipmentId === shipment.public_id}
+            value={shipment.status || 'pending'}
             onChange={(event) =>
-              handleUpdateStatus(order, event.target.value as ShippingStatus)
+              handleUpdateStatus(shipment, event.target.value as ShippingStatus)
             }
           >
             {SHIPPING_STATUSES.map((status) => (
               <option
                 key={status.value}
                 disabled={
-                  status.value === 'pending' && order.status !== 'pending'
+                  status.value === 'pending' && shipment.status !== 'pending'
                 }
                 value={status.value}
               >
@@ -275,18 +302,18 @@ export default function AdminShippingPage() {
       },
       {
         name: 'Thao tác',
-        render: (order: Order) => (
+        render: (shipment: AdminShipment) => (
           <button
-            className="p-2 text-slate-400 transition-colors hover:text-brand-mint"
+            className="rounded-md p-2 text-slate-400 transition-colors hover:bg-brand-mint/10 hover:text-brand-mint"
             type="button"
-            onClick={() => setSelectedOrder(order)}
+            onClick={() => setSelectedShipment(shipment)}
           >
             <Eye className="h-4 w-4" />
           </button>
         ),
       },
     ],
-    [handleUpdateStatus, submittingOrderId],
+    [handleUpdateStatus, submittingShipmentId],
   )
 
   return (
@@ -296,7 +323,7 @@ export default function AdminShippingPage() {
         actionLabel={loading ? 'ĐANG TẢI...' : 'LÀM MỚI'}
         description="Theo dõi phí giao hàng, địa chỉ nhận, khoảng cách và ngày giao dự kiến."
         title="QUẢN LÝ GIAO HÀNG"
-        onAction={loadOrders}
+        onAction={loadShipments}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -346,12 +373,19 @@ export default function AdminShippingPage() {
       />
 
       <AdminTableSection
+        containerClassName="overflow-x-auto rounded-md border border-slate-200 bg-white"
         currentPage={page}
         totalPages={totalPages}
         onPageChange={setPage}
       >
-        <Table columns={columns} data={orders} isFirstLoading={loading} />
-        {!loading && orders.length === 0 && (
+        <Table
+          className="w-full table-fixed text-sm"
+          columns={columns}
+          data={shipments}
+          isFirstLoading={loading}
+          compact
+        />
+        {!loading && shipments.length === 0 && (
           <div className="border-t border-slate-100 p-8 text-center text-sm font-medium text-slate-500">
             Không tìm thấy vận đơn phù hợp.
           </div>
@@ -359,14 +393,14 @@ export default function AdminShippingPage() {
       </AdminTableSection>
 
       <Dialog
-        open={Boolean(selectedOrder)}
-        onOpenChange={(open) => !open && setSelectedOrder(null)}
+        open={Boolean(selectedShipment)}
+        onOpenChange={(open) => !open && setSelectedShipment(null)}
       >
         <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto rounded-md border-none p-0">
-          {selectedOrder && (
+          {selectedShipment && (
             <ShippingDetailContent
-              order={selectedOrder}
-              submitting={submittingOrderId === selectedOrder.public_id}
+              shipment={selectedShipment}
+              submitting={submittingShipmentId === selectedShipment.public_id}
               onUpdateStatus={handleUpdateStatus}
             />
           )}
@@ -405,48 +439,42 @@ function AdminMetricCard({
 }
 
 function ShippingDetailContent({
-  order,
+  shipment,
   submitting,
   onUpdateStatus,
 }: {
-  order: Order
+  shipment: AdminShipment
   submitting: boolean
-  onUpdateStatus: (order: Order, status: ShippingStatus) => void
+  onUpdateStatus: (shipment: AdminShipment, status: ShippingStatus) => void
 }) {
   return (
     <div>
       <DialogHeader className="border-b border-slate-100 px-8 py-6">
         <DialogTitle className="text-xl font-black uppercase tracking-tight text-slate-900">
-          {order.code || order.public_id}
+          {shipment.code}
         </DialogTitle>
         <p className="text-sm font-medium text-slate-500">
-          {getShippingAddress(order) || 'Chưa có dữ liệu giao hàng'}
+          {shipment.source === 'resell'
+            ? `${shipment.type_label || 'Resell'} • ${
+                shipment.product_name || 'Sản phẩm thu gom'
+              }`
+            : getShippingAddress(shipment)}
         </p>
       </DialogHeader>
 
       <div className="space-y-5 p-8">
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <InfoTile
-            label="Người nhận"
-            value={order.shipping?.receiver_name || getCustomerText(order)}
-          />
+          <InfoTile label="Người nhận" value={getCustomerText(shipment)} />
           <InfoTile
             label="Điện thoại"
-            value={
-              order.shipping?.receiver_phone ||
-              order.user?.phone ||
-              'Chưa cập nhật'
-            }
+            value={shipment.receiver_phone || 'Chưa cập nhật'}
           />
-          <InfoTile
-            label="Phí giao"
-            value={formatPrice(order.shipping?.fee || 0)}
-          />
+          <InfoTile label="Phí giao" value={formatPrice(shipment.fee || 0)} />
           <InfoTile
             label="Khoảng cách"
             value={
-              order.shipping?.distance_km
-                ? `${Math.round(order.shipping.distance_km)} km`
+              shipment.distance_km
+                ? `${Math.round(shipment.distance_km)} km`
                 : 'Chưa cập nhật'
             }
           />
@@ -461,25 +489,25 @@ function ShippingDetailContent({
               <div className="mt-2">
                 <Badge
                   className="px-2 py-0.5 text-[10px] font-bold"
-                  type={statusBadgeType(order.status)}
+                  type={statusBadgeType(shipment.status)}
                 >
-                  {getStatusLabel(order.status)}
+                  {getStatusLabel(shipment.status)}
                 </Badge>
               </div>
             </div>
             <select
               className="h-11 rounded-md border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
               disabled={submitting}
-              value={order.status || 'pending'}
+              value={shipment.status || 'pending'}
               onChange={(event) =>
-                onUpdateStatus(order, event.target.value as ShippingStatus)
+                onUpdateStatus(shipment, event.target.value as ShippingStatus)
               }
             >
               {SHIPPING_STATUSES.map((status) => (
                 <option
                   key={status.value}
                   disabled={
-                    status.value === 'pending' && order.status !== 'pending'
+                    status.value === 'pending' && shipment.status !== 'pending'
                   }
                   value={status.value}
                 >
@@ -495,27 +523,33 @@ function ShippingDetailContent({
             Thông tin giao hàng
           </h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <InfoTile
-              label="Địa chỉ"
-              value={getShippingAddress(order) || 'Chưa cập nhật'}
-            />
+            <InfoTile label="Địa chỉ" value={getShippingAddress(shipment)} />
             <InfoTile
               label="Ngày giao dự kiến"
-              value={formatDate(order.shipping?.estimate_ship_date)}
+              value={formatDate(shipment.estimate_ship_date)}
             />
             <InfoTile
               label="Mã tỉnh/thành"
-              value={String(order.shipping?.province_id || 'Chưa cập nhật')}
+              value={String(shipment.province_id || 'Chưa cập nhật')}
             />
             <InfoTile
               label="Mã quận/huyện"
-              value={String(order.shipping?.district_id || 'Chưa cập nhật')}
+              value={String(shipment.district_id || 'Chưa cập nhật')}
             />
             <InfoTile
               label="Mã phường/xã"
-              value={order.shipping?.ward_code || 'Chưa cập nhật'}
+              value={shipment.ward_code || 'Chưa cập nhật'}
             />
-            <InfoTile label="Mã đơn hàng" value={order.public_id} />
+            <InfoTile
+              label={
+                shipment.source === 'resell' ? 'Loại vận đơn' : 'Mã đơn hàng'
+              }
+              value={
+                shipment.source === 'resell'
+                  ? shipment.type_label || 'Resell'
+                  : shipment.public_id
+              }
+            />
           </div>
         </section>
       </div>

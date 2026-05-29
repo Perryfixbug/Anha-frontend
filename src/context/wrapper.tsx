@@ -1,6 +1,6 @@
 import { AuthContextProvider } from './auth'
 import { CartContextProvider } from './cart'
-import { GooglePlaceProvider } from './google-place'
+import { AddressProvider } from './address-panel'
 
 export default function ContextWrapper({
   children,
@@ -8,10 +8,10 @@ export default function ContextWrapper({
   children: React.ReactNode
 }) {
   return (
-    <GooglePlaceProvider>
-      <AuthContextProvider>
+    <AuthContextProvider>
+      <AddressProvider>
         <CartContextProvider>{children}</CartContextProvider>
-      </AuthContextProvider>
-    </GooglePlaceProvider>
+      </AddressProvider>
+    </AuthContextProvider>
   )
 }

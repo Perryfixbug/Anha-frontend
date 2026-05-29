@@ -1,12 +1,19 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Edit, Loader2, Plus, TicketPercent, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
 import { AdminSearchToolbar } from '@/components/Admin/AdminSearchToolbar'
 import { AdminTableSection } from '@/components/Admin/AdminTableSection'
+import {
+  AdminFieldError,
+  AdminFormInput,
+  AdminNumericInput,
+} from '@/components/Admin/AdminFormControls'
 import { Badge } from '@/components/Badge'
 import { Dialog, DialogContent, DialogTitle } from '@/components/Dialog'
 import { Table } from '@/components/Table'
@@ -18,36 +25,19 @@ import {
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
+import {
+  formatNumberInput,
+  parseNumberInput,
+} from '@/utils/admin-numeric-input'
+import {
+  getVoucherFormDefaults,
+  voucherFormSchema,
+  VoucherFormValues,
+} from './voucher-form.schema'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 const ADMIN_INPUT_CLASS =
   'h-12 w-full rounded-md border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-brand-mint'
-
-type VoucherFormState = {
-  code: string
-  name: string
-  discount_type: VoucherDiscountType
-  discount_value: string
-  min_order_amount: string
-  max_discount_amount: string
-  usage_limit: string
-  active: boolean
-  starts_at: string
-  ends_at: string
-}
-
-const initialForm: VoucherFormState = {
-  code: '',
-  name: '',
-  discount_type: VoucherDiscountType.PERCENT,
-  discount_value: '',
-  min_order_amount: '0',
-  max_discount_amount: '',
-  usage_limit: '0',
-  active: true,
-  starts_at: '',
-  ends_at: '',
-}
 
 const toDateInputValue = (value?: Date | string | null) => {
   if (!value) return ''
@@ -67,16 +57,10 @@ const formatDate = (value?: Date | string | null) => {
   }).format(date)
 }
 
-const toNumber = (value: string, fallback = 0) => {
-  const number = Number(value)
-  return Number.isFinite(number) ? number : fallback
-}
-
 const getDiscountText = (voucher: Voucher) => {
   if (voucher.discount_type === VoucherDiscountType.PERCENT) {
     return `${Number(voucher.discount_value || 0)}%`
   }
-
   return formatPrice(Number(voucher.discount_value || 0))
 }
 
@@ -91,62 +75,63 @@ const VoucherFormDialog = ({
   onOpenChange: (value: boolean) => void
   onSuccess: () => void
 }) => {
-  const [form, setForm] = useState<VoucherFormState>(initialForm)
-  const [submitting, setSubmitting] = useState(false)
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<VoucherFormValues>({
+    resolver: zodResolver(voucherFormSchema),
+    defaultValues: getVoucherFormDefaults(),
+  })
+
+  const discountType = watch('discount_type')
 
   useEffect(() => {
     if (!isOpen) return
 
     if (selectedVoucher) {
-      setForm({
-        code: selectedVoucher.code || '',
-        name: selectedVoucher.name || '',
-        discount_type: selectedVoucher.discount_type,
-        discount_value: String(selectedVoucher.discount_value || ''),
-        min_order_amount: String(selectedVoucher.min_order_amount || 0),
-        max_discount_amount: selectedVoucher.max_discount_amount
-          ? String(selectedVoucher.max_discount_amount)
-          : '',
-        usage_limit: String(selectedVoucher.usage_limit || 0),
-        active: Boolean(selectedVoucher.active),
-        starts_at: toDateInputValue(selectedVoucher.starts_at),
-        ends_at: toDateInputValue(selectedVoucher.ends_at),
-      })
+      reset(
+        getVoucherFormDefaults({
+          code: selectedVoucher.code || '',
+          name: selectedVoucher.name || '',
+          discount_type: selectedVoucher.discount_type,
+          discount_value: Number(selectedVoucher.discount_value || 0),
+          min_order_amount: Number(selectedVoucher.min_order_amount || 0),
+          max_discount_amount: selectedVoucher.max_discount_amount
+            ? Number(selectedVoucher.max_discount_amount)
+            : undefined,
+          usage_limit: Number(selectedVoucher.usage_limit || 0),
+          active: Boolean(selectedVoucher.active),
+          starts_at: toDateInputValue(selectedVoucher.starts_at),
+          ends_at: toDateInputValue(selectedVoucher.ends_at),
+        }),
+      )
     } else {
-      setForm(initialForm)
+      reset(getVoucherFormDefaults())
     }
-  }, [isOpen, selectedVoucher])
+  }, [isOpen, reset, selectedVoucher])
 
-  const updateField = (
-    field: keyof VoucherFormState,
-    value: string | boolean,
-  ) => {
-    setForm((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (!form.code.trim() || !form.discount_value.trim()) {
-      toast.error('Vui lòng nhập mã và giá trị giảm')
-      return
-    }
-
-    setSubmitting(true)
+  const onSubmit = async (values: VoucherFormValues) => {
     try {
       const payload = {
-        code: form.code.trim().toUpperCase(),
-        name: form.name.trim() || null,
-        discount_type: form.discount_type,
-        discount_value: toNumber(form.discount_value),
-        min_order_amount: toNumber(form.min_order_amount),
-        max_discount_amount: form.max_discount_amount.trim()
-          ? toNumber(form.max_discount_amount)
-          : null,
-        usage_limit: toNumber(form.usage_limit),
-        active: form.active,
-        starts_at: form.starts_at || null,
-        ends_at: form.ends_at || null,
+        code: values.code.trim().toUpperCase(),
+        name: values.name?.trim() || null,
+        discount_type: values.discount_type,
+        discount_value: values.discount_value,
+        min_order_amount: values.min_order_amount,
+        max_discount_amount:
+          values.max_discount_amount !== undefined &&
+          values.max_discount_amount !== null &&
+          values.max_discount_amount > 0
+            ? values.max_discount_amount
+            : null,
+        usage_limit: values.usage_limit,
+        active: values.active,
+        starts_at: values.starts_at || null,
+        ends_at: values.ends_at || null,
       }
 
       const [, error] = selectedVoucher
@@ -160,15 +145,13 @@ const VoucherFormDialog = ({
       onSuccess()
     } catch (error: any) {
       toast.error(error.message || 'Không thể lưu voucher')
-    } finally {
-      setSubmitting(false)
     }
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl overflow-hidden p-0">
-        <form className="bg-white" onSubmit={handleSubmit}>
+        <form className="bg-white" onSubmit={handleSubmit(onSubmit)}>
           <div className="border-b border-slate-200 bg-slate-50 px-6 py-5">
             <DialogTitle className="text-xl font-black text-slate-950">
               {selectedVoucher ? 'Sửa voucher' : 'Thêm voucher'}
@@ -181,31 +164,18 @@ const VoucherFormDialog = ({
 
           <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-6 md:grid-cols-2">
             <VoucherField label="Mã voucher">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                value={form.code}
-                onChange={(event) => updateField('code', event.target.value)}
-              />
+              <input className={ADMIN_INPUT_CLASS} {...register('code')} />
+              <AdminFieldError message={errors.code?.message} />
             </VoucherField>
 
             <VoucherField label="Tên hiển thị">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                value={form.name}
-                onChange={(event) => updateField('name', event.target.value)}
-              />
+              <input className={ADMIN_INPUT_CLASS} {...register('name')} />
             </VoucherField>
 
             <VoucherField label="Kiểu giảm">
               <select
                 className={ADMIN_INPUT_CLASS}
-                value={form.discount_type}
-                onChange={(event) =>
-                  updateField(
-                    'discount_type',
-                    event.target.value as VoucherDiscountType,
-                  )
-                }
+                {...register('discount_type')}
               >
                 <option value={VoucherDiscountType.PERCENT}>Theo %</option>
                 <option value={VoucherDiscountType.AMOUNT}>Theo số tiền</option>
@@ -213,53 +183,80 @@ const VoucherFormDialog = ({
             </VoucherField>
 
             <VoucherField label="Giá trị giảm">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                min={0}
-                type="number"
-                value={form.discount_value}
-                onChange={(event) =>
-                  updateField('discount_value', event.target.value)
-                }
+              <Controller
+                control={control}
+                name="discount_value"
+                render={({ field }) => (
+                  <AdminNumericInput
+                    className={ADMIN_INPUT_CLASS}
+                    mode={
+                      discountType === VoucherDiscountType.PERCENT
+                        ? 'percent'
+                        : 'price'
+                    }
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
+              <AdminFieldError message={errors.discount_value?.message} />
             </VoucherField>
 
             <VoucherField label="Đơn tối thiểu">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                min={0}
-                type="number"
-                value={form.min_order_amount}
-                onChange={(event) =>
-                  updateField('min_order_amount', event.target.value)
-                }
+              <Controller
+                control={control}
+                name="min_order_amount"
+                render={({ field }) => (
+                  <AdminNumericInput
+                    className={ADMIN_INPUT_CLASS}
+                    mode="price"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
+              <AdminFieldError message={errors.min_order_amount?.message} />
             </VoucherField>
 
             <VoucherField label="Giảm tối đa">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                min={0}
-                placeholder="Bỏ trống nếu không giới hạn"
-                type="number"
-                value={form.max_discount_amount}
-                onChange={(event) =>
-                  updateField('max_discount_amount', event.target.value)
-                }
+              <Controller
+                control={control}
+                name="max_discount_amount"
+                render={({ field }) => (
+                  <AdminFormInput
+                    className={ADMIN_INPUT_CLASS}
+                    inputMode="numeric"
+                    placeholder="Bỏ trống nếu không giới hạn"
+                    value={
+                      field.value != null && field.value > 0
+                        ? formatNumberInput(field.value)
+                        : ''
+                    }
+                    onChange={(event) => {
+                      const parsed = parseNumberInput(event.target.value)
+                      field.onChange(parsed > 0 ? parsed : undefined)
+                    }}
+                  />
+                )}
               />
+              <AdminFieldError message={errors.max_discount_amount?.message} />
             </VoucherField>
 
             <VoucherField label="Lượt dùng">
-              <input
-                className={ADMIN_INPUT_CLASS}
-                min={0}
-                placeholder="0 là không giới hạn"
-                type="number"
-                value={form.usage_limit}
-                onChange={(event) =>
-                  updateField('usage_limit', event.target.value)
-                }
+              <Controller
+                control={control}
+                name="usage_limit"
+                render={({ field }) => (
+                  <AdminNumericInput
+                    className={ADMIN_INPUT_CLASS}
+                    mode="integer"
+                    placeholder="0 là không giới hạn"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
+              <AdminFieldError message={errors.usage_limit?.message} />
             </VoucherField>
 
             <VoucherField label="Trạng thái">
@@ -268,34 +265,27 @@ const VoucherFormDialog = ({
                 htmlFor="voucher-active"
               >
                 <input
-                  checked={form.active}
                   id="voucher-active"
                   type="checkbox"
-                  onChange={(event) =>
-                    updateField('active', event.target.checked)
-                  }
+                  {...register('active')}
                 />
                 Đang bật
               </label>
             </VoucherField>
 
             <VoucherField label="Ngày bắt đầu">
-              <input
+              <AdminFormInput
                 className={ADMIN_INPUT_CLASS}
                 type="date"
-                value={form.starts_at}
-                onChange={(event) =>
-                  updateField('starts_at', event.target.value)
-                }
+                {...register('starts_at')}
               />
             </VoucherField>
 
             <VoucherField label="Ngày kết thúc">
-              <input
+              <AdminFormInput
                 className={ADMIN_INPUT_CLASS}
                 type="date"
-                value={form.ends_at}
-                onChange={(event) => updateField('ends_at', event.target.value)}
+                {...register('ends_at')}
               />
             </VoucherField>
           </div>
@@ -303,7 +293,7 @@ const VoucherFormDialog = ({
           <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
             <button
               className="rounded-md border border-slate-200 px-5 py-3 text-sm font-black text-slate-600"
-              disabled={submitting}
+              disabled={isSubmitting}
               type="button"
               onClick={() => onOpenChange(false)}
             >
@@ -311,10 +301,10 @@ const VoucherFormDialog = ({
             </button>
             <button
               className="flex items-center gap-2 rounded-md bg-slate-900 px-5 py-3 text-sm font-black text-white disabled:opacity-50"
-              disabled={submitting}
+              disabled={isSubmitting}
               type="submit"
             >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {selectedVoucher ? 'Cập nhật' : 'Tạo voucher'}
             </button>
           </div>

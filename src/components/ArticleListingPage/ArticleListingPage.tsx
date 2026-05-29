@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { SectionLoader } from '@/components/Loader'
 import { ArticleCard } from '@/components/ArticleCard'
 import { articleModel } from '@/services/models/articleModel'
 import { Article, ArticleType } from '@/types'
@@ -38,16 +39,7 @@ export function ArticleListingPage({
         </div>
 
         {/* 1. KIỂM TRA LOADING */}
-        {loading && (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-80 animate-pulse rounded-md bg-slate-100"
-              />
-            ))}
-          </div>
-        )}
+        {loading && <SectionLoader />}
 
         {/* 2. KIỂM TRA CÓ BÀI VIẾT */}
         {!loading && articles.length > 0 && (

@@ -71,6 +71,27 @@ class UserModel extends Model<User> {
   ): Promise<[User | undefined, RequestError | undefined]> {
     return client.put(`${this.url}/me/broadcast`, { receive_broadcast })
   }
+
+  updateNotificationPreferences(payload: {
+    receive_broadcast?: boolean
+    receive_order_status_email?: boolean
+    receive_voucher_news?: boolean
+  }): Promise<[User | undefined, RequestError | undefined]> {
+    return client.put(`${this.url}/me/notifications`, payload)
+  }
+
+  changeMyPassword(payload: {
+    current_password: string
+    new_password: string
+  }): Promise<[User | undefined, RequestError | undefined]> {
+    return client.put(`${this.url}/me/password`, payload)
+  }
+
+  deleteMyAccount(): Promise<
+    [{ message: string } | undefined, RequestError | undefined]
+  > {
+    return client.delete(`${this.url}/me`)
+  }
 }
 
 export const userModel = new UserModel()

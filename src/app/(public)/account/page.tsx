@@ -1,11 +1,12 @@
 'use client'
 
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import {
   Camera,
+  Bell,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -19,14 +20,16 @@ import {
   RefreshCcw,
   ShieldCheck,
   ShoppingBag,
+  KeyRound,
   Truck,
   X,
   UserRound,
 } from 'lucide-react'
+import { PageLoader, SectionLoader } from '@/components/Loader'
 import { ROUTES } from '@/constants/routes'
 import { useAuthContext } from '@/context/auth'
 import { addressToString } from '@/utils/address-to-string'
-import { getRecentlyViewedProducts } from '@/libs/helpers/recentlyViewedProductsStorage'
+import { getOrderItemImage, getOrderItemName } from '@/utils/order-item-display'
 import { orderModel } from '@/services/models/orderModel'
 import { paymentModel } from '@/services/models/paymentModel'
 import { productModel } from '@/services/models/productModel'
@@ -43,10 +46,11 @@ import {
   ResellRequest,
 } from '@/types'
 import client from '@/services/request/client'
+import { getRecentlyViewedProducts } from '@/libs/helpers/recentlyViewedProductsStorage'
 import StarRating from '@/components/StarRating/StarRating'
 import { ProductListItem } from '@/components/ProductCard'
 
-type ProfileTab = 'overview' | 'orders' | 'resell' | 'reviews'
+type ProfileTab = 'overview' | 'orders' | 'resell' | 'reviews' | 'settings'
 type ProfileImageType = 'avatar' | 'background'
 type CropOffset = { x: number; y: number }
 type ImageSize = { width: number; height: number }
@@ -91,6 +95,7 @@ const tabs: { key: ProfileTab; label: string }[] = [
   { key: 'orders', label: 'Order history' },
   { key: 'resell', label: 'Resell requests' },
   { key: 'reviews', label: 'Reviews' },
+  { key: 'settings', label: 'Settings' },
 ]
 
 function formatDate(date?: Date | string | null) {
@@ -150,6 +155,17 @@ function getOrderStats(orders: Order[]) {
   )
 }
 
+function getOrderShippingFee(order: Order) {
+  return Number(order.shipping?.fee ?? order.deliveryFee ?? 0)
+}
+
+function getOrderItemsSubtotal(order: Order) {
+  return (order.items || []).reduce(
+    (total, item) => total + Number(item.origin_price || 0) * item.quantity,
+    0,
+  )
+}
+
 function getOrderStatusLabel(status?: string) {
   const normalizedStatus = status?.toLowerCase()
 
@@ -186,16 +202,33 @@ function getResellStatusLabel(status?: string) {
   if (status === 'rejected') return 'Declined by admin'
   if (status === 'customer_accepted') return 'Confirmed by you'
   if (status === 'customer_declined') return 'Declined by you'
+  if (status === 'completed') return 'Completed'
   return status || 'Unknown'
 }
 
 function getResellStatusClassName(status?: string) {
-  if (status === 'customer_accepted') return 'bg-[#DDF8E9] text-[#047857]'
+  if (status === 'customer_accepted' || status === 'completed')
+    return 'bg-[#DDF8E9] text-[#047857]'
   if (status === 'rejected' || status === 'customer_declined') {
     return 'bg-[#FFE4E6] text-[#BE123C]'
   }
   if (status === 'approved') return 'bg-[#FFF0A8] text-[#B45309]'
   return 'bg-[#F4DFC6] text-[#704635]'
+}
+
+function getResellTotalAmount(request: ResellRequest) {
+  const price = Number(request.admin_price ?? 0)
+  const pickupFee = getResellPickupFee(request)
+
+  return price + pickupFee
+}
+
+function getResellPickupFee(request: ResellRequest) {
+  return Number(request.pickup_shipping_fee ?? 0)
+}
+
+function getResellPickupEstimate(request: ResellRequest) {
+  return request.estimate_pickup_at || null
 }
 
 function canContinuePayment(order: Order) {
@@ -216,8 +249,7 @@ function getOrderItemsText(order: Order) {
   if (!items.length) return 'No items'
 
   const firstItem = items[0]
-  const firstName =
-    firstItem.product?.name || firstItem.roomset?.name || 'Order item'
+  const firstName = getOrderItemName(firstItem)
   const remainingItems = items.length - 1
 
   if (remainingItems <= 0) {
@@ -369,6 +401,14 @@ export default function AccountPage() {
     name: '',
     phone: '',
   })
+  const [passwordForm, setPasswordForm] = useState({
+    confirm_password: '',
+    current_password: '',
+    new_password: '',
+  })
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [isSavingNotifications, setIsSavingNotifications] = useState(false)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoadingOrders, setIsLoadingOrders] = useState(false)
   const [resellRequests, setResellRequests] = useState<ResellRequest[]>([])
@@ -417,7 +457,8 @@ export default function AccountPage() {
       tab === 'overview' ||
       tab === 'orders' ||
       tab === 'resell' ||
-      tab === 'reviews'
+      tab === 'reviews' ||
+      tab === 'settings'
     ) {
       setActiveTab(tab)
     }
@@ -721,6 +762,93 @@ export default function AccountPage() {
     toast.success('Profile updated')
   }
 
+  const handlePasswordFormChange = (
+    field: keyof typeof passwordForm,
+    value: string,
+  ) => {
+    setPasswordForm((current) => ({ ...current, [field]: value }))
+  }
+
+  const handleChangePassword = async () => {
+    if (!user || user.auth_provider === 'google') return
+
+    if (!passwordForm.current_password || !passwordForm.new_password) {
+      toast.error('Please fill in your current and new password')
+      return
+    }
+
+    if (passwordForm.new_password.length < 8) {
+      toast.error('New password must be at least 8 characters')
+      return
+    }
+
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      toast.error('Password confirmation does not match')
+      return
+    }
+
+    setIsChangingPassword(true)
+    const [, error] = await userModel.changeMyPassword({
+      current_password: passwordForm.current_password,
+      new_password: passwordForm.new_password,
+    })
+    setIsChangingPassword(false)
+
+    if (error) {
+      toast.error(error.message || 'Could not change password')
+      return
+    }
+
+    setPasswordForm({
+      confirm_password: '',
+      current_password: '',
+      new_password: '',
+    })
+    toast.success('Password changed')
+  }
+
+  const handleNotificationChange = async (
+    field:
+      | 'receive_broadcast'
+      | 'receive_order_status_email'
+      | 'receive_voucher_news',
+    value: boolean,
+  ) => {
+    setIsSavingNotifications(true)
+    const [, error] = await userModel.updateNotificationPreferences({
+      [field]: value,
+    })
+    setIsSavingNotifications(false)
+
+    if (error) {
+      toast.error(error.message || 'Could not update notifications')
+      return
+    }
+
+    await fetchProfile()
+    toast.success('Notification settings updated')
+  }
+
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      'Delete your account permanently? This action cannot be undone.',
+    )
+    if (!confirmed) return
+
+    setIsDeletingAccount(true)
+    const [, error] = await userModel.deleteMyAccount()
+    setIsDeletingAccount(false)
+
+    if (error) {
+      toast.error(error.message || 'Could not delete account')
+      return
+    }
+
+    toast.success('Account deleted')
+    router.replace(ROUTES.HOME)
+    window.location.reload()
+  }
+
   const openOrderDetail = (order: Order) => {
     setSelectedOrder(order)
   }
@@ -891,13 +1019,7 @@ export default function AccountPage() {
   }, [cropFrameSize, cropImageSize, cropZoom])
 
   if (loading || !user) {
-    return (
-      <div className="min-h-[60vh] bg-[#FCFAF6] flex items-center justify-center">
-        <p className="text-sm font-semibold text-brand-dark">
-          Loading account...
-        </p>
-      </div>
-    )
+    return <PageLoader />
   }
 
   return (
@@ -1102,9 +1224,7 @@ export default function AccountPage() {
                   </div>
                   <div className="mt-4">
                     {isLoadingRecentProducts && (
-                      <div className="rounded-md border border-dashed border-[#D7BFA6] p-6 text-sm text-brand-gray">
-                        Loading recently viewed products...
-                      </div>
+                      <SectionLoader className="rounded-md border border-dashed border-[#D7BFA6] py-6" />
                     )}
                     {!isLoadingRecentProducts && recentProducts.length > 0 && (
                       <RecentProductsList products={recentProducts} />
@@ -1123,9 +1243,7 @@ export default function AccountPage() {
             {activeTab === 'orders' && (
               <div className="pt-5">
                 {isLoadingOrders && (
-                  <div className="rounded-md border border-dashed border-[#D7BFA6] p-6 text-sm text-brand-gray">
-                    Loading order history...
-                  </div>
+                  <SectionLoader className="rounded-md border border-dashed border-[#D7BFA6] py-6" />
                 )}
 
                 {!isLoadingOrders && orders.length > 0 && (
@@ -1150,9 +1268,7 @@ export default function AccountPage() {
             {activeTab === 'resell' && (
               <div className="pt-5">
                 {isLoadingResellRequests && (
-                  <div className="rounded-md border border-dashed border-[#D7BFA6] p-6 text-sm text-brand-gray">
-                    Loading resell requests...
-                  </div>
+                  <SectionLoader className="rounded-md border border-dashed border-[#D7BFA6] py-6" />
                 )}
 
                 {!isLoadingResellRequests && resellRequests.length > 0 && (
@@ -1175,9 +1291,7 @@ export default function AccountPage() {
             {activeTab === 'reviews' && (
               <div className="pt-5">
                 {isLoadingReviews && (
-                  <div className="rounded-md border border-dashed border-[#D7BFA6] p-6 text-sm text-brand-gray">
-                    Loading reviews...
-                  </div>
+                  <SectionLoader className="rounded-md border border-dashed border-[#D7BFA6] py-6" />
                 )}
 
                 {!isLoadingReviews && reviews.length > 0 && (
@@ -1191,6 +1305,169 @@ export default function AccountPage() {
                     title="No reviews yet"
                   />
                 )}
+              </div>
+            )}
+
+            {activeTab === 'settings' && (
+              <div className="space-y-5 pt-5">
+                <section className="rounded-md border border-[#E7D6C4] bg-white p-5">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-beige text-brand-mint">
+                      <KeyRound className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-[#704635]">
+                        Security
+                      </h3>
+                      <p className="mt-1 text-sm text-brand-gray">
+                        Manage how you sign in to this account.
+                      </p>
+                    </div>
+                  </div>
+
+                  {user.auth_provider === 'google' ? (
+                    <div className="mt-5 rounded-md border border-brand-mint/30 bg-brand-mint/10 p-4 text-sm font-semibold text-brand-mint">
+                      Signed in with Google
+                    </div>
+                  ) : (
+                    <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      <label
+                        className="block space-y-2"
+                        htmlFor="account-current-password"
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wide text-[#704635]">
+                          Current password
+                        </span>
+                        <input
+                          className="input-address-style bg-white"
+                          id="account-current-password"
+                          placeholder="Enter current password"
+                          type="password"
+                          value={passwordForm.current_password}
+                          onChange={(event) =>
+                            handlePasswordFormChange(
+                              'current_password',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </label>
+                      <label
+                        className="block space-y-2"
+                        htmlFor="account-new-password"
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wide text-[#704635]">
+                          New password
+                        </span>
+                        <input
+                          className="input-address-style bg-white"
+                          id="account-new-password"
+                          placeholder="Enter new password"
+                          type="password"
+                          value={passwordForm.new_password}
+                          onChange={(event) =>
+                            handlePasswordFormChange(
+                              'new_password',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </label>
+                      <label
+                        className="block space-y-2"
+                        htmlFor="account-confirm-password"
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wide text-[#704635]">
+                          Confirm password
+                        </span>
+                        <input
+                          className="input-address-style bg-white"
+                          id="account-confirm-password"
+                          placeholder="Confirm new password"
+                          type="password"
+                          value={passwordForm.confirm_password}
+                          onChange={(event) =>
+                            handlePasswordFormChange(
+                              'confirm_password',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        className="h-11 rounded-md bg-brand-mint px-5 text-sm font-semibold text-white transition hover:bg-brand-mintHover disabled:cursor-not-allowed disabled:opacity-60 md:col-span-3 md:w-fit"
+                        disabled={isChangingPassword}
+                        type="button"
+                        onClick={handleChangePassword}
+                      >
+                        {isChangingPassword ? 'Saving...' : 'Change password'}
+                      </button>
+                    </div>
+                  )}
+                </section>
+
+                <section className="rounded-md border border-[#E7D6C4] bg-white p-5">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-beige text-brand-mint">
+                      <Bell className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-[#704635]">
+                        Notifications
+                      </h3>
+                      <p className="mt-1 text-sm text-brand-gray">
+                        Choose which emails you want to receive.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-5 divide-y divide-[#E7D6C4] rounded-md border border-[#E7D6C4]">
+                    <SettingToggle
+                      checked={Boolean(user.receive_broadcast)}
+                      disabled={isSavingNotifications}
+                      label="Receive updates / broadcast email"
+                      onChange={(value) =>
+                        handleNotificationChange('receive_broadcast', value)
+                      }
+                    />
+                    <SettingToggle
+                      checked={user.receive_order_status_email !== false}
+                      disabled={isSavingNotifications}
+                      label="Order status email"
+                      onChange={(value) =>
+                        handleNotificationChange(
+                          'receive_order_status_email',
+                          value,
+                        )
+                      }
+                    />
+                    <SettingToggle
+                      checked={user.receive_voucher_news !== false}
+                      disabled={isSavingNotifications}
+                      label="Voucher/product news"
+                      onChange={(value) =>
+                        handleNotificationChange('receive_voucher_news', value)
+                      }
+                    />
+                  </div>
+                </section>
+
+                <section className="rounded-md border border-rose-200 bg-white p-5">
+                  <h3 className="text-base font-bold text-rose-700">Privacy</h3>
+                  <p className="mt-1 text-sm text-brand-gray">
+                    Permanently delete your account and personal profile data.
+                    This action cannot be undone.
+                  </p>
+                  <button
+                    className="mt-4 rounded-md border border-rose-300 px-5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={isDeletingAccount}
+                    type="button"
+                    onClick={handleDeleteAccount}
+                  >
+                    {isDeletingAccount
+                      ? 'Deleting account...'
+                      : 'Delete account'}
+                  </button>
+                </section>
               </div>
             )}
           </section>
@@ -1552,6 +1829,37 @@ function EmptyPanel({
   )
 }
 
+function SettingToggle({
+  checked,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean
+  disabled?: boolean
+  label: string
+  onChange: (value: boolean) => void
+}) {
+  const inputId = useId()
+
+  return (
+    <label
+      className="flex cursor-pointer items-center justify-between gap-4 p-4 text-sm font-semibold text-[#704635]"
+      htmlFor={inputId}
+    >
+      <span>{label}</span>
+      <input
+        checked={checked}
+        className="h-5 w-5 accent-brand-mint"
+        disabled={disabled}
+        id={inputId}
+        type="checkbox"
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  )
+}
+
 function ResellRequestList({
   onViewDetails,
   requests,
@@ -1591,14 +1899,15 @@ function ResellRequestList({
 
             <div className="shrink-0 text-left sm:text-right">
               <p className="text-sm font-bold text-[#704635]">
-                {request.admin_price
-                  ? formatPrice(Number(request.admin_price))
+                {request.admin_price !== null &&
+                request.admin_price !== undefined
+                  ? formatPrice(getResellTotalAmount(request))
                   : 'Waiting for offer'}
               </p>
               <p className="mt-1 text-xs font-semibold uppercase text-brand-mint">
                 Pickup:{' '}
-                {request.estimate_pickup_at
-                  ? formatDate(request.estimate_pickup_at)
+                {getResellPickupEstimate(request)
+                  ? formatDate(getResellPickupEstimate(request))
                   : 'Not updated'}
               </p>
               <button
@@ -1682,7 +1991,7 @@ function ResellRequestDetailModal({
             </section>
           )}
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <OrderInfoTile
               label="Status"
               value={getResellStatusLabel(request.status)}
@@ -1690,18 +1999,19 @@ function ResellRequestDetailModal({
             <OrderInfoTile
               label={request.type === 'trade_in' ? 'You pay' : 'Buyback price'}
               value={
-                request.admin_price
+                request.admin_price !== null &&
+                request.admin_price !== undefined
                   ? formatPrice(Number(request.admin_price))
                   : 'Not updated'
               }
             />
             <OrderInfoTile
               label="Pickup fee"
-              value={formatPrice(Number(request.shipping_fee || 0))}
+              value={formatPrice(getResellPickupFee(request))}
             />
             <OrderInfoTile
-              label="Tracking order"
-              value={request.shipping_order_public_id || 'Not created yet'}
+              label="Total"
+              value={formatPrice(getResellTotalAmount(request))}
             />
           </section>
 
@@ -1711,8 +2021,8 @@ function ResellRequestDetailModal({
             </h3>
             <p className="mt-1 text-xs text-brand-gray">
               Estimated pickup:{' '}
-              {request.estimate_pickup_at
-                ? formatDate(request.estimate_pickup_at)
+              {getResellPickupEstimate(request)
+                ? formatDate(getResellPickupEstimate(request))
                 : 'Not updated'}
             </p>
             <ResellRequestTimeline request={request} />
@@ -1772,8 +2082,8 @@ function ResellRequestTimeline({ request }: { request: ResellRequest }) {
       key: 'pickup',
       label: 'Pickup / exchange',
       description: 'Anha visits the selected address to collect or exchange.',
-      status: request.status === 'customer_accepted' ? 'active' : 'upcoming',
-      occurredAt: request.estimate_pickup_at || null,
+      status: getResellPickupStatus(request.status),
+      occurredAt: getResellPickupEstimate(request),
     },
   ]
 
@@ -1823,9 +2133,15 @@ function getResellOfferStatus(status?: string) {
 }
 
 function getCustomerConfirmationStatus(status?: string) {
-  if (status === 'customer_accepted') return 'done'
+  if (status === 'customer_accepted' || status === 'completed') return 'done'
   if (status === 'customer_declined') return 'failed'
   if (status === 'approved') return 'active'
+  return 'upcoming'
+}
+
+function getResellPickupStatus(status?: string) {
+  if (status === 'completed') return 'done'
+  if (status === 'customer_accepted') return 'active'
   return 'upcoming'
 }
 
@@ -1877,6 +2193,9 @@ function OrderHistoryList({
               <div className="shrink-0 text-left sm:text-right">
                 <p className="text-sm font-bold text-[#704635]">
                   {formatPrice(order.totalAmount || 0)}
+                </p>
+                <p className="mt-1 text-xs text-brand-gray">
+                  Shipping: {formatPrice(getOrderShippingFee(order))}
                 </p>
                 <p className="mt-1 text-xs font-semibold uppercase text-brand-mint">
                   {order.payment_status || order.payment_method || 'Payment'}
@@ -1971,18 +2290,22 @@ function OrderDetailModal({
             </section>
           )}
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <OrderInfoTile
-              label="Status"
-              value={getOrderStatusLabel(order.status)}
+              label="Product price"
+              value={formatPrice(getOrderItemsSubtotal(order))}
+            />
+            <OrderInfoTile
+              label="Shipping fee"
+              value={formatPrice(getOrderShippingFee(order))}
             />
             <OrderInfoTile
               label="Total"
               value={formatPrice(order.totalAmount || 0)}
             />
             <OrderInfoTile
-              label="Payment"
-              value={order.payment_status || order.payment_method || 'Payment'}
+              label="Status"
+              value={getOrderStatusLabel(order.status)}
             />
           </section>
 
@@ -2005,9 +2328,7 @@ function OrderDetailModal({
             </div>
 
             {isLoadingWebhook ? (
-              <p className="mt-4 text-sm text-brand-gray">
-                Loading shipping progress...
-              </p>
+              <SectionLoader className="mt-4 py-6" />
             ) : (
               <OrderWebhookTimeline webhook={webhook} />
             )}
@@ -2017,13 +2338,8 @@ function OrderDetailModal({
             <h3 className="text-sm font-bold text-[#704635]">Items</h3>
             <div className="mt-3 space-y-3">
               {(order.items || []).map((item) => {
-                const name =
-                  item.product?.name || item.roomset?.name || 'Order item'
-                const image =
-                  item.product?.image_url ||
-                  item.product?.images?.[0]?.image_url ||
-                  item.roomset?.images?.[0]?.image_url ||
-                  '/placeholder.webp'
+                const name = getOrderItemName(item)
+                const image = getOrderItemImage(item)
 
                 return (
                   <div key={item.id} className="flex gap-3">

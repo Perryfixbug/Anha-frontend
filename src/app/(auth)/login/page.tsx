@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { authModel } from '@/services/models/authModel'
 import { ROUTES } from '@/constants/routes'
+import { API_URL } from '@/configs/api'
 
 export default function LoginPage() {
   const [mounted, setMounted] = useState(false)
@@ -60,6 +61,15 @@ export default function LoginPage() {
     window.location.href = ROUTES.HOME
   }
 
+  const handleGoogleLogin = () => {
+    if (!API_URL) {
+      setError('Google login is not configured.')
+      return
+    }
+
+    window.location.href = `${API_URL}/auth/google`
+  }
+
   if (!mounted) return null
 
   return (
@@ -106,9 +116,10 @@ export default function LoginPage() {
               <button
                 className="w-full bg-white border border-[#3A3A3A] py-3 rounded-full flex items-center justify-center gap-3 hover:bg-gray-50 transition-all mb-2"
                 type="button"
+                onClick={handleGoogleLogin}
               >
                 <span className="font-medium text-sm text-gray-700">
-                  Continue with Gmail
+                  Continue with Google
                 </span>
               </button>
             </div>
@@ -134,7 +145,7 @@ export default function LoginPage() {
               <form onSubmit={handleFinalSubmit}>
                 <div className="relative mb-3">
                   <input
-                    className="w-full px-4 py-3.5 border border-[#3A3A3A] rounded-sm focus:outline-none focus:ring-1 focus:ring-brand-mint bg-white text-sm"
+                    className="w-full px-4 py-3.5 pr-16 border border-[#3A3A3A] rounded-sm focus:outline-none focus:ring-1 focus:ring-brand-mint bg-white text-sm"
                     disabled={isLoading}
                     placeholder="Enter password"
                     type={showPassword ? 'text' : 'password'}

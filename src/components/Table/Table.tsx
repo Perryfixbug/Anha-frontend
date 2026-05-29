@@ -13,10 +13,19 @@ interface TableProps<T = any> {
   data: T[]
   isFirstLoading?: boolean
   className?: string
+  compact?: boolean
 }
 
 export function Table<T>(props: TableProps<T>) {
-  const { columns, data, isFirstLoading = false, className } = props
+  const {
+    columns,
+    data,
+    isFirstLoading = false,
+    className,
+    compact = false,
+  } = props
+  const cellClassName = compact ? 'px-3 py-3' : 'px-6 py-4'
+  const headClassName = compact ? 'px-3 py-3' : 'px-6 py-3'
 
   return (
     <table className={cx('min-w-full divide-y divide-gray-200', className)}>
@@ -30,7 +39,10 @@ export function Table<T>(props: TableProps<T>) {
           {columns.map(({ name }, index) => (
             <th
               key={index}
-              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+              className={cx(
+                headClassName,
+                'text-left text-xs font-medium text-gray-500 uppercase tracking-wider',
+              )}
               scope="col"
             >
               {name}
@@ -45,7 +57,10 @@ export function Table<T>(props: TableProps<T>) {
                 {columns.map((_, index) => (
                   <th
                     key={index}
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    className={cx(
+                      headClassName,
+                      'text-left text-xs font-medium text-gray-500 uppercase tracking-wider',
+                    )}
                     scope="col"
                   >
                     <Skeleton className="w-40 max-w-full h-4 rounded-sm" />
@@ -58,7 +73,11 @@ export function Table<T>(props: TableProps<T>) {
                 {columns.map(({ render, className }, index) => (
                   <td
                     key={index}
-                    className={cx('px-6 py-4 whitespace-nowrap', className)}
+                    className={cx(
+                      cellClassName,
+                      'whitespace-nowrap',
+                      className,
+                    )}
                   >
                     {render(item)}
                   </td>
