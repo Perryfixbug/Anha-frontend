@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export default function ShareSetup() {
   return (
@@ -24,7 +25,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg',
+              )}
               fill
             />
           </div>
@@ -34,7 +37,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg',
+              )}
               fill
             />
           </div>
@@ -44,7 +49,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg',
+              )}
               fill
             />
           </div>
@@ -54,7 +61,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg',
+              )}
               fill
             />
           </div>
@@ -64,7 +73,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541062/warm-cozy-living-room_kgpe7q.jpg',
+              )}
               fill
             />
           </div>
@@ -74,7 +85,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541109/Setup1_whv2xx.jpg',
+              )}
               fill
             />
           </div>
@@ -84,7 +97,9 @@ export default function ShareSetup() {
             <Image
               alt="Setup"
               className="object-cover"
-              src="https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg"
+              src={optimizeCloudinaryUrl(
+                'https://res.cloudinary.com/djzmxvnvw/image/upload/v1773541122/Setup3_q2dqnw.jpg',
+              )}
               fill
             />
           </div>

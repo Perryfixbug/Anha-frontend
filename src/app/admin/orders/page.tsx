@@ -32,6 +32,7 @@ import {
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
 import { getOrderItemImage, getOrderItemName } from '@/utils/order-item-display'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 
@@ -511,7 +512,7 @@ function OrderDetailContent({
                   <img
                     alt={name}
                     className="h-16 w-16 rounded-md object-cover"
-                    src={image}
+                    src={optimizeCloudinaryUrl(image)}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-900">

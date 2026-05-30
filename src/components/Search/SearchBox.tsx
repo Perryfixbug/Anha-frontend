@@ -13,6 +13,7 @@ import {
   searchSite,
 } from '@/services/models/searchModel'
 import { formatPrice } from '@/utils/format-price'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface SearchBoxProps {
   className?: string
@@ -204,7 +205,7 @@ export default function SearchBox({
                       <Image
                         alt={result.title}
                         className="object-cover"
-                        src={result.image}
+                        src={optimizeCloudinaryUrl(result.image)}
                         fill
                       />
                     ) : null}

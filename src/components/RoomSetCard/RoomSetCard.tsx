@@ -3,6 +3,7 @@ import { CartItemType } from '@/types'
 import { RoomSet } from '@/types/model/roomset'
 import { ROUTES } from '@/constants/routes'
 import AddToCartButton from '@/components/ProductCard/AddToCartButton'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 function toSafeNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value)
@@ -40,7 +41,7 @@ export default function RoomSetCard({ room }: { room: RoomSet }) {
         <img
           alt={room.name}
           className="h-full w-full object-cover"
-          src={cover}
+          src={optimizeCloudinaryUrl(cover)}
         />
       </Link>
 
@@ -95,7 +96,7 @@ export default function RoomSetCard({ room }: { room: RoomSet }) {
                 <img
                   alt={item.product?.name || 'Product'}
                   className="h-full w-full object-cover"
-                  src={getProductCover(item.product)}
+                  src={optimizeCloudinaryUrl(getProductCover(item.product))}
                 />
               </div>
               <div className="flex flex-col">

@@ -10,6 +10,7 @@ import { prettyString } from '@/utils/string'
 import Link from 'next/link'
 import { ROUTES } from '@/constants/routes'
 import { useRouter } from 'next/navigation'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const AUTO_SCROLL_INTERVAL = 4000
 const SWIPE_THRESHOLD = 45
@@ -165,7 +166,7 @@ export default function HeroClient({
                 alt={item.product?.name || ''}
                 className="object-cover"
                 priority={index === currentSlideIndex}
-                src={getHeroImage(item)}
+                src={optimizeCloudinaryUrl(getHeroImage(item))}
                 fill
               />
 

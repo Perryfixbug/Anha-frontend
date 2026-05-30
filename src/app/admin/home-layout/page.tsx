@@ -28,6 +28,7 @@ import {
   Product,
 } from '@/types'
 import { extractAdminItems } from '@/utils/admin-pagination'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 import {
   formatNumberInput,
   parseNumberInput,
@@ -970,7 +971,7 @@ function ProductThumb({ product }: { product: Product }) {
         <img
           alt={product.name}
           className="h-full w-full object-cover"
-          src={imageUrl}
+          src={optimizeCloudinaryUrl(imageUrl)}
         />
       ) : (
         <LayoutTemplate className="h-5 w-5 text-slate-300" />

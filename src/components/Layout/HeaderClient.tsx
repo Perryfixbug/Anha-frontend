@@ -14,6 +14,7 @@ import { useAuthContext } from '@/context/auth'
 import client from '@/services/request/client'
 import ProfileSection from './ProfileSection'
 import CartButton from '../cart/CartButton'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const productDepartments = [
   {
@@ -533,7 +534,7 @@ function MobileInlineList({
             <Image
               alt={item.label}
               className="object-cover"
-              src={item.image}
+              src={optimizeCloudinaryUrl(item.image)}
               fill
             />
           </span>

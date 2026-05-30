@@ -6,6 +6,7 @@ import { Check, Search, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/Dialog'
 import { Product } from '@/types'
 import { formatPrice } from '@/utils/format-price'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface ProductPickerDialogProps {
   isOpen: boolean
@@ -138,7 +139,7 @@ export const ProductPickerDialog = ({
                         <img
                           alt={product.name}
                           className="h-full w-full object-cover"
-                          src={imageUrl}
+                          src={optimizeCloudinaryUrl(imageUrl)}
                         />
                       ) : (
                         'SP'

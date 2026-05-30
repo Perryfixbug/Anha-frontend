@@ -1,5 +1,6 @@
 import { Badge } from 'components/Badge'
 import { Table } from '.'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export default {
   title: 'components/Table',
@@ -15,7 +16,7 @@ export const Default = () => {
           render: ({ name, avatar, email }) => (
             <div className="flex items-center">
               <div className="flex-shrink-0 h-10 w-10">
-                <img alt="" className="h-10 w-10 rounded-full" src={avatar} />
+                <img alt="" className="h-10 w-10 rounded-full" src={optimizeCloudinaryUrl(avatar)} />
               </div>
               <div className="ml-4">
                 <div className="text-sm font-medium text-gray-900">{name}</div>

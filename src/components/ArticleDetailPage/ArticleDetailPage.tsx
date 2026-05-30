@@ -9,6 +9,7 @@ import { Article, ArticleType } from '@/types'
 import { articleModel } from '@/services/models/articleModel'
 import { ROUTES } from '@/constants/routes'
 import { formatArticleDate } from '@/components/ArticleCard'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const inlineImagePattern = /^\[image:(.+?)(?:\|(.*?))?\]$/
 const inlineProductPattern = /^\[product:(.+?)\]$/
@@ -82,7 +83,7 @@ const renderArticleContent = (article: Article) => {
             <img
               alt={caption || 'Article image'}
               className="aspect-[16/9] w-full rounded-md object-cover"
-              src={imageUrl}
+              src={optimizeCloudinaryUrl(imageUrl)}
             />
             {caption && (
               <figcaption className="mt-3 text-center text-sm font-medium text-slate-400">
@@ -225,7 +226,7 @@ export function ArticleDetailPage({
             <img
               alt={article.title}
               className="aspect-[16/9] w-full object-cover"
-              src={article.cover_image}
+              src={optimizeCloudinaryUrl(article.cover_image)}
             />
           </div>
         )}

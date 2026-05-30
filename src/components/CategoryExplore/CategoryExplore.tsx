@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export interface CategoryExploreItem {
   name: string
@@ -33,7 +34,7 @@ export function CategoryExplore({ items }: CategoryExploreProps) {
                 alt={item.name}
                 className="object-cover"
                 sizes="(min-width: 1024px) 192px, (min-width: 640px) 176px, 144px"
-                src={item.image}
+                src={optimizeCloudinaryUrl(item.image)}
                 fill
               />
             </div>

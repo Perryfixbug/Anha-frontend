@@ -11,6 +11,7 @@ import { formatPrice } from '@/utils/format-price'
 import { Spinner } from '@/components/Loader'
 import { ROUTES } from '@/constants/routes'
 import { dateToString } from '@/utils/date-to-string'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const shippingAddressToString = (order?: Order) =>
   [
@@ -198,7 +199,7 @@ export default function PaymentSuccessContent() {
                       <Image
                         alt={getItemName(item)}
                         className="object-cover"
-                        src={getItemImage(item) || '/placeholder.webp'}
+                        src={optimizeCloudinaryUrl(getItemImage(item) || '/placeholder.webp')}
                         fill
                       />
                       {item.quantity > 1 && (

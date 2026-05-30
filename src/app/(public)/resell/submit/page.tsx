@@ -9,6 +9,7 @@ import { useAuthContext } from '@/context/auth'
 import { resellRequestModel } from '@/services/models/resellRequestModel'
 import { userModel } from '@/services/models/userModel'
 import { Address } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const photoRequirements = [
   { label: 'Front side', name: 'front_photo' },
@@ -268,7 +269,7 @@ export default function ResellSubmitPage() {
                       <img
                         alt={photo.label}
                         className="mb-3 aspect-[4/3] w-full rounded-sm border border-slate-100 object-cover"
-                        src={photoPreviews[photo.name]}
+                        src={optimizeCloudinaryUrl(photoPreviews[photo.name])}
                       />
                     )}
                     <input

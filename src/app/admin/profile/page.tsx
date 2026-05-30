@@ -17,6 +17,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAuthContext } from '@/context/auth'
 import { userModel } from '@/services/models/userModel'
 import { ROLE } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export default function AdminProfilePage() {
   const router = useRouter()
@@ -144,7 +145,7 @@ export default function AdminProfilePage() {
                 <img
                   alt={displayName}
                   className="h-full w-full object-cover"
-                  src={user.avatar_url}
+                  src={optimizeCloudinaryUrl(user.avatar_url)}
                 />
               ) : (
                 displayName.charAt(0).toUpperCase()

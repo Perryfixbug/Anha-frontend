@@ -21,6 +21,7 @@ import {
 } from '@/types'
 import { formatPrice } from '@/utils/format-price'
 import StarRating from '../StarRating/StarRating'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const AddressPanel = dynamic(
   () => import('@/components/address/AddressPanel'),
@@ -256,7 +257,7 @@ export default function BuyNowCheckoutDialog({
                     <img
                       alt={getItemName(item)}
                       className="h-full w-full object-cover"
-                      src={getItemImage(item)}
+                      src={optimizeCloudinaryUrl(getItemImage(item))}
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-slate-400">

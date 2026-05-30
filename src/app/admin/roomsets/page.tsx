@@ -45,6 +45,7 @@ import {
   normalizeAdminPagination,
   NormalizedAdminPagination,
 } from '@/utils/admin-pagination'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 import {
   getRoomFormDefaults,
   roomFormSchema,
@@ -148,7 +149,7 @@ const RoomTable = ({ rooms, loading, onEdit, onDelete }: RoomTableProps) => {
                   <img
                     alt={room.name}
                     className="h-full w-full object-cover"
-                    src={imageUrl}
+                    src={optimizeCloudinaryUrl(imageUrl)}
                   />
                 ) : (
                   <Home className="h-6 w-6 text-slate-400" />

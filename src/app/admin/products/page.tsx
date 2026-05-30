@@ -47,6 +47,7 @@ import {
   productFormSchema,
   ProductFormValues,
 } from './product-form.schema'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const MAX_IMAGES = 10
 const PAGE_SIZE = ADMIN_PAGE_SIZE
@@ -106,14 +107,7 @@ const ProductTable = ({
         name: 'Sản phẩm',
         render: (product: Product) => {
           let imageUrl = product.images?.[0]?.image_url || product.image_url
-
-          // TỐI ƯU ẢNH CLOUDINARY: Ép Cloudinary trả về ảnh thumbnail siêu nhẹ 100x100
-          if (imageUrl && imageUrl.includes('cloudinary.com')) {
-            imageUrl = imageUrl.replace(
-              '/upload/',
-              '/upload/w_100,h_100,c_fill,q_auto,f_auto/',
-            )
-          }
+          imageUrl = optimizeCloudinaryUrl(imageUrl)
 
           return (
             <div className="flex items-center gap-3">
@@ -122,7 +116,7 @@ const ProductTable = ({
                   <img
                     alt={product.name}
                     className="h-full w-full object-cover"
-                    src={imageUrl}
+                    src={optimizeCloudinaryUrl(imageUrl)}
                   />
                 ) : (
                   <Package className="h-6 w-6 text-slate-300" />
@@ -298,7 +292,7 @@ const ProductFormDialog = ({
   useEffect(() => {
     setPreviews(
       selectedProduct?.images?.map((img: any) => ({
-        url: img.image_url,
+        url: optimizeCloudinaryUrl(img.image_url),
         id: img.id,
         public_id: img.public_id,
       })) || [],

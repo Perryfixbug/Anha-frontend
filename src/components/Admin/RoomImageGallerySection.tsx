@@ -2,6 +2,7 @@
 
 import { RefObject } from 'react'
 import { Plus, Camera, X } from 'lucide-react'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface RoomImagePreviewItem {
   url: string
@@ -64,7 +65,7 @@ export const RoomImageGallerySection = ({
             <img
               alt={previewAlt}
               className="h-full w-full object-cover"
-              src={preview.url}
+              src={optimizeCloudinaryUrl(preview.url)}
             />
             {!isEditMode && (
               <button

@@ -49,6 +49,7 @@ import client from '@/services/request/client'
 import { getRecentlyViewedProducts } from '@/libs/helpers/recentlyViewedProductsStorage'
 import StarRating from '@/components/StarRating/StarRating'
 import { ProductListItem } from '@/components/ProductCard'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type ProfileTab = 'overview' | 'orders' | 'resell' | 'reviews' | 'settings'
 type ProfileImageType = 'avatar' | 'background'
@@ -1044,7 +1045,7 @@ export default function AccountPage() {
                 <img
                   alt={displayName}
                   className="h-full w-full object-cover"
-                  src={avatarUrl}
+                  src={optimizeCloudinaryUrl(avatarUrl)}
                 />
               ) : (
                 getInitial(user.name, user.email)
@@ -2346,7 +2347,7 @@ function OrderDetailModal({
                     <img
                       alt={name}
                       className="h-16 w-16 rounded-md object-cover"
-                      src={image}
+                      src={optimizeCloudinaryUrl(image)}
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-[#704635]">
@@ -2484,7 +2485,7 @@ function ProfileReviewsList({ reviews }: { reviews: ProfileReview[] }) {
                   <img
                     alt={product.name}
                     className="h-20 w-20 rounded-md object-cover"
-                    src={productImage}
+                    src={optimizeCloudinaryUrl(productImage)}
                   />
                 </Link>
               ) : (
