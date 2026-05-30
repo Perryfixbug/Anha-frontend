@@ -12,6 +12,8 @@ import {
   useState,
   ReactNode,
 } from 'react'
+import { ActivityAction } from '@/constants/activity'
+import { trackActivityEvent } from '@/libs/activity-tracker'
 import { usePathname } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -138,8 +140,20 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
             )
           : [...prev, cartItem]
       })
+
+      trackActivityEvent(
+        {
+          action: ActivityAction.ADD_TO_CART,
+          resource_type: type === CartItemType.PRODUCT ? 'product' : 'roomset',
+          resource_id: item.id,
+          metadata: { quantity },
+          page_url: typeof window !== 'undefined' ? window.location.href : undefined,
+          referrer_url: typeof document !== 'undefined' ? document.referrer : undefined,
+        },
+        user?.id ?? null,
+      )
     },
-    [isLogin],
+    [isLogin, user?.id],
   )
 
   const updateCart = useCallback(
@@ -188,8 +202,18 @@ export const CartContextProvider = ({ children }: { children: ReactNode }) => {
       if (error) return
 
       setCartItems((prev) => prev.filter((item) => item.public_id !== id))
+      trackActivityEvent(
+        {
+          action: ActivityAction.REMOVE_FROM_CART,
+          resource_type: 'cart_item',
+          resource_id: id,
+          page_url: typeof window !== 'undefined' ? window.location.href : undefined,
+          referrer_url: typeof document !== 'undefined' ? document.referrer : undefined,
+        },
+        user?.id ?? null,
+      )
     },
-    [isLogin],
+    [isLogin, user?.id],
   )
 
   const removeManyFromCart = useCallback(

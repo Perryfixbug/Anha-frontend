@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
@@ -36,15 +37,17 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${playfair.variable} font-sans bg-[#FCF8F3] min-h-screen flex flex-col antialiased`}
       >
-        <ContextWrapper>
-          <Toaster
-            containerStyle={{ top: 18, zIndex: 999999 }}
-            position="top-center"
-            reverseOrder={false}
-          />
-          {children}
-          <AiAdvisorChat />
-        </ContextWrapper>
+        <Suspense fallback={null}>
+          <ContextWrapper>
+            <Toaster
+              containerStyle={{ top: 18, zIndex: 999999 }}
+              position="top-center"
+              reverseOrder={false}
+            />
+            {children}
+            <AiAdvisorChat />
+          </ContextWrapper>
+        </Suspense>
       </body>
     </html>
   )

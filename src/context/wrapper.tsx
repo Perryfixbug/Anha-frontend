@@ -1,6 +1,7 @@
 import { AuthContextProvider } from './auth'
 import { CartContextProvider } from './cart'
 import { AddressProvider } from './address-panel'
+import ActivityTrackerProvider from './activity-tracker'
 
 export default function ContextWrapper({
   children,
@@ -9,9 +10,11 @@ export default function ContextWrapper({
 }) {
   return (
     <AuthContextProvider>
-      <AddressProvider>
-        <CartContextProvider>{children}</CartContextProvider>
-      </AddressProvider>
+      <ActivityTrackerProvider>
+        <AddressProvider>
+          <CartContextProvider>{children}</CartContextProvider>
+        </AddressProvider>
+      </ActivityTrackerProvider>
     </AuthContextProvider>
   )
 }
