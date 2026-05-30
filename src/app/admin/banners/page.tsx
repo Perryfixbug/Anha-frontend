@@ -468,10 +468,25 @@ export default function AdminBannersPage() {
       }
 
       toast.success(banner.display ? 'Đã ẩn banner' : 'Đã hiển thị banner')
-      loadBanners()
+      await loadBanners()
+      await revalidateHomepage()
     },
     [loadBanners],
   )
+
+  const revalidateHomepage = async () => {
+    try {
+      await fetch('/api/revalidate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ paths: ['/'] }),
+      })
+    } catch (_error) {
+      toast.error('Cấu hình đã được cập nhật nhưng không render lại được trang chủ')
+    }
+  }
 
   const confirmDelete = async () => {
     if (!bannerToDelete) return
@@ -483,7 +498,8 @@ export default function AdminBannersPage() {
 
       toast.success('Đã xóa banner')
       setBannerToDelete(null)
-      loadBanners()
+      await loadBanners()
+      await revalidateHomepage()
     } catch (error: any) {
       toast.error(error.message || 'Không thể xóa banner')
     } finally {
@@ -539,6 +555,7 @@ export default function AdminBannersPage() {
     }
 
     toast.success('Đã cập nhật vị trí carousel')
+    await revalidateHomepage()
   }
 
   const columns = useMemo(
@@ -829,7 +846,10 @@ export default function AdminBannersPage() {
         products={products}
         selectedBanner={selectedBanner}
         onOpenChange={setIsFormOpen}
-        onSuccess={loadBanners}
+        onSuccess={async () => {
+          await loadBanners()
+          await revalidateHomepage()
+        }}
       />
 
       <Dialog

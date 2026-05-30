@@ -2,6 +2,8 @@ import { heroModel } from '@/services/models/heroModel'
 import { HeroType } from '@/types'
 import HeroClient from './HeroClient'
 
+export const revalidate = 21600
+
 async function fetchHeroData() {
   try {
     const [carouselResponse, adResponse] = await Promise.all([
@@ -18,7 +20,6 @@ async function fetchHeroData() {
       adData: adResponse[0]?.[0] || null,
     }
   } catch (error) {
-    console.error('Error fetching hero data:', error)
     return { carousel: [], adData: null }
   }
 }
