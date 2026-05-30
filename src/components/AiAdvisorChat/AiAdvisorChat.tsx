@@ -16,6 +16,7 @@ import { formatPrice } from '@/utils/format-price'
 import { useCart } from '@/context/cart'
 import { useAuthContext } from '@/context/auth'
 import { CartItemType, Product, ROLE, RoomSet } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type AdvisorProduct = {
   id: string
@@ -351,7 +352,7 @@ export default function AiAdvisorChat() {
                     <img
                       alt="Room preview"
                       className="mt-3 max-h-40 w-full rounded-md object-cover"
-                      src={message.imageUrl}
+                      src={optimizeCloudinaryUrl(message.imageUrl)}
                     />
                   )}
                 </div>
@@ -379,7 +380,7 @@ export default function AiAdvisorChat() {
                               <img
                                 alt={product?.name || recommendation.public_id}
                                 className="h-20 w-20 rounded-md object-cover"
-                                src={product?.image_url || '/placeholder.webp'}
+                                src={optimizeCloudinaryUrl(product?.image_url || '/placeholder.webp')}
                               />
                               {product && (
                                 <button

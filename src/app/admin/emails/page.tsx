@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 
 import { AdminPageHeader } from '@/components/Admin/AdminPageHeader'
 import { BroadcastEmailPayload, emailModel } from '@/services/models/emailModel'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type CampaignType = NonNullable<BroadcastEmailPayload['campaignType']>
 
@@ -314,7 +315,7 @@ export default function AdminEmailsPage() {
               <img
                 alt=""
                 className="aspect-[16/9] w-full object-cover"
-                src={form.imageUrl}
+                src={optimizeCloudinaryUrl(form.imageUrl)}
               />
             )}
             <div className="space-y-4 p-5">

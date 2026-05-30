@@ -38,6 +38,7 @@ import {
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
 import { toSlug } from '@/utils/slugify'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 
@@ -141,7 +142,7 @@ const ArticleContentDialog = ({
                   <img
                     alt={form.title || 'Ảnh bìa bài viết'}
                     className="aspect-[16/9] w-full object-cover"
-                    src={imagePreview}
+                    src={optimizeCloudinaryUrl(imagePreview)}
                   />
                 </div>
               )}
@@ -354,7 +355,7 @@ const ArticleFormDialog = ({
                   <img
                     alt={form.title || 'Ảnh bìa bài viết'}
                     className="h-full w-full object-cover"
-                    src={imagePreview}
+                    src={optimizeCloudinaryUrl(imagePreview)}
                   />
                 ) : (
                   <FileText className="h-16 w-16 text-slate-600" />
@@ -550,7 +551,7 @@ const ArticleFormDialog = ({
                                   <img
                                     alt={product.name}
                                     className="h-full w-full object-cover"
-                                    src={imageUrl}
+                                    src={optimizeCloudinaryUrl(imageUrl)}
                                   />
                                 )}
                               </div>
@@ -723,7 +724,7 @@ export default function AdminArticlesPage() {
                 <img
                   alt={article.title}
                   className="h-full w-full object-cover"
-                  src={article.cover_image}
+                  src={optimizeCloudinaryUrl(article.cover_image)}
                 />
               ) : (
                 <FileText className="h-6 w-6 text-slate-300" />

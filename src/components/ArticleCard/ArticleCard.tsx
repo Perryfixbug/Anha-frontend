@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { FileText } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { Article } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export const formatArticleDate = (value?: string | null) => {
   if (!value) return ''
@@ -25,7 +26,7 @@ export function ArticleCard({ article }: { article: Article }) {
           <img
             alt={article.title}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            src={article.cover_image}
+            src={optimizeCloudinaryUrl(article.cover_image)}
           />
         ) : (
           <FileText className="h-10 w-10 text-slate-300" />

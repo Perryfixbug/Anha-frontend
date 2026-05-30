@@ -40,6 +40,7 @@ import {
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
 import { Hero, HeroType, ImageType, Product } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const PAGE_SIZE = ADMIN_PAGE_SIZE
 
@@ -220,7 +221,7 @@ const BannerFormDialog = ({
               <Image
                 alt={selectedProduct?.name || 'Xem trước banner'}
                 className="object-cover"
-                src={imagePreview}
+                src={optimizeCloudinaryUrl(imagePreview)}
                 fill
               />
             </div>
@@ -550,7 +551,7 @@ export default function AdminBannersPage() {
               <Image
                 alt={banner.product?.name || 'Banner'}
                 className="object-cover"
-                src={getBannerImage(banner)}
+                src={optimizeCloudinaryUrl(getBannerImage(banner))}
                 fill
               />
             </div>
@@ -733,7 +734,7 @@ export default function AdminBannersPage() {
                     <Image
                       alt={banner.product?.name || 'Banner băng chuyền'}
                       className="object-cover"
-                      src={getBannerImage(banner)}
+                      src={optimizeCloudinaryUrl(getBannerImage(banner))}
                       fill
                     />
                   </div>

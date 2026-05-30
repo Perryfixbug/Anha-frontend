@@ -2,6 +2,7 @@ import { articleModel } from '@/services/models/articleModel'
 import { productModel } from '@/services/models/productModel'
 import { roomSetModel } from '@/services/models/roomsetModel'
 import { Article, Product, RoomSet } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export type SearchResultType = 'product' | 'room' | 'article'
 
@@ -38,11 +39,13 @@ function getPaginatedItems<T>(payload: any): T[] {
 }
 
 function getProductImage(product: Product) {
-  return product.image_url || product.images?.[0]?.image_url || null
+  return optimizeCloudinaryUrl(
+    product.image_url || product.images?.[0]?.image_url || null,
+  )
 }
 
 function getRoomImage(room: RoomSet) {
-  return room.images?.[0]?.image_url || null
+  return optimizeCloudinaryUrl(room.images?.[0]?.image_url || null)
 }
 
 function getArticleHref(article: Article) {
@@ -96,7 +99,7 @@ export async function searchSite(query: string): Promise<SearchResults> {
       article,
       description: article.excerpt,
       href: getArticleHref(article),
-      image: article.cover_image,
+      image: optimizeCloudinaryUrl(article.cover_image),
       meta: article.type,
       title: article.title,
       type: 'article' as const,

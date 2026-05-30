@@ -8,6 +8,7 @@ import { Spinner } from '@/components/Loader'
 import { useAuthContext } from '@/context/auth'
 import { ROUTES } from '@/constants/routes'
 import client from '@/services/request/client'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type AdminNotification = {
   count: number
@@ -232,7 +233,7 @@ export default function Header() {
                 <img
                   alt="Avatar"
                   className="h-full w-full rounded-full object-cover"
-                  src={user.avatar_url}
+                  src={optimizeCloudinaryUrl(user.avatar_url)}
                 />
               ) : (
                 <User className="h-5 w-5" />

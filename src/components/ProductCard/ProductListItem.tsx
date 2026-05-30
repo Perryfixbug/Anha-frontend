@@ -7,6 +7,7 @@ import { CartItemType, Product } from '@/types'
 import { formatPrice } from '@/utils/format-price'
 
 import AddToCartButton from './AddToCartButton'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface ProductListItemProps {
   product: Product & { rating?: number; reviews?: number }
@@ -45,7 +46,7 @@ export default function ProductListItem({
             alt={product.name}
             className="object-cover"
             sizes="(max-width: 640px) 112px, 180px"
-            src={getProductImage(product)}
+            src={optimizeCloudinaryUrl(getProductImage(product))}
             fill
           />
           {hasSale && (

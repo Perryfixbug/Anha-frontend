@@ -7,6 +7,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { articleModel } from '@/services/models/articleModel'
 import { Article, ArticleType } from '@/types'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 export default function RoomInspiration() {
   const [articles, setArticles] = useState<Article[]>([])
@@ -115,7 +116,7 @@ export default function RoomInspiration() {
                   <img
                     alt={article.title}
                     className="h-full w-full rounded-sm object-cover"
-                    src={article.cover_image || '/placeholder.webp'}
+                    src={optimizeCloudinaryUrl(article.cover_image || '/placeholder.webp')}
                   />
 
                   {isActive && (

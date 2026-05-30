@@ -31,6 +31,7 @@ import { userModel } from '@/services/models/userModel'
 import { Order, Product, ResellRequest, User } from '@/types'
 import { normalizeAdminPagination } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type OrderStats = {
   completed: number
@@ -767,7 +768,7 @@ function ProductRow({ product }: { product: Product }) {
             alt={product.name}
             className="object-cover"
             sizes="64px"
-            src={imageUrl}
+            src={optimizeCloudinaryUrl(imageUrl)}
             fill
           />
         ) : (

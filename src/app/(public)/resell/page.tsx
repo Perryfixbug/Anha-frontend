@@ -11,6 +11,7 @@ import {
 import Link from 'next/link'
 
 import { ROUTES } from '@/constants/routes'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const heroImage =
   'https://res.cloudinary.com/djzmxvnvw/image/upload/v1779600259/resell.png'
@@ -68,7 +69,7 @@ export default function ResellPage() {
         <img
           alt="Styled living room with sofas and shelves"
           className="absolute inset-0 h-full w-full object-cover"
-          src={heroImage}
+          src={optimizeCloudinaryUrl(heroImage)}
         />
         <div className="absolute inset-0 bg-black/35" />
 

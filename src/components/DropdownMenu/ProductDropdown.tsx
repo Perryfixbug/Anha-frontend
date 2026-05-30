@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { categoryModel } from '@/services/models/categoryModel'
 import { prettyString } from '@/utils/string'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type DropdownItem = {
   name: string
@@ -33,7 +34,7 @@ const renderCategoryList = (categories: DropdownItem[]) => {
                   <img
                     alt={prettyString(item.name)}
                     className="h-full w-full object-cover"
-                    src={item.thumbnail_url}
+                    src={optimizeCloudinaryUrl(item.thumbnail_url)}
                   />
                 ) : null}
               </div>
@@ -87,7 +88,7 @@ const renderMobileDropdown = (dropdown: Record<string, DropdownItem[]>) => {
                           <img
                             alt={prettyString(item.name)}
                             className="h-full w-full object-cover"
-                            src={item.thumbnail_url}
+                            src={optimizeCloudinaryUrl(item.thumbnail_url)}
                           />
                         ) : null}
                       </span>

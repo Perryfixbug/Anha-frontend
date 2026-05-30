@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import StarRating from '@/components/StarRating/StarRating'
 import { Pagination } from '@/components/Pagination'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 type CommentUser = { id?: string; name?: string; avatar_url?: string }
 type Comment = {
@@ -317,7 +318,7 @@ export default function ProductReviewsSection({
                             <img
                               alt={comment.user.name || 'Avatar'}
                               className="w-full h-full object-cover"
-                              src={comment.user.avatar_url}
+                              src={optimizeCloudinaryUrl(comment.user.avatar_url)}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-[10px] font-semibold text-gray-600">

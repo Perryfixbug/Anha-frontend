@@ -7,6 +7,7 @@ import { CartItemType } from '@/types'
 import { RoomSet } from '@/types/model/roomset'
 import BuyNowCheckoutDialog from '@/components/Checkout/BuyNowCheckoutDialog'
 import AddToCartButton from '@/components/ProductCard/AddToCartButton'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 function toSafeNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value)
@@ -114,7 +115,7 @@ export default function RoomInfoPanel({
                     <img
                       alt={item.product?.name || 'Product'}
                       className="w-full h-full object-cover"
-                      src={getProductCover(item.product)}
+                      src={optimizeCloudinaryUrl(getProductCover(item.product))}
                     />
                   </div>
                   <div className="min-w-0">

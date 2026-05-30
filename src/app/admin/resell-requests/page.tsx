@@ -30,6 +30,7 @@ import {
   normalizeAdminPagination,
 } from '@/utils/admin-pagination'
 import { formatPrice } from '@/utils/format-price'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 import {
   formatNumberInput,
   parseNumberInput,
@@ -456,7 +457,7 @@ export default function AdminResellRequestsPage() {
                               alt={photo.label}
                               className="object-cover"
                               sizes="(max-width: 768px) 100vw, 360px"
-                              src={selectedRequest[photo.key]}
+                              src={optimizeCloudinaryUrl(selectedRequest[photo.key])}
                               fill
                             />
                           </div>

@@ -10,6 +10,7 @@ import { prettyString } from '@/utils/string'
 import StarRating from '../StarRating/StarRating'
 import UpdateQuantitySection from './UpdateQuantitySection'
 import { RemoveFromCartButton } from './RemoveFromCartButton'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface CartItemCardProps {
   item: CartItem
@@ -58,7 +59,7 @@ export const CartItemCard = ({
             <Image
               alt={itemName || 'Cart item image'}
               className="object-cover"
-              src={images[0].image_url || '/placeholder.webp'}
+              src={optimizeCloudinaryUrl(images[0].image_url || '/placeholder.webp')}
               fill
             />
           ) : (
@@ -153,7 +154,7 @@ export const CartItemCard = ({
                           <Image
                             alt={product.name}
                             className="object-cover"
-                            src={product.images[0].image_url}
+                            src={optimizeCloudinaryUrl(product.images[0].image_url)}
                             fill
                           />
                         ) : null}

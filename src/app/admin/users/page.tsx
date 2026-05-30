@@ -32,6 +32,7 @@ import {
   AdminDynamicForm,
   AdminDynamicFormSectionConfig,
 } from '@/components/Admin/AdminDynamicForm'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 import {
   ADMIN_PAGE_SIZE,
   getAdminTotalPages,
@@ -186,7 +187,7 @@ export default function AdminUsersPage() {
                 <img
                   alt=""
                   className="h-full w-full object-cover rounded-full"
-                  src={u.avatar_url}
+                  src={optimizeCloudinaryUrl(u.avatar_url)}
                 />
               ) : (
                 <UserIcon className="h-4 w-4 text-slate-300" />
@@ -425,7 +426,7 @@ export default function AdminUsersPage() {
                 <img
                   alt=""
                   className="h-full w-full object-cover"
-                  src={selectedUser.avatar_url}
+                  src={optimizeCloudinaryUrl(selectedUser.avatar_url)}
                 />
               ) : (
                 <div className="h-full w-full bg-slate-100 flex items-center justify-center">

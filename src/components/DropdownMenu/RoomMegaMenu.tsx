@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { PUBLIC_IMAGES } from '@/constants/public-images'
 import { ROUTES } from '@/constants/routes'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 const rooms = [
   { name: 'Living Room', image: PUBLIC_IMAGES.LIVING_ROOM },
@@ -51,7 +52,7 @@ export default function RoomMegaMenu({
                 <Image
                   alt={room.name}
                   className="object-cover"
-                  src={room.image}
+                  src={optimizeCloudinaryUrl(room.image)}
                   fill
                 />
               </span>
@@ -76,7 +77,7 @@ export default function RoomMegaMenu({
             <Image
               alt={room.name}
               className="object-cover transition-transform duration-700 group-hover/item:scale-105"
-              src={room.image}
+              src={optimizeCloudinaryUrl(room.image)}
               fill
             />
 

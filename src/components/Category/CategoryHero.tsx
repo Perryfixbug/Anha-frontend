@@ -1,5 +1,6 @@
 import { prettyString } from '@/utils/string'
 import Image from 'next/image'
+import { optimizeCloudinaryUrl } from '@/utils/cloudinary'
 
 interface CategoryHeroProps {
   name: string
@@ -25,7 +26,7 @@ export function CategoryHero({ name, bannerImageSrc }: CategoryHeroProps) {
             alt={name}
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 45vw"
-            src={bannerImageSrc}
+            src={optimizeCloudinaryUrl(bannerImageSrc)}
             fill
             priority
           />
