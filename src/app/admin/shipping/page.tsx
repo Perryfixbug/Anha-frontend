@@ -79,6 +79,25 @@ const statusBadgeType = (status?: string): 'success' | 'warning' | 'error' => {
   return 'success'
 }
 
+const getShippingStatusClassName = (status?: string) => {
+  if (status === 'pending') {
+    return 'border-amber-200 bg-amber-50 text-amber-700 focus:border-amber-300'
+  }
+  if (status === 'confirm') {
+    return 'border-sky-200 bg-sky-50 text-sky-700 focus:border-sky-300'
+  }
+  if (status === 'shipping') {
+    return 'border-blue-200 bg-blue-50 text-blue-700 focus:border-blue-300'
+  }
+  if (status === 'done') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-700 focus:border-emerald-300'
+  }
+  if (status === 'failed') {
+    return 'border-rose-200 bg-rose-50 text-rose-700 focus:border-rose-300'
+  }
+  return 'border-slate-100 bg-slate-50 text-slate-700 focus:border-brand-mint'
+}
+
 const getCustomerText = (shipment: AdminShipment) =>
   shipment.receiver_name || 'Khách hàng không rõ'
 
@@ -279,7 +298,9 @@ export default function AdminShippingPage() {
         name: 'Trạng thái',
         render: (shipment: AdminShipment) => (
           <select
-            className="w-full rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
+            className={`w-full rounded-md border px-2 py-2 text-xs font-bold outline-none transition disabled:opacity-60 ${getShippingStatusClassName(
+              shipment.status || 'pending',
+            )}`}
             disabled={submittingShipmentId === shipment.public_id}
             value={shipment.status || 'pending'}
             onChange={(event) =>
@@ -496,7 +517,9 @@ function ShippingDetailContent({
               </div>
             </div>
             <select
-              className="h-11 rounded-md border border-slate-100 bg-slate-50 px-4 text-sm font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
+              className={`h-11 rounded-md border px-4 text-sm font-bold outline-none transition disabled:opacity-60 ${getShippingStatusClassName(
+                shipment.status || 'pending',
+              )}`}
               disabled={submitting}
               value={shipment.status || 'pending'}
               onChange={(event) =>

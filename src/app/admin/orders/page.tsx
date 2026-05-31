@@ -82,6 +82,22 @@ const statusBadgeType = (status?: string): 'success' | 'warning' | 'error' => {
   return 'success'
 }
 
+const getPaymentLabel = (status?: string, method?: string) => {
+  const normalized = String(status || method || '').toLowerCase()
+  if (
+    normalized === 'paid' ||
+    normalized === 'success' ||
+    normalized === 'completed'
+  ) {
+    return 'Đã thanh toán'
+  }
+  if (normalized === 'pending') return 'Chờ thanh toán'
+  if (normalized === 'failed') return 'Thanh toán lỗi'
+  if (normalized === 'cash' || normalized === 'cod')
+    return 'Thanh toán khi nhận'
+  return status || method || 'Thanh toán'
+}
+
 export default function AdminOrdersPage() {
   const { user } = useAuthContext()
   const canDelete = user?.role === ROLE.ADMIN
@@ -207,8 +223,8 @@ export default function AdminOrdersPage() {
       {
         name: 'Đơn hàng',
         render: (order: Order) => (
-          <div className="min-w-[150px] text-left">
-            <p className="font-bold text-slate-900">
+          <div className="text-left">
+            <p className="truncate font-bold text-slate-900">
               {order.code || order.public_id}
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
@@ -220,8 +236,10 @@ export default function AdminOrdersPage() {
       {
         name: 'Khách hàng',
         render: (order: Order) => (
-          <div className="min-w-[170px] text-left">
-            <p className="font-bold text-slate-900">{getCustomerText(order)}</p>
+          <div className="text-left">
+            <p className="truncate font-bold text-slate-900">
+              {getCustomerText(order)}
+            </p>
             <p className="mt-1 truncate text-[11px] text-slate-500">
               {order.user?.email || order.user?.phone || 'Chưa có liên hệ'}
             </p>
@@ -229,10 +247,10 @@ export default function AdminOrdersPage() {
         ),
       },
       {
-        className: 'max-w-[240px]',
+        className: 'min-w-0',
         name: 'Sản phẩm',
         render: (order: Order) => (
-          <p className="max-w-[240px] truncate text-sm font-medium text-slate-600">
+          <p className="truncate text-sm font-medium text-slate-600">
             {getOrderItemsText(order)}
           </p>
         ),
@@ -240,7 +258,7 @@ export default function AdminOrdersPage() {
       {
         name: 'Tổng tiền',
         render: (order: Order) => (
-          <p className="font-bold text-slate-900">
+          <p className="truncate font-bold text-slate-900">
             {formatPrice(order.totalAmount || 0)}
           </p>
         ),
@@ -249,7 +267,7 @@ export default function AdminOrdersPage() {
         name: 'Trạng thái',
         render: (order: Order) => (
           <select
-            className="w-[150px] rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
+            className="w-full rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
             disabled={submittingOrderId === order.public_id}
             value={order.status || 'pending'}
             onChange={(event) =>
@@ -273,15 +291,15 @@ export default function AdminOrdersPage() {
       {
         name: 'Thanh toán / Thao tác',
         render: (order: Order) => (
-          <div className="flex min-w-[150px] items-center gap-2">
+          <div className="flex items-center justify-end gap-1">
             <Badge
               className="px-2 py-0.5 text-[10px] font-bold"
               type={order.payment_status === 'paid' ? 'success' : 'warning'}
             >
-              {order.payment_status || order.payment_method || 'Thanh toán'}
+              {getPaymentLabel(order.payment_status, order.payment_method)}
             </Badge>
             <button
-              className="p-2 text-slate-400 transition-colors hover:text-brand-mint"
+              className="p-1.5 text-slate-400 transition-colors hover:text-brand-mint"
               type="button"
               onClick={() => openOrderDetail(order)}
             >
@@ -289,7 +307,7 @@ export default function AdminOrdersPage() {
             </button>
             {canDelete && (
               <button
-                className="p-2 text-slate-400 transition-colors hover:text-red-500 disabled:opacity-60"
+                className="p-1.5 text-slate-400 transition-colors hover:text-red-500 disabled:opacity-60"
                 disabled={submittingOrderId === order.public_id}
                 type="button"
                 onClick={() => handleDeleteOrder(order)}
@@ -368,7 +386,13 @@ export default function AdminOrdersPage() {
         totalPages={totalPages}
         onPageChange={setPage}
       >
-        <Table columns={columns} data={orders} isFirstLoading={loading} />
+        <Table
+          compact
+          className="table-fixed"
+          columns={columns}
+          data={orders}
+          isFirstLoading={loading}
+        />
         {!loading && orders.length === 0 && (
           <div className="border-t border-slate-100 p-8 text-center text-sm font-medium text-slate-500">
             Không tìm thấy đơn hàng phù hợp.
