@@ -174,7 +174,11 @@ export default function RoomDetailPage() {
   return (
     <main className="bg-[#FCFAF6] min-h-screen">
       <div className="max-w-7xl mx-auto px-10 py-10">
-        <RoomDetailBreadcrumb roomName={room.name} />
+        <RoomDetailBreadcrumb
+          roomName={room.name}
+          roomTypeSlug={room.room_type}
+          roomTypeLabel={room.room_type}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mt-4">
           <ProductGallery
