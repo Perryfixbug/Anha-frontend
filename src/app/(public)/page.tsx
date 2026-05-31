@@ -8,6 +8,8 @@ import ShareSetup from '@/components/ShareSetup/ShareSetup'
 import { homeLayoutModel } from '@/services/models/homeLayoutModel'
 import { HomeLayoutConfig, HomeSectionKey } from '@/types'
 
+export const revalidate = 21600
+
 const DEFAULT_CONFIG: Pick<
   HomeLayoutConfig,
   | 'product_categories'
@@ -62,7 +64,11 @@ export default async function Home() {
           return (
             <ProductList
               key={key}
+              categories={config.product_categories}
               groups={config.product_groups}
+              productRoomType={config.product_room_type}
+              productSort={config.product_sort}
+              productSource={config.product_source}
               title="Our Products"
             />
           )
