@@ -221,6 +221,7 @@ export default function AdminOrdersPage() {
   const columns = useMemo(
     () => [
       {
+        width: '12%',
         name: 'Đơn hàng',
         render: (order: Order) => (
           <div className="text-left">
@@ -234,6 +235,7 @@ export default function AdminOrdersPage() {
         ),
       },
       {
+        width: '18%',
         name: 'Khách hàng',
         render: (order: Order) => (
           <div className="text-left">
@@ -248,14 +250,16 @@ export default function AdminOrdersPage() {
       },
       {
         className: 'min-w-0',
+        width: '20%',
         name: 'Sản phẩm',
         render: (order: Order) => (
-          <p className="truncate text-sm font-medium text-slate-600">
+          <p className="max-w-[360px] truncate text-sm font-medium text-slate-600">
             {getOrderItemsText(order)}
           </p>
         ),
       },
       {
+        width: '14%',
         name: 'Tổng tiền',
         render: (order: Order) => (
           <p className="truncate font-bold text-slate-900">
@@ -264,10 +268,11 @@ export default function AdminOrdersPage() {
         ),
       },
       {
+        width: '14%',
         name: 'Trạng thái',
         render: (order: Order) => (
           <select
-            className="w-full rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
+            className="min-w-[118px] rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none transition focus:border-brand-mint disabled:opacity-60"
             disabled={submittingOrderId === order.public_id}
             value={order.status || 'pending'}
             onChange={(event) =>
@@ -289,6 +294,7 @@ export default function AdminOrdersPage() {
         ),
       },
       {
+        width: '22%',
         name: 'Thanh toán / Thao tác',
         render: (order: Order) => (
           <div className="flex items-center justify-end gap-1">

@@ -1,6 +1,13 @@
 'use client'
 
-import { ClipboardEvent, FormEvent, useMemo, useRef, useState } from 'react'
+import {
+  ClipboardEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import Link from 'next/link'
 import {
   Bot,
@@ -55,6 +62,9 @@ type ChatMessage = {
   imageUrl?: string
   response?: AdvisorResponse
 }
+
+const INITIAL_VISIBLE_MESSAGES = 10
+const HISTORY_PAGE_SIZE = 10
 
 function getAdvisorErrorMessage(message?: string) {
   if (!message) {
@@ -132,6 +142,9 @@ export default function AiAdvisorChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([starterMessage])
+  const [visibleMessageCount, setVisibleMessageCount] = useState(
+    INITIAL_VISIBLE_MESSAGES,
+  )
   const [isSending, setIsSending] = useState(false)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [selectedImagePreview, setSelectedImagePreview] = useState<
@@ -141,8 +154,16 @@ export default function AiAdvisorChat() {
     Record<string, boolean>
   >({})
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const shouldStickToBottomRef = useRef(true)
   const { addToCart } = useCart()
   const { isLogin, user } = useAuthContext()
+
+  const hiddenMessageCount = Math.max(0, messages.length - visibleMessageCount)
+  const visibleMessages = useMemo(
+    () => messages.slice(Math.max(0, messages.length - visibleMessageCount)),
+    [messages, visibleMessageCount],
+  )
 
   const productById = useMemo(() => {
     const products = new Map<string, AdvisorProduct>()
@@ -180,6 +201,7 @@ export default function AiAdvisorChat() {
     }
 
     const imageToSend = selectedImage
+    shouldStickToBottomRef.current = true
     setMessages((currentMessages) => [...currentMessages, userMessage])
     setInput('')
     setSelectedImage(null)
@@ -243,6 +265,32 @@ export default function AiAdvisorChat() {
   const askFollowUp = (question: string) => {
     sendMessage(question)
   }
+
+  const showOlderMessages = () => {
+    shouldStickToBottomRef.current = false
+    setVisibleMessageCount((currentValue) =>
+      Math.min(messages.length, currentValue + HISTORY_PAGE_SIZE),
+    )
+  }
+
+  useEffect(() => {
+    if (!isOpen || !shouldStickToBottomRef.current) return
+
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ block: 'end' })
+    })
+  }, [isOpen, isSending, messages.length, visibleMessages.length])
+
+  useEffect(() => {
+    if (!isOpen) return
+    shouldStickToBottomRef.current = true
+    setVisibleMessageCount((currentValue) =>
+      Math.min(
+        Math.max(currentValue, INITIAL_VISIBLE_MESSAGES),
+        messages.length,
+      ),
+    )
+  }, [isOpen, messages.length])
 
   const toggleReason = (publicId: string) => {
     setExpandedReasons((currentValue) => ({
@@ -329,7 +377,19 @@ export default function AiAdvisorChat() {
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto bg-[#FCFAF6] p-4">
-            {messages.map((message) => (
+            {hiddenMessageCount > 0 && (
+              <div className="sticky top-0 z-10 flex justify-center pb-1">
+                <button
+                  className="rounded-full border border-[#E7D6C4] bg-white px-4 py-2 text-xs font-bold text-[#704635] shadow-sm transition hover:border-brand-mint hover:text-brand-mint"
+                  type="button"
+                  onClick={showOlderMessages}
+                >
+                  Xem thêm lịch sử cũ hơn ({hiddenMessageCount})
+                </button>
+              </div>
+            )}
+
+            {visibleMessages.map((message) => (
               <div
                 key={message.id}
                 className={
@@ -380,7 +440,9 @@ export default function AiAdvisorChat() {
                               <img
                                 alt={product?.name || recommendation.public_id}
                                 className="h-20 w-20 rounded-md object-cover"
-                                src={optimizeCloudinaryUrl(product?.image_url || '/placeholder.webp')}
+                                src={optimizeCloudinaryUrl(
+                                  product?.image_url || '/placeholder.webp',
+                                )}
                               />
                               {product && (
                                 <button
@@ -484,6 +546,7 @@ export default function AiAdvisorChat() {
                 Đang tư vấn...
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           <form
