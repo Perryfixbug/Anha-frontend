@@ -65,7 +65,7 @@ class OrderModel extends Model<Order> {
   getMyOrders = (): Promise<
     [Order[] | undefined, RequestError | undefined]
   > => {
-    return client.get(`${this.url}/user/me`)
+    return client.get(`${this.url}/me`)
   }
 
   getWebhook = (

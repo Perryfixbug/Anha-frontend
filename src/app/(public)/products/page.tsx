@@ -1,22 +1,162 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { PaginationData, Product } from '@/types'
 import { productModel } from '@/services/models/productModel'
+import { Spinner } from '@/components/Loader'
+import { CategoryToolbar } from '@/components/Category/CategoryToolbar'
+import { CategoryFilter } from '@/components/Category/CategoryFilter'
+import { CategoryGrid } from '@/components/Category/CategoryGrid'
+import { Pagination } from '@/components/Pagination'
+import { toast } from 'react-hot-toast'
+import { formatPrice } from '@/utils/format-price'
+import { normalizePaginationData } from '@/utils/pagination-response'
+
+const PAGE_SIZE_SHOW_FILTER = 9
+const PAGE_SIZE_NO_FILTER = 12
+const MAX_FILTER_PRICE = 100_000_000
 
 export default function ProductsPage() {
+  const [paginatedProducts, setPaginatedProducts] =
+    useState<PaginationData<Product>>()
+  const [loading, setLoading] = useState(true)
+
+  const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState<'id' | 'origin_price'>('id')
+  const [orderBy, setOrderBy] = useState<'ASC' | 'DESC'>('ASC')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [showFilter, setShowFilter] = useState(true)
+  const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const [priceOpen, setPriceOpen] = useState(false)
+
+  const [inStockOnly, setInStockOnly] = useState<boolean | null>(null)
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+
+  const [draftInStockOnly, setDraftInStockOnly] = useState(false)
+  const [draftMinPrice, setDraftMinPrice] = useState('')
+  const [draftMaxPrice, setDraftMaxPrice] = useState('')
+
   useEffect(() => {
     async function fetchProducts() {
-      const [, error] = await productModel.getAll()
-      if (error) {
-        throw new Error(error.message || 'Failed to load products')
+      setLoading(true)
+
+      const [res, err] = await productModel.getAll({
+        page,
+        limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+        sortBy,
+        order: orderBy,
+        minPrice,
+        maxPrice,
+        isInstock: inStockOnly,
+      })
+
+      if (err) {
+        toast.error('Failed to fetch products')
+        setPaginatedProducts(
+          normalizePaginationData<Product>([], {
+            page,
+            limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+          }),
+        )
+      } else {
+        setPaginatedProducts(
+          normalizePaginationData<Product>(res, {
+            page,
+            limit: showFilter ? PAGE_SIZE_SHOW_FILTER : PAGE_SIZE_NO_FILTER,
+          }),
+        )
       }
+
+      setLoading(false)
     }
+
     fetchProducts()
-  }, [])
+  }, [page, sortBy, orderBy, minPrice, maxPrice, inStockOnly, showFilter])
+
+  useEffect(() => {
+    setPage(1)
+  }, [orderBy, sortBy, inStockOnly, minPrice, maxPrice])
 
   return (
-    <div>
-      <h1>Products</h1>
+    <div className="min-h-screen bg-[#FCF8F3]">
+      <section className="border-b border-black/5 bg-[#FCF8F3]">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] text-brand-mint">
+            Products
+          </p>
+          <h1 className="font-serif text-4xl text-brand-dark md:text-6xl">
+            All furniture
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg leading-8 text-brand-gray">
+            Browse individual furniture pieces for living rooms, bedrooms,
+            dining spaces and work corners.
+          </p>
+        </div>
+      </section>
+
+      <CategoryToolbar
+        orderBy={orderBy}
+        showFilter={showFilter}
+        sortBy={sortBy}
+        viewMode={viewMode}
+        onChangeOrder={setOrderBy}
+        onChangeSort={setSortBy}
+        onChangeViewMode={setViewMode}
+        onToggleFilter={() => setShowFilter(!showFilter)}
+      />
+
+      <section className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:px-8 lg:pt-8">
+        <div className="flex flex-col items-stretch gap-4 md:flex-row md:items-start md:gap-8">
+          <CategoryFilter
+            availabilityOpen={availabilityOpen}
+            draftInStockOnly={draftInStockOnly}
+            draftMaxPrice={draftMaxPrice}
+            draftMinPrice={draftMinPrice}
+            maxFilterPrice={MAX_FILTER_PRICE}
+            maxPriceDisplay={
+              maxPrice ? formatPrice(Number(maxPrice)) : '100.000.000'
+            }
+            minPriceDisplay={minPrice ? formatPrice(Number(minPrice)) : '0'}
+            priceOpen={priceOpen}
+            showFilter={showFilter}
+            onApply={() => {
+              setInStockOnly(draftInStockOnly)
+              setMinPrice(draftMinPrice)
+              setMaxPrice(draftMaxPrice)
+              setPage(1)
+            }}
+            onChangeDraftInStock={setDraftInStockOnly}
+            onChangeDraftMaxPrice={setDraftMaxPrice}
+            onChangeDraftMinPrice={setDraftMinPrice}
+            onToggleAvailability={() => setAvailabilityOpen(!availabilityOpen)}
+            onTogglePrice={() => setPriceOpen(!priceOpen)}
+          />
+
+          <div className="min-w-0 flex-1">
+            <div className="relative">
+              {loading && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60">
+                  <Spinner size="lg" />
+                </div>
+              )}
+
+              <CategoryGrid
+                products={paginatedProducts?.data || []}
+                showFilter={showFilter}
+                viewMode={viewMode}
+              />
+            </div>
+
+            <Pagination
+              currentPage={page}
+              scrollToTop
+              totalPages={paginatedProducts?.meta.totalPages || 0}
+              onPageChange={setPage}
+            />
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

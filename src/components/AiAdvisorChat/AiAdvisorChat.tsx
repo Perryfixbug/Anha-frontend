@@ -1,6 +1,13 @@
 'use client'
 
-import { ClipboardEvent, FormEvent, useMemo, useRef, useState } from 'react'
+import {
+  ClipboardEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import Link from 'next/link'
 import {
   Bot,
@@ -11,6 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import client from '@/services/request/client'
+import { productModel } from '@/services/models/productModel'
+import { roomSetModel } from '@/services/models/roomsetModel'
 import { ROUTES } from '@/constants/routes'
 import { formatPrice } from '@/utils/format-price'
 import { useCart } from '@/context/cart'
@@ -55,6 +64,9 @@ type ChatMessage = {
   imageUrl?: string
   response?: AdvisorResponse
 }
+
+const INITIAL_VISIBLE_MESSAGES = 10
+const HISTORY_PAGE_SIZE = 10
 
 function getAdvisorErrorMessage(message?: string) {
   if (!message) {
@@ -132,6 +144,9 @@ export default function AiAdvisorChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([starterMessage])
+  const [visibleMessageCount, setVisibleMessageCount] = useState(
+    INITIAL_VISIBLE_MESSAGES,
+  )
   const [isSending, setIsSending] = useState(false)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [selectedImagePreview, setSelectedImagePreview] = useState<
@@ -140,9 +155,18 @@ export default function AiAdvisorChat() {
   const [expandedReasons, setExpandedReasons] = useState<
     Record<string, boolean>
   >({})
+  const [addingProductId, setAddingProductId] = useState<string | null>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const shouldStickToBottomRef = useRef(true)
   const { addToCart } = useCart()
   const { isLogin, user } = useAuthContext()
+
+  const hiddenMessageCount = Math.max(0, messages.length - visibleMessageCount)
+  const visibleMessages = useMemo(
+    () => messages.slice(Math.max(0, messages.length - visibleMessageCount)),
+    [messages, visibleMessageCount],
+  )
 
   const productById = useMemo(() => {
     const products = new Map<string, AdvisorProduct>()
@@ -180,6 +204,7 @@ export default function AiAdvisorChat() {
     }
 
     const imageToSend = selectedImage
+    shouldStickToBottomRef.current = true
     setMessages((currentMessages) => [...currentMessages, userMessage])
     setInput('')
     setSelectedImage(null)
@@ -244,6 +269,32 @@ export default function AiAdvisorChat() {
     sendMessage(question)
   }
 
+  const showOlderMessages = () => {
+    shouldStickToBottomRef.current = false
+    setVisibleMessageCount((currentValue) =>
+      Math.min(messages.length, currentValue + HISTORY_PAGE_SIZE),
+    )
+  }
+
+  useEffect(() => {
+    if (!isOpen || !shouldStickToBottomRef.current) return
+
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ block: 'end' })
+    })
+  }, [isOpen, isSending, messages.length, visibleMessages.length])
+
+  useEffect(() => {
+    if (!isOpen) return
+    shouldStickToBottomRef.current = true
+    setVisibleMessageCount((currentValue) =>
+      Math.min(
+        Math.max(currentValue, INITIAL_VISIBLE_MESSAGES),
+        messages.length,
+      ),
+    )
+  }, [isOpen, messages.length])
+
   const toggleReason = (publicId: string) => {
     setExpandedReasons((currentValue) => ({
       ...currentValue,
@@ -252,24 +303,74 @@ export default function AiAdvisorChat() {
   }
 
   const handleAddToCart = async (product: AdvisorProduct) => {
-    const cartItem =
-      product.type === 'roomset'
-        ? ({
+    if (addingProductId) return
+
+    setAddingProductId(product.public_id)
+
+    try {
+      if (product.type === 'roomset') {
+        const [roomset, error] = await roomSetModel.getOne(product.public_id)
+        if (error || !roomset) {
+          await addToCart(
+            {
+              id: product.id,
+              public_id: product.public_id,
+              name: product.name,
+              origin_price: product.price,
+              currency: 'VND',
+              room_discount: 0,
+              rate: 4.5,
+              store: 0,
+              available: true,
+              description: null,
+              images: product.image_url
+                ? [{ image_url: product.image_url } as any]
+                : [],
+            } as RoomSet,
+            1,
+            CartItemType.ROOMSET,
+          )
+          return
+        }
+
+        await addToCart(roomset, 1, CartItemType.ROOMSET)
+        return
+      }
+
+      const [fullProduct, error] = await productModel.getOne(product.public_id)
+      if (error || !fullProduct) {
+        await addToCart(
+          {
             id: product.id,
+            public_id: product.public_id,
             name: product.name,
             origin_price: product.price,
-          } as RoomSet)
-        : ({
-            id: product.id,
-            name: product.name,
             real_price: product.price,
-          } as Product)
+            currency: 'VND',
+            sales: 0,
+            tax: 0,
+            quantity: 0,
+            rate: 4.5,
+            description: null,
+            warranty: null,
+            size: product.size || null,
+            store: null,
+            material: product.material || null,
+            category: null,
+            images: product.image_url
+              ? [{ image_url: product.image_url } as any]
+              : [],
+          } as Product,
+          1,
+          CartItemType.PRODUCT,
+        )
+        return
+      }
 
-    await addToCart(
-      cartItem,
-      1,
-      product.type === 'roomset' ? CartItemType.ROOMSET : CartItemType.PRODUCT,
-    )
+      await addToCart(fullProduct, 1, CartItemType.PRODUCT)
+    } finally {
+      setAddingProductId(null)
+    }
   }
 
   const getSafeAction = (action: AdvisorAction): AdvisorAction | null => {
@@ -329,7 +430,19 @@ export default function AiAdvisorChat() {
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto bg-[#FCFAF6] p-4">
-            {messages.map((message) => (
+            {hiddenMessageCount > 0 && (
+              <div className="sticky top-0 z-10 flex justify-center pb-1">
+                <button
+                  className="rounded-full border border-[#E7D6C4] bg-white px-4 py-2 text-xs font-bold text-[#704635] shadow-sm transition hover:border-brand-mint hover:text-brand-mint"
+                  type="button"
+                  onClick={showOlderMessages}
+                >
+                  Xem thêm lịch sử cũ hơn ({hiddenMessageCount})
+                </button>
+              </div>
+            )}
+
+            {visibleMessages.map((message) => (
               <div
                 key={message.id}
                 className={
@@ -380,11 +493,16 @@ export default function AiAdvisorChat() {
                               <img
                                 alt={product?.name || recommendation.public_id}
                                 className="h-20 w-20 rounded-md object-cover"
-                                src={optimizeCloudinaryUrl(product?.image_url || '/placeholder.webp')}
+                                src={optimizeCloudinaryUrl(
+                                  product?.image_url || '/placeholder.webp',
+                                )}
                               />
                               {product && (
                                 <button
-                                  className="mt-2 w-full rounded-md bg-brand-mint px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-mintHover"
+                                  className="mt-2 w-full rounded-md bg-brand-mint px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-mintHover disabled:cursor-not-allowed disabled:opacity-70"
+                                  disabled={
+                                    addingProductId === product.public_id
+                                  }
                                   type="button"
                                   onClick={(event) => {
                                     event.preventDefault()
@@ -392,7 +510,9 @@ export default function AiAdvisorChat() {
                                     handleAddToCart(product)
                                   }}
                                 >
-                                  Add to cart
+                                  {addingProductId === product.public_id
+                                    ? 'Adding...'
+                                    : 'Add to cart'}
                                 </button>
                               )}
                             </div>
@@ -484,6 +604,7 @@ export default function AiAdvisorChat() {
                 Đang tư vấn...
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           <form

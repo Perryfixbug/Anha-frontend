@@ -521,6 +521,7 @@ export default function AccountPage() {
       if (!mounted) return
 
       if (error) {
+        console.error('Failed to load account orders', error)
         setOrders([])
         setIsLoadingOrders(false)
         return
