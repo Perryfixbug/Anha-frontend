@@ -36,6 +36,7 @@ type AdvisorProduct = {
   material?: string
   size?: string
   category?: string
+  roomType?: string
   image_url?: string
 }
 
@@ -140,6 +141,58 @@ function renderAssistantText(text: string) {
   )
 }
 
+function compactText(text: string, maxLength = 260) {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text
+}
+
+function buildAdvisorContext(messages: ChatMessage[]) {
+  const contextMessages = messages
+    .filter((message) => message.id !== starterMessage.id)
+    .slice(-6)
+
+  const lines: string[] = []
+
+  contextMessages.forEach((message) => {
+    if (message.role === 'user') {
+      lines.push(`Customer: ${compactText(message.text, 220)}`)
+      return
+    }
+
+    lines.push(`Advisor: ${compactText(message.text, 260)}`)
+
+    const recommendedIds = new Set(
+      message.response?.recommendations?.map(
+        (recommendation) => recommendation.public_id,
+      ) || [],
+    )
+    const recommendedProducts =
+      message.response?.products?.filter((product) =>
+        recommendedIds.has(product.public_id),
+      ) || []
+
+    if (recommendedProducts.length > 0) {
+      lines.push(
+        `Recommended catalog items: ${recommendedProducts
+          .slice(0, 5)
+          .map((product) =>
+            [
+              product.name,
+              product.type,
+              product.category,
+              product.roomType,
+              product.material,
+            ]
+              .filter(Boolean)
+              .join(' | '),
+          )
+          .join('; ')}`,
+      )
+    }
+  })
+
+  return lines.join('\n').slice(0, 2500)
+}
+
 export default function AiAdvisorChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
@@ -195,6 +248,7 @@ export default function AiAdvisorChat() {
   const sendMessage = async (rawMessage: string) => {
     const message = rawMessage.trim()
     if ((!message && !selectedImage) || isSending) return
+    const context = buildAdvisorContext(messages)
 
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -215,11 +269,13 @@ export default function AiAdvisorChat() {
       ? await (() => {
           const formData = new FormData()
           formData.append('message', message)
+          if (context) formData.append('context', context)
           formData.append('image', imageToSend)
 
           return client.post('/ai/room-advisor', formData)
         })()
       : await client.post('/ai/product-advisor', {
+          context,
           message,
         })
 
